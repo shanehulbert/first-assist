@@ -122,7 +122,8 @@ class Handler(BaseHTTPRequestHandler):
             import export
             lib["options"] = {"meta_fields": export.META_FIELDS, "roles": L.ROLES, "shot_types": L.SHOT_TYPES, "angles": L.ANGLES,
                               "movements": L.MOVEMENTS, "tokens": export.TOKENS,
-                              "default_tokens": export.DEFAULT_TOKENS, "default_sep": export.DEFAULT_SEP}
+                              "default_tokens": export.DEFAULT_TOKENS, "default_sep": export.DEFAULT_SEP,
+                              "presets": export.PRESETS, "default_shoot_type": export.DEFAULT_SHOOT_TYPE}
             lib["settings"] = {**export.DEFAULT_SETTINGS, **lib.get("settings", {})}
             return self.send_json(lib)
         if p == "/api/dashboard":
@@ -285,10 +286,18 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 return self.send_json({"error": f"Couldn't set up the folders: {e}"}, 400)
             # "Start with details from": the other project's clip name settings, client and location
+            import export
             carry = data.get("carry") if isinstance(data.get("carry"), dict) else {}
             keep = {}
-            if isinstance(carry.get("name_tokens"), list) and all(isinstance(t, str) for t in carry["name_tokens"]):
-                keep["name_tokens"] = carry["name_tokens"]
+            toks = data.get("name_tokens") or carry.get("name_tokens")
+            if isinstance(toks, list) and toks and all(isinstance(t, str) and t in export.TOKENS for t in toks):
+                keep["name_tokens"] = toks
+            st_ = data.get("shoot_type") or carry.get("shoot_type")
+            keep["shoot_type"] = st_ if st_ in export.SHOOT_TYPES else (
+                export.shoot_type_of({"name_tokens": keep["name_tokens"]}) if "name_tokens" in keep else export.DEFAULT_SHOOT_TYPE)
+            keep.setdefault("name_tokens", export.PRESETS.get(keep["shoot_type"], export.DEFAULT_TOKENS))
+            if data.get("ai_engine") in ("off", "local", "claude"):
+                keep["ai_engine"] = data["ai_engine"]
             for k in ("name_sep", "client", "location"):
                 if isinstance(carry.get(k), str):
                     keep[k] = carry[k]
@@ -351,7 +360,7 @@ class Handler(BaseHTTPRequestHandler):
         if action == "update":
             if data.get("add_source") and not os.path.isdir(data["add_source"]):
                 return self.send_json({"error": "Can't find that folder."}, 400)
-            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta")})
+            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine")})
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
@@ -448,7 +457,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-RELEASE = "1.14"
+RELEASE = "1.15"
 SERVER = None            # set in main(), so Quit can stop it
 BUSY = [0]               # POST requests in progress (Send and friends move files inside one)
 BUSY_LOCK = threading.Lock()

@@ -54,6 +54,18 @@ if the Origin isn't localhost). The server shuts down after replying, then **wai
 never cut off half-way. Background threads (scan, previews, AI, faces) just stop. The page shows “has stopped” and
 reloads itself when the app is back (the status poll also shows that page if the server disappears).
 
+## Naming presets, two-digit days, per-project AI (v1.15)
+
+- `project["shoot_type"]`: `scripted` / `unscripted` / `custom`. Presets live in `export.PRESETS`; `export.shoot_type_of()`
+  gives the saved type, else a preset whose tokens match exactly, else custom. Saving `name_tokens` without a
+  `shoot_type` makes it custom. New projects default to Unscripted. Never change an existing project's tokens.
+- Day labels: `export.day_label()` / `shoot_days()` is the only rule (D01, three digits past 99 days); `tagger` uses it;
+  `dayLabel` in index.html mirrors it.
+- With a Notion scene, the Scene token is the plain Notion name and SC# the code (no doubling).
+- `project["ai_engine"]` (off/local/claude) overrides `settings.ai_engine` for that project: `library.project_engine()`
+  in Python, `engOf()` in the front end. Model choice and keys stay app-wide in Settings › AI describer.
+- New Project: Linked Media first and the default.
+
 ## Data model
 
 - `library/library.json`: projects, vocabulary, people, settings, blocked keywords.

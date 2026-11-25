@@ -29,7 +29,13 @@ Everything runs locally on your Mac.
 ## People, naming and settings (v1.4)
 
 - **People** (sidebar and People tab) are shared across all projects. Add people to a clip in the clip panel, or pause on a good frame, click **Crop face**, drag a box around the face and type the name. People go to Resolve's People field.
-- **Clip names** are built from tokens in **Settings** (Project, Person, Title, Scene, Shot, Day, Date, Clip, Camera, Reel, Role, Location). Drag them to reorder and choose the separator. The default is Title_Day_Shot_Clip, e.g. `Couple-dance_D2_MS_C076`.
+- **Clip names** are built from tokens (Project, Person, Title, Scene, SC#, Shot, Day, Date, Clip, Camera, Reel, Role, Location), chosen by **Shoot type** (v1.15) in New Project and above the token editor in Settings:
+  - **Scripted** (planned, shot to a script or shot list): SC#, Scene, Shot, Clip, e.g. `SC04_Bus_MS_C0017` linked to Notion, `Bus_MS_C0017` when not linked (SC# is empty).
+  - **Unscripted** (filmed as it happens; the default for new projects): Day, Clip, Shot, Title, e.g. `D01_C0017_MS_Couple-dance`. Resolve sorts bins by name, so this sorts by day, then shooting order.
+  - **Custom**: drag tokens to reorder, click to add, choose the separator. Editing the tokens by hand switches the selector to Custom; picking Scripted or Unscripted replaces the tokens with that preset.
+  - Stored on the project as `shoot_type`. Projects made before v1.15 keep their tokens and show as a preset only if their tokens match it exactly (the old default Title, Day, Shot, Clip shows as Custom). "Start with details from" copies the shoot type and tokens.
+  - Empty tokens drop out with no doubled separators. With a Notion scene, SC# carries the code and Scene the plain name, so a scene typed as "SC04 Bus" never gives `SC04_SC04-Bus`.
+- **Days are two digits** (v1.15): D01, D02 … D10 (three digits past 99 shoot days), in clip names, Resolve's Shoot Day and the app. One rule: `export.day_label` (the front end's `dayLabel` mirrors it). A re-send renames clips already in Resolve's Media Pool (the script renames every clip it finds) and updates Notion's Caption on the same record; names you typed by hand are never changed.
 - **Project details:** name, client, and a default location for clips without GPS.
 - **Camera movement confidence:** green (sent to Resolve), yellow (worth a look) or red (needs your input), with a **Confirm** button. Thresholds are set in Settings.
 - **JKL** transport: L plays (tap again for 2×, 4×), J plays in reverse, K stops, and holding K with J or L steps one frame.
@@ -116,7 +122,7 @@ Projects and their thumbnails and proxies live in a `library` folder beside this
 
 ## Projects and Send modes (v1.9)
 
-**New project** asks how the footage arrives. The project list tags each project **Managed** or **Linked**, and you can switch or rename a project from the Library panel:
+**New project** asks how the footage arrives (Linked Media is first and chosen by default, v1.15), the **Shoot type** (clip names, above) and the **AI describer for this project** (Off, Local or Claude; starts on the usual choice in Settings › AI describer and can be changed in the project's Settings, where Local's model and Claude's key are still set up). The project list tags each project **Managed** or **Linked**, and you can switch or rename a project from the Library panel:
 
 - **Managed Media (moves selects).** Pick the project folder. The Sorter creates `01_Footage/00_Rushes`, `01_Footage/01_Selects`, `02_Project/_Resolve Import` and `03_Deliverables`, and offers to move any loose clips into `00_Rushes`. Put new footage in `00_Rushes`. **Send** moves approved clips to `01_Selects`, keeping card or day sub-folders. Rejects stay in `00_Rushes`; nothing is deleted.
 - **Linked Media (leaves footage in place).** Add any number of footage folders (for example, from an archive drive). **Send moves nothing**: Resolve imports the clips from where they are. Optionally choose a folder for the edit, which gets `02_Project/_Resolve Import` and `03_Deliverables`.

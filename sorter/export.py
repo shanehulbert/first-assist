@@ -18,7 +18,11 @@ TOKENS = {  # token -> label shown in the app
     "date": "Date", "clip": "Clip", "camera": "Camera", "reel": "Reel", "role": "Role", "location": "Location",
     "sc": "SC#",  # the Notion scene number (SC04); empty unless the project is linked to Notion
 }
-DEFAULT_TOKENS = ["title", "day", "shot", "clip"]
+# Shoot type presets for clip names (New Project and Settings). Custom = the project's own tokens.
+PRESETS = {"scripted": ["sc", "scene", "shot", "clip"], "unscripted": ["day", "clip", "shot", "title"]}
+SHOOT_TYPES = ("scripted", "unscripted", "custom")
+DEFAULT_SHOOT_TYPE = "unscripted"
+DEFAULT_TOKENS = PRESETS[DEFAULT_SHOOT_TYPE]
 DEFAULT_SEP = "_"
 # Resolve metadata fields you can fill in the Metadata panel, in the order they're written to the CSV.
 # The names must match Resolve's own field names exactly (taken from a Resolve metadata export).
@@ -50,10 +54,25 @@ def _part(s, sep):
     return re.sub(r"_+", "-", re.sub(r"\s+", "-", s))
 
 
+def day_label(i, total):
+    """D01, D02 ... (three digits only past 99 shoot days), so days sort correctly in Resolve.
+    The one rule for the Day token; the app's own preview (dayLabel in index.html) mirrors it."""
+    return f"D{i:0{3 if total > 99 else 2}d}"
+
+
 def shoot_days(clips):
-    """Shoot Day per recording date: D1 = the earliest date in the project."""
+    """Shoot Day per recording date: D01 = the earliest date in the project."""
     dates = sorted({(c["meta"].get("recorded") or "")[:10] for c in clips if c["meta"].get("recorded")})
-    return {d: f"D{i}" for i, d in enumerate(dates, 1)}
+    return {d: day_label(i, len(dates)) for i, d in enumerate(dates, 1)}
+
+
+def shoot_type_of(project):
+    """The project's shoot type: as saved, else Scripted/Unscripted when its tokens match a preset exactly, else Custom."""
+    st = (project or {}).get("shoot_type")
+    if st in SHOOT_TYPES:
+        return st
+    toks = (project or {}).get("name_tokens") or DEFAULT_TOKENS
+    return next((k for k, v in PRESETS.items() if v == toks), "custom")
 
 
 def context(project, clips, people=None, settings=None):
@@ -148,8 +167,9 @@ def effective(clip, ctx=None):
          "in": i, "out": o, "role": role, "rating": rv.get("rating", 0), "status": status, "notes": rv.get("notes", "")}
     cnum = re.search(r"(C\d{3,4})$", clip["id"])  # camera clip number (Blackmagic/ARRI style), else the file name
     link = ctx["project"].get("notion") or {}
-    tok = {"project": link.get("file_code") or ctx["project"].get("name", ""), "sc": sc_code(find_scene(ctx["project"], e["scene"])), "person": people[0] if people else "",
-           "title": e["title"] or e["scene"], "scene": e["scene"],
+    xs = find_scene(ctx["project"], e["scene"])  # a Notion scene: SC# carries the code, Scene the plain name (no SC04_SC04-Bus)
+    tok = {"project": link.get("file_code") or ctx["project"].get("name", ""), "sc": sc_code(xs), "person": people[0] if people else "",
+           "title": e["title"] or e["scene"], "scene": xs["name"] if xs else e["scene"],
            "shot": e["shot_type"], "day": e["day"], "date": date, "clip": cnum.group(1) if cnum else clip["id"],
            "camera": m.get("camera_id", ""), "reel": m.get("reel", ""), "role": role, "location": loc}
     sep = ctx["sep"]

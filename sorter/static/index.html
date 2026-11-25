@@ -109,7 +109,8 @@ body.viewer #detail #status{display:flex;margin:8px 0}body.viewer #detail #statu
 .tk{font-size:12px;padding:4px 5px 4px 10px;border-radius:12px;background:#22324a;color:#cfe0ff;display:inline-flex;align-items:center;gap:4px;cursor:grab;user-select:none;touch-action:none;transition:background .12s,transform .12s,box-shadow .12s}.tk:hover{background:#2c4466}
 .tk i{font-style:normal;opacity:.7;cursor:pointer;padding:0 3px}.tk i:hover{opacity:1}.tk.drag{background:var(--accent);color:#1b1408;cursor:grabbing;transform:scale(1.08);box-shadow:0 4px 14px #0009;z-index:2;position:relative}
 .tkpal{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tkpal span{font-size:11.5px;padding:3px 9px;border-radius:12px;border:1px dashed #3d5170;color:#a9bedc;cursor:pointer;user-select:none}.tkpal span:hover{background:#22324a;border-style:solid}
-.tkrow{display:flex;gap:6px;margin-top:6px}.tkrow select{flex:1}
+.tkrow{display:flex;gap:6px;margin-top:6px}
+.stseg button{padding:5px 14px;font-size:12.5px}.tline{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.tline span{font-size:11.5px;background:#22324a;color:#cfe0ff;border-radius:12px;padding:2px 9px}.tline i{font-style:normal;color:var(--muted);align-self:center;font-size:11px}.tkrow select{flex:1}
 .example{font:11.5px ui-monospace,Menlo,monospace;background:#000;border-radius:6px;padding:6px 8px;margin-top:6px;overflow-wrap:anywhere;color:#fff}
 .thr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 /* ---------- main ---------- */
@@ -278,7 +279,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 <div class="app">
  <aside class="side">
   <div class="brand"><img src="/icons/tile.svg" alt=""><div class="wm">First Assist</div></div>
-  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.14</div>
+  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.15</div>
   <nav class="ttabs" aria-label="Tool panels"><button data-tp="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Library</button><button data-tp="filter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filter</button><button data-tp="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>AI</button><button data-tp="meta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>Metadata</button><button data-tp="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>Send</button><button data-tp="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button></nav>
 
   <div class="tp" id="tp-library">
@@ -365,8 +366,8 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 
 <div class="modal" id="modal"><div class="box">
  <h3>New project</h3>
- <div class="modeseg" id="npMode"><button data-m="shoot" class="on"><b>Managed Media <em>· moves selects</em></b><span>Footage you've recently shot. The Sorter sets up the folders 00_Rushes and 01_Selects. Send to Resolve <b>moves</b> approved clips into 01_Selects, then imports those clips into Resolve.</span></button>
-  <button data-m="archive"><b>Linked Media <em>· leaves footage in place</em></b><span>Footage already filed on your drive. Send to Resolve <b>leaves the files in place</b>, and imports them from that location.</span></button></div>
+ <div class="modeseg" id="npMode"><button data-m="archive" class="on"><b>Linked Media <em>· leaves footage in place</em></b><span>Footage already filed on your drive. Send to Resolve <b>leaves the files in place</b>, and imports them from that location.</span></button>
+  <button data-m="shoot"><b>Managed Media <em>· moves selects</em></b><span>Footage you've recently shot. First Assist sets up the folders 00_Rushes and 01_Selects. Send to Resolve <b>moves</b> approved clips into 01_Selects, then imports those clips into Resolve.</span></button></div>
  <label>Project name</label><input class="full" id="npName" placeholder="2026-03 Birthday Party">
  <div id="npShoot">
   <label>The project folder (it gets 01_Footage/00_Rushes, 01_Selects, 02_Project and 03_Deliverables)</label>
@@ -383,6 +384,10 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
  </div>
  <label>Start with details from</label><select class="full" id="npFrom"></select>
  <div class="help" id="npFromInfo"></div>
+ <label>Shoot type</label><div id="npType"></div>
+ <label>AI describer for this project</label>
+ <div class="aiseg" id="npAI" style="max-width:320px"></div>
+ <div class="help">Starts on your usual choice from Settings › AI describer, where Local's model and Claude's key are set up. You can change it later in this project's Settings.</div>
  <details class="npdet" id="npDet"><summary>Project details <span>(optional) · copied to every clip's Resolve metadata</span></summary>
   <div class="grid"></div></details>
  <div class="err" id="npErr"></div>
@@ -456,9 +461,10 @@ const move=c=>{const s=moveState(c);return s.state==='done'||s.state==='green'?s
 // ---- naming (mirrors export.py) ----
 const clean=s=>String(s||'').replace(/[\/\\:*?"<>|%#]/g,'').trim();
 function partOf(s,sep){s=clean(s);if(sep==='-')return s.split(/[\s_-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');if(sep===' ')return s.replace(/\s+/g,' ');return s.replace(/\s+/g,'-').replace(/_+/g,'-')}
+const dayLabel=(i,n)=>'D'+String(i).padStart(n>99?3:2,'0');  // mirrors export.day_label
 const dayOf=c=>DAYS[(c.meta.recorded||'').slice(0,10)]||'';
 function autoName(c){const p=proj()||{},ppl=peopleOf(c).filter(x=>x.conf==null||x.conf>=SET.conf_green).map(x=>person(x.id).name),loc=p.location||(((c.location||{}).name)||'').split(',')[0];
-  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc};
+  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:(findScene(eff(c,'scene'),p)||{}).name||eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc};
   const sep=p.name_sep??OPT.default_sep??'_';return (p.name_tokens||OPT.default_tokens||[]).map(t=>partOf(tok[t],sep)).filter(Boolean).join(sep)}
 const clipName=c=>clean(c.review.clip_name)||autoName(c);
 // In/out set by you (not the AI's suggestion): an orange bar along the foot of the thumbnail shows where
@@ -702,7 +708,7 @@ async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opene
   await loadCat();renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';startPoll();
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
-  const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]='D'+(i+1));
+  const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
   buildFilters();render();renderSend()}
 async function refreshAll(){await refreshLib();await loadCat();renderSide();renderSend()}
 let wasRun=false,doneT=null;
@@ -737,27 +743,65 @@ async function chooseFolder(prompt_,current){const r=await api('/api/choose-fold
   if(r.path)return r.path;if(r.path==='')return null;return prompt("The folder picker couldn't open. Type or paste the folder path:",current||'')||null}
 $('#newProj').onclick=()=>{npReset();$('#modal').classList.add('on');$('#npErr').textContent='';$('#npName').focus()};
 $('#npCancel').onclick=()=>$('#modal').classList.remove('on');
-let NP={mode:'shoot',srcs:[],loose:0,carry:null};
+let NP={mode:'archive',srcs:[],loose:0,carry:null,shoot:'unscripted',toks:null,sep:'_',ai:null};
 // A new project can start with another project's details: the Project details fields, clip name settings, client and location.
 // The most recently created project is chosen to begin with. Episode # and Episode Name are flagged, as they usually change.
 const NP_CHECK=['Episode #','Episode Name'];
 function npFromList(){return [...((LIB&&LIB.projects)||[])].sort((a,b)=>(b.created||'').localeCompare(a.created||''))}
 function npApplyFrom(){const id=$('#npFrom').value,p=npFromList().find(x=>x.id===id),m=(p&&p.meta)||{};
   document.querySelectorAll('[data-npm]').forEach(i=>{i.value=m[i.dataset.npm]||'';i.parentElement.classList.toggle('chk',!!p&&NP_CHECK.includes(i.dataset.npm)&&!!m[i.dataset.npm])});
-  NP.carry=p?{name_tokens:p.name_tokens||['title','day','shot','clip'],name_sep:p.name_sep||'_',client:p.client||'',location:p.location||''}:null;
+  NP.carry=p?{name_sep:p.name_sep||'_',client:p.client||'',location:p.location||''}:null;
+  NP.shoot=p?shootTypeOf(p):(OPT.default_shoot_type||'unscripted');NP.toks=p?[...(p.name_tokens||OPT.default_tokens)]:null;NP.sep=p?(p.name_sep||'_'):'_';
+  if(p&&p.ai_engine)NP.ai=p.ai_engine;npRenderType();npRenderAI();
   if(!p){$('#npFromInfo').textContent='Starts empty.';$('#npDet').open=false;return}
-  const n=Object.keys(m).length,c=NP.carry,toks=c.name_tokens.map(t=>t[0].toUpperCase()+t.slice(1)).join(` ${c.name_sep} `);
-  $('#npFromInfo').textContent=`Copies ${n} project detail${n===1?'':'s'} (shown below, change any of them), clip names ${toks}`+(c.client?`, client “${c.client}”`:'')+(c.location?`, location “${c.location}”`:'')+'. Folders, Send mode and clips are not copied.';
+  const n=Object.keys(m).length,c=NP.carry;
+  $('#npFromInfo').textContent=`Copies ${n} project detail${n===1?'':'s'} (shown below, change any of them), the shoot type and clip names (below)`+(c.client?`, client “${c.client}”`:'')+(c.location?`, location “${c.location}”`:'')+'. Folders, Send mode and clips are not copied.';
   $('#npDet').open=n>0}
 function npReset(){$('#npDet .grid').innerHTML=PFIELDS.map(f=>`<div><label>${esc(f)}</label><input data-npm="${esc(f)}" placeholder="${f==='Production Name'?'Same as the project name':''}"></div>`).join('');$('#npDet').open=false;
   const ps=npFromList();$('#npFrom').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'<option value="">None (start empty)</option>';$('#npFrom').value=ps.length?ps[0].id:'';
-  NP={mode:'shoot',srcs:[],loose:0,carry:null};['#npName','#npRoot','#npEdit'].forEach(q=>$(q).value='');$('#npRootInfo').textContent='';$('#npMove').style.display='none';$('#npMove').classList.add('on');npApplyFrom();npRender()}
+  NP={mode:'archive',srcs:[],loose:0,carry:null,shoot:OPT.default_shoot_type||'unscripted',toks:null,sep:'_',ai:SET.ai_engine||'off'};['#npName','#npRoot','#npEdit'].forEach(q=>$(q).value='');$('#npRootInfo').textContent='';$('#npMove').style.display='none';$('#npMove').classList.add('on');npApplyFrom();npRender()}
 $('#npFrom').onchange=npApplyFrom;
 function npRender(){document.querySelectorAll('#npMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===NP.mode));
   $('#npShoot').style.display=NP.mode==='shoot'?'':'none';$('#npArch').style.display=NP.mode==='archive'?'':'none';
   $('#npSrcList').innerHTML=NP.srcs.map((s,i)=>`<div class="npsrc"><span>${esc(s)}</span><button data-rm="${i}">Remove</button></div>`).join('')||'<div class="help" style="margin-bottom:6px">No folders yet.</div>';
   $('#npSrcList').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{NP.srcs.splice(+b.dataset.rm,1);npRender()});
   $('#npCreate').textContent=NP.mode==='shoot'?'Set up folders and start processing':'Create and start processing'}
+// Shoot type: Scripted / Unscripted presets, or Custom (the token editor). Mirrors export.py PRESETS / shoot_type_of.
+const SHOOT_NOTE='<b>Scripted</b> is a planned project, shot to a script or shot list (drama, music video, ad). <b>Unscripted</b> is unplanned, filmed as it happens (documentary, event, travel). <b>Custom</b> lets you arrange the clip-name tokens yourself.';
+function shootTypeOf(p){if(['scripted','unscripted','custom'].includes(p.shoot_type))return p.shoot_type;const t=JSON.stringify(p.name_tokens||OPT.default_tokens);
+  return Object.keys(OPT.presets||{}).find(k=>JSON.stringify(OPT.presets[k])===t)||'custom'}
+function stSegHtml(cur,id){return `<div class="seg stseg" id="${id}">${['scripted','unscripted','custom'].map(k=>`<button data-st="${k}" class="${cur===k?'on':''}">${{scripted:'Scripted',unscripted:'Unscripted',custom:'Custom'}[k]}</button>`).join('')}</div>`}
+const SAMPLE={project:'PROJ',sc:'SC04',scene:'Bus',person:'Sam',title:'Couple dance',shot:'MS',day:'D01',date:'2026-11-25',clip:'C0017',camera:'A',reel:'A001',role:'A-roll',location:'Harbour'};
+const sampleName=(toks,sep,tok)=>toks.map(t=>partOf((tok||SAMPLE)[t],sep)).filter(Boolean).join(sep);
+// the token editor, used in Settings (prefix "st") and New Project (prefix "np")
+function tokEdHtml(pre,toks,sep){const unused=Object.keys(OPT.tokens||{}).filter(t=>!toks.includes(t));
+  return `<div class="toks" id="${pre}Toks">${toks.map((t,i)=>`<span class="tk" data-i="${i}">${esc(OPT.tokens[t]||t)}<i data-rm="${i}" title="Remove">×</i></span>`).join('')||'<span class="pm">Add a token below</span>'}</div>
+    <div class="tkpal">${unused.map(t=>`<span data-add="${t}" title="Click to add">+ ${esc(OPT.tokens[t])}</span>`).join('')}</div>
+    <div class="tkrow"><span class="pm" style="align-self:center">Separator</span><select id="${pre}Sep" style="flex:0 0 96px" title="Separator"><option value="_" ${sep==='_'?'selected':''}>a_b</option><option value="-" ${sep==='-'?'selected':''}>a-b</option><option value=" " ${sep===' '?'selected':''}>a b</option></select></div>`}
+function bindTokEd(pre,toks,onToks,onSep){const box=$('#'+pre+'Toks');if(!box)return;const root=box.parentElement;
+  root.querySelectorAll('.tkpal [data-add]').forEach(x=>x.onclick=()=>onToks([...toks,x.dataset.add]));
+  $('#'+pre+'Sep').onchange=e=>onSep(e.target.value);
+  box.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>onToks(toks.filter((_,i)=>i!==+x.dataset.rm)));
+  // live drag: the token follows the pointer and the others move aside
+  box.querySelectorAll('.tk').forEach(el=>{el.onpointerdown=e=>{
+    if(e.target.tagName==='I'||e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');let moved=false;
+    el.onpointermove=ev=>{const others=[...box.querySelectorAll('.tk:not(.drag)')];
+      const target=others.find(o=>{const r=o.getBoundingClientRect();return ev.clientY<r.bottom&&(ev.clientY<r.top||ev.clientX<r.left+r.width/2)});
+      const before=target||null;if(el.nextElementSibling!==before&&el!==before){box.insertBefore(el,before);moved=true}};
+    el.onpointerup=el.onpointercancel=()=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;el.classList.remove('drag');
+      if(moved)onToks([...box.querySelectorAll('.tk')].map(t=>toks[+t.dataset.i]))}}})}
+function npToks(){return NP.shoot==='custom'?(NP.toks||[...OPT.presets.unscripted]):[...OPT.presets[NP.shoot]]}
+function npRenderType(){const box=$('#npType');if(!box)return;const toks=npToks(),sep=NP.sep||'_',lbl=t=>esc(OPT.tokens[t]||t);
+  box.innerHTML=stSegHtml(NP.shoot,'npSt')+`<div class="help">${SHOOT_NOTE}</div>`
+    +(NP.shoot==='custom'?`<div style="margin-top:8px">${tokEdHtml('np',toks,sep)}</div>`
+      :`<div class="tline">${toks.map(t=>`<span>${lbl(t)}</span>`).join(`<i>${esc(sep===' '?'·':sep)}</i>`)}</div>`)
+    +`<div class="example">${esc(sampleName(toks,sep))}</div>`
+    +(toks.includes('sc')?`<div class="help">SC# comes from Notion, so it's left out until this project is linked to a Notion production: <span style="font-family:ui-monospace,Menlo,monospace">${esc(sampleName(toks,sep,{...SAMPLE,sc:''}))}</span></div>`:'');
+  box.querySelectorAll('#npSt [data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;if(k==='custom')NP.toks=npToks();NP.shoot=k;npRenderType()});
+  bindTokEd('np',toks,t=>{NP.toks=t;NP.shoot='custom';npRenderType()},v=>{NP.sep=v;npRenderType()})}
+function npRenderAI(){const box=$('#npAI');if(!box)return;const cur=NP.ai||SET.ai_engine||'off';
+  box.innerHTML=['off','local','claude'].map(e=>`<button data-e="${e}" class="${cur===e?'on':''}">${{off:'Off',local:'Local',claude:'Claude'}[e]}</button>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{NP.ai=b.dataset.e;npRenderAI()})}
 async function npCheck(){const root=$('#npRoot').value.trim();if(!root)return;const r=await api('/api/projects/check',{root});
   if(r.error){$('#npRootInfo').textContent=r.error;$('#npMove').style.display='none';return}
   if(!$('#npName').value.trim())$('#npName').value=r.name;NP.loose=r.loose;
@@ -771,7 +815,7 @@ $('#npAddSrc').onclick=async()=>{const pth=await chooseFolder('Add a footage fol
 $('#npEditPick').onclick=async()=>{const pth=await chooseFolder('Choose (or create) the folder for this edit',$('#npEdit').value);if(pth)$('#npEdit').value=pth};
 $('#npCreate').onclick=async()=>{const meta={};document.querySelectorAll('[data-npm]').forEach(i=>{if(i.value.trim())meta[i.dataset.npm]=i.value.trim()});
   const body0=NP.mode==='shoot'?{mode:'shoot',name:$('#npName').value,root:$('#npRoot').value.trim(),move_loose:$('#npMove').style.display!=='none'&&$('#npMove').classList.contains('on')}
-    :{mode:'archive',name:$('#npName').value,sources:NP.srcs,edit_dir:$('#npEdit').value.trim()},body={...body0,meta,...(NP.carry?{carry:NP.carry}:{})};
+    :{mode:'archive',name:$('#npName').value,sources:NP.srcs,edit_dir:$('#npEdit').value.trim()},body={...body0,meta,...(NP.carry?{carry:NP.carry}:{}),shoot_type:NP.shoot,name_tokens:npToks(),ai_engine:NP.ai};
   $('#npErr').textContent='';const b=$('#npCreate');b.disabled=true;const r=await api('/api/projects',body);b.disabled=false;
   if(r.error){$('#npErr').textContent=r.error;return}$('#modal').classList.remove('on');
   if(r.moved)toast(`Moved ${r.moved} loose clip${r.moved===1?'':'s'} into 01_Footage/00_Rushes.`);
@@ -787,7 +831,7 @@ function renderAIPanel(){
     <div class="aiseg" id="aiPx">${[768,1024,1536].map(v=>`<button data-v="${v}" class="${(+SET.ai_px||768)===v?'on':''}">${v} px</button>`).join('')}</div>
     <div class="pm">Long edge of each frame. Bigger shows more detail but is slower on Local and costs more on Claude. Above 960 px the frames are read from the original footage, so its drive needs to be connected (otherwise the preview is used).</div>`:''}
     ${(SET.ai_engine||'off')!=='off'?`<div class="sw ${SET.ai_auto?'on':''}" id="aiAuto"><span class="tr"></span><span>Automatic: describe new footage as it's processed${SET.ai_auto?' (on)':' (off)'}</span></div>`:''}
-    <div class="pm">Set up once here; applies to all projects. Then use <b>✦ Describe with AI</b> above, or at the top of the clips. Your own edits are never overwritten.</div>
+    <div class="pm">Your usual choice: new projects start with it, and projects without their own choice use it. Set up Local's model or Claude's key here. Then use <b>✦ Describe with AI</b> above, or at the top of the clips. Your own edits are never overwritten.</div>
    </div>
    <div class="blk"><h5>People recognition</h5>
     <div class="sw ${SET.faces_on?'on':''}" id="fcOn"><span class="tr"></span><span>Find and tag people in new footage${SET.faces_on?' (on)':' (off)'}</span></div>
@@ -832,7 +876,7 @@ async function renderNotion(){const box=$('#notionPanel');if(!box)return;try{NT=
   const ck=$('#ntCheck');if(ck)ck.onclick=async()=>{ck.disabled=true;ck.textContent='Checking…';const r=await api('/api/notion/check',{});NTRES=r.results||{};renderNotion()};
 }
 function renderSettings(){const p=proj();renderAIPanel();renderNotion();if(!p){$('#settings').innerHTML='<div class="pm">Create a project to see its settings.</div>';$('#sendSettings').innerHTML='';return}
-  const toks=p.name_tokens||OPT.default_tokens,sep=p.name_sep??OPT.default_sep,unused=Object.keys(OPT.tokens||{}).filter(t=>!toks.includes(t));
+  const toks=p.name_tokens||OPT.default_tokens,sep=p.name_sep??OPT.default_sep;
   const ex=(SEL&&CAT.clips[SEL])||Object.values(CAT.clips).find(c=>c.review.status==='approved')||Object.values(CAT.clips)[0];
   $('#settings').innerHTML=`
    <div class="blk"><h5>Project details</h5>
@@ -841,11 +885,14 @@ function renderSettings(){const p=proj();renderAIPanel();renderNotion();if(!p){$
     <label>Location (used when a clip has no GPS)</label><input data-pf="location" value="${esc(p.location||'')}" placeholder="optional">
    </div>
    <div class="blk"><h5>Clip names in Resolve</h5>
-    <div class="toks" id="toks">${toks.map((t,i)=>`<span class="tk" draggable="true" data-i="${i}">${esc(OPT.tokens[t]||t)}<i data-rm="${i}" title="Remove">×</i></span>`).join('')||'<span class="pm">Add a token below</span>'}</div>
-    <div class="tkpal" id="tkPal">${unused.map(t=>`<span data-add="${t}" title="Click to add">+ ${esc(OPT.tokens[t])}</span>`).join('')}</div>
-    <div class="tkrow"><span class="pm" style="align-self:center">Separator</span><select id="tkSep" style="flex:0 0 96px" title="Separator"><option value="_" ${sep==='_'?'selected':''}>a_b</option><option value="-" ${sep==='-'?'selected':''}>a-b</option><option value=" " ${sep===' '?'selected':''}>a b</option></select></div>
+    ${stSegHtml(shootTypeOf(p),'stSt')}
+    <div style="margin-top:8px">${tokEdHtml('st',toks,sep)}</div>
     <div class="example">${ex?esc(autoName(ex)):'(no clips yet)'}</div>
-    <div class="pm" style="margin-top:4px">Drag a token to move it; the others make room. Click a token below to add it. Empty tokens drop out. ${ex?'Example: '+esc(ex.id.slice(-4)):''}</div>
+    <div class="pm" style="margin-top:4px">Picking Scripted or Unscripted replaces the tokens with that preset. Dragging, adding or removing a token switches this to Custom. Empty tokens drop out. ${ex?'Example: '+esc(ex.id.slice(-4)):''}</div>
+   </div>
+   <div class="blk"><h5>AI describer for this project</h5>
+    <div class="aiseg" id="pAI">${['off','local','claude'].map(e=>`<button data-e="${e}" class="${engOf(p)===e?'on':''}">${{off:'Off',local:'Local',claude:'Claude'}[e]}</button>`).join('')}</div>
+    <div class="pm">${p.ai_engine?'Chosen for this project.':'Following your usual choice in Settings › AI describer.'} Local's model and Claude's key are set up there.</div>
    </div>
    <div class="blk"><h5>Camera movement confidence</h5>
     <div class="thr"><div><label><span class="dot green"></span> Green from %</label><input type="number" id="cg" min="1" max="100" value="${SET.conf_green}"></div>
@@ -858,18 +905,11 @@ function renderSettings(){const p=proj();renderAIPanel();renderNotion();if(!p){$
     <div class="pm" style="margin-top:4px">The Resolve script duplicates this timeline and puts the approved clips on V1, in that bin. With no template found it makes a plain timeline. Applies to all projects.</div>
    </div>`;
   document.querySelectorAll('[data-pf]').forEach(i=>i.onchange=async()=>{await api(`/api/p/${PID}/update`,{[i.dataset.pf]:i.value});await refreshLib();render();if(SEL)select(SEL)});
-  const saveToks=async t=>{await api(`/api/p/${PID}/update`,{name_tokens:t});await refreshLib();render();if(SEL)select(SEL)};
-  document.querySelectorAll('#tkPal [data-add]').forEach(x=>x.onclick=()=>saveToks([...toks,x.dataset.add]));
-  $('#tkSep').onchange=async e=>{await api(`/api/p/${PID}/update`,{name_sep:e.target.value});await refreshLib();render();if(SEL)select(SEL)};
-  document.querySelectorAll('#toks [data-rm]').forEach(x=>x.onclick=()=>saveToks(toks.filter((_,i)=>i!==+x.dataset.rm)));
-  // live drag: the token follows the pointer and the others move aside
-  const box=$('#toks');box.querySelectorAll('.tk').forEach(el=>{el.removeAttribute('draggable');el.onpointerdown=e=>{
-    if(e.target.tagName==='I'||e.button!==0)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('drag');let moved=false;
-    el.onpointermove=ev=>{const others=[...box.querySelectorAll('.tk:not(.drag)')];
-      const target=others.find(o=>{const r=o.getBoundingClientRect();return ev.clientY<r.bottom&&(ev.clientY<r.top||ev.clientX<r.left+r.width/2)});
-      const before=target||null;if(el.nextElementSibling!==before&&el!==before){box.insertBefore(el,before);moved=true}};
-    el.onpointerup=el.onpointercancel=()=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;el.classList.remove('drag');
-      if(moved)saveToks([...box.querySelectorAll('.tk')].map(t=>toks[+t.dataset.i]))}}});
+  const upd=async d=>{await api(`/api/p/${PID}/update`,d);await refreshLib();render();if(SEL)select(SEL)};
+  bindTokEd('st',toks,t=>upd({name_tokens:t,shoot_type:'custom'}),v=>upd({name_sep:v}));
+  document.querySelectorAll('#stSt [data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;
+    upd(k==='custom'?{shoot_type:'custom'}:{shoot_type:k,name_tokens:[...OPT.presets[k]]})});
+  document.querySelectorAll('#pAI button').forEach(b=>b.onclick=()=>upd({ai_engine:b.dataset.e}));
   const saveThr=async()=>{const g=+$('#cg').value,r=+$('#cr').value;if(r>=g)return toast('Red has to be below green.');SET=(await api('/api/settings',{conf_green:g,conf_red:r})).settings;render();if(SEL)select(SEL)};
   $('#cg').onchange=saveThr;$('#cr').onchange=saveThr;
   const saveTl=async()=>{SET=(await api('/api/settings',{tl_bin:$('#tlBin').value,tl_template:$('#tlTpl').value})).settings;toast('Saved. Used from the next Send.')};
@@ -909,8 +949,9 @@ async function fillAI(){AI=await api('/api/ai');const box=$('#aiBox');if(!box)re
   const ts=$('#aiTest');if(ts)ts.onclick=async()=>{const r=await api('/api/ai/key',{});toast(r.ok?'The key works.':esc(r.message),6000)};
   const cl=$('#aiClr');if(cl)cl.onclick=async()=>{if(!confirm('Remove the saved API key from this Mac?'))return;await api('/api/ai/key',{clear:true});fillAI()};
 }
-function aiReady(){const e=SET.ai_engine;return e==='claude'||(e==='local'&&SET.ollama_model)}
-function aiLabel(){return SET.ai_engine==='claude'?(((AI&&AI.claude_models[SET.claude_model||'claude-haiku-5-5'])||{}).label||'Claude').replace(/ \(.*/,''):'Local · '+(SET.ollama_model||'no model chosen')}
+const engOf=p=>((p&&['off','local','claude'].includes(p.ai_engine))?p.ai_engine:(SET.ai_engine||'off'));
+function aiReady(){const e=engOf(proj());return e==='claude'||(e==='local'&&SET.ollama_model)}
+function aiLabel(){return engOf(proj())==='claude'?(((AI&&AI.claude_models[SET.claude_model||'claude-haiku-5-5'])||{}).label||'Claude').replace(/ \(.*/,''):'Local · '+(SET.ollama_model||'no model chosen')}
 function renderTact(p){const t=$('#tact');if(!t)return;if(!p){t.innerHTML='';return}
   t.innerHTML=`<button class="ai" id="aiOpen" title="${aiReady()?esc('Uses '+aiLabel()):'Set up the AI describer in Settings first'}">✦ Describe with AI</button><button id="aiTidy" title="Merge similar scene names across the whole project">Tidy scenes</button>${SET.faces_on?'<button id="fcScan" title="Look for faces in clips that haven\'t been checked yet, and tag known people">Find people</button>':''}`;
   const fs=$('#fcScan');if(fs)fs.onclick=async()=>{const r=await api(`/api/p/${PID}/faces/scan`,{});if(r.error)return toast(esc(r.error),6000);toast('Looking for people…');startPoll()};
@@ -918,10 +959,10 @@ function renderTact(p){const t=$('#tact');if(!t)return;if(!p){t.innerHTML='';ret
   $('#aiTidy').onclick=async()=>{if(!aiReady())return toast('Set up the AI describer under Settings first: choose Local or Claude.');
     const r=await api(`/api/p/${PID}/describe/tidy`,{});if(r.error)return toast(esc(r.error));toast('Tidying scene names across the project…');startPoll()}}
 async function openAI(){if(!PID)return;
-  if(!aiReady()){toast(SET.ai_engine==='local'?'Choose a local model under Settings › AI describer first.':'Set up the AI describer under Settings first: choose Local or Claude.',6000);return}
+  if(!aiReady()){toast(engOf(proj())==='local'?'Choose a local model under Settings › AI describer first.':'Set up the AI describer under Settings first: choose Local or Claude.',6000);return}
   if(!AI)AI=await api('/api/ai');$('#aiErr').textContent='';$('#aimodal').classList.add('on');aiRefresh()}
 function aiScope(){const v=document.querySelector('input[name=aiscope]:checked').value;return v==='shown'?{scope:'ids',ids:LIST.map(c=>c.id)}:{scope:v}}
-async function aiRefresh(){const aiEngine=SET.ai_engine;$('#aiEng').innerHTML=`Using <b>${esc(aiLabel())}</b> <span class="muted">(change under Settings › AI describer)</span>`;
+async function aiRefresh(){const aiEngine=engOf(proj());$('#aiEng').innerHTML=`Using <b>${esc(aiLabel())}</b> <span class="muted">(change in this project's Settings)</span>`;
   const r=await api(`/api/p/${PID}/describe/estimate`,{...aiScope(),model:SET.claude_model});
   $('#aiEst').innerHTML=`${r.count} clip${r.count===1?'':'s'}. `+(aiEngine==='claude'?`Estimated cost about <b>US$${r.cost<0.01?r.cost.toFixed(3):r.cost.toFixed(2)}</b> with ${esc((AI&&AI.claude_models[SET.claude_model||'claude-haiku-5-5']||{}).label||'Claude')}.`:`Free, on this Mac${SET.ollama_model?' with '+esc(SET.ollama_model):''}. Allow roughly 10 to 60 seconds a clip.`)+` <span class="muted">Frames sent at ${r.px||768} px.</span>`;
   $('#aiGo').disabled=!r.count}
@@ -1203,7 +1244,7 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   $('#ename').oninput=e=>update({clip_name:e.target.value||null},true,true);
   const an=$('#autoName');if(an)an.onclick=()=>{update({clip_name:null});select(SEL)};
   $('#edesc').oninput=e=>{grow(e.target);update({description:e.target.value},true)};
-  $('#aiOne').onclick=async()=>{const eng=SET.ai_engine;if(!['local','claude'].includes(eng))return toast('Choose Local or Claude in Settings › AI describer first.');
+  $('#aiOne').onclick=async()=>{const eng=engOf(proj());if(!['local','claude'].includes(eng))return toast('Choose Local or Claude in Settings › AI describer first.');
     const r=await api(`/api/p/${PID}/describe`,{scope:'ids',ids:[SEL],engine:eng});if(r.error)return toast(esc(r.error));toast('Describing this clip…');startPoll()};
   $('#enotes').oninput=e=>{grow(e.target);update({notes:e.target.value},true)};
   requestAnimationFrame(fitAreas);

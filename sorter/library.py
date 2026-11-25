@@ -253,6 +253,15 @@ def update_project(pid, **kw):
                 p["meta"] = {mk: str(mv).strip() for mk, mv in (v or {}).items() if str(mv).strip()}
             elif k in ("name", "destination", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir"):
                 p[k] = v
+                if k == "name_tokens" and "shoot_type" not in kw:
+                    p["shoot_type"] = "custom"  # tokens edited by hand
+            elif k == "shoot_type" and v in ("scripted", "unscripted", "custom"):
+                p[k] = v
+            elif k == "ai_engine":
+                if v in ("off", "local", "claude"):
+                    p[k] = v
+                else:
+                    p.pop(k, None)  # back to the usual choice in Settings
         save_lib(lib)
         return p
 
@@ -704,17 +713,26 @@ def _faces_rematch():
     threading.Thread(target=run, daemon=True).start()
 
 
+def project_engine(pid, st=None):
+    """The AI describer for a project: its own choice (New Project / Settings), else the usual one in Settings."""
+    import export
+    st = st or {**export.DEFAULT_SETTINGS, **load_lib().get("settings", {})}
+    own = (project(pid) or {}).get("ai_engine")
+    return own if own in ("off", "local", "claude") else st.get("ai_engine") or "off"
+
+
 def auto_describe(pid):
     """If 'describe new clips automatically' is on, describe clips that don't have a description yet."""
     import export
     st = {**export.DEFAULT_SETTINGS, **load_lib().get("settings", {})}
-    if not st.get("ai_auto") or st.get("ai_engine") not in ("local", "claude"):
+    eng = project_engine(pid, st)
+    if not st.get("ai_auto") or eng not in ("local", "claude"):
         return
     try:
         import tagger
         todo = tagger.pick_clips(pid, "untagged")
         if todo:
-            tagger.describe(pid, todo, st["ai_engine"], nested=True)
+            tagger.describe(pid, todo, eng, nested=True)
     except Exception as e:  # noqa: BLE001
         _set(pid, message=f"AI describer: {e}")
 

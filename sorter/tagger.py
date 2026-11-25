@@ -557,9 +557,9 @@ def tidy_scenes(pid, engine, st=None):
     with L.LOCK:
         cat = L.load_cat(pid)
     clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
-    days = {d: f"D{i + 1}" for i, d in enumerate(sorted({(c["meta"].get("recorded") or "")[:10] for c in clips} - {""}))}
-    proj = L.project(pid) or {}
     import export
+    days = export.shoot_days(clips)
+    proj = L.project(pid) or {}
     planned = [x["name"] for x in export.notion_scenes(proj)]  # linked to Notion: its scenes are fixed anchors
     fixed = sorted({c["review"].get("scene") for c in clips if c["review"].get("scene")} | set(planned))
     groups = {}
@@ -625,7 +625,7 @@ def tidy_scenes(pid, engine, st=None):
 
 
 def start_tidy(pid, engine=None):
-    engine = engine or settings().get("ai_engine")
+    engine = engine or L.project_engine(pid)
     if engine not in ("claude", "local"):
         return {"error": "Choose Local or Claude first, in Settings › AI describer."}
     if L.STATUS.get(pid, {}).get("state") == "running":
@@ -643,7 +643,7 @@ def start_tidy(pid, engine=None):
 
 
 def start(pid, scope="untagged", ids=None, engine=None):
-    engine = engine or settings().get("ai_engine") or "off"
+    engine = engine or L.project_engine(pid)
     if engine not in ("claude", "local"):
         return {"error": "Choose Local or Claude first, in Settings › AI describer."}
     if L.STATUS.get(pid, {}).get("state") == "running":
