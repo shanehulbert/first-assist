@@ -23,6 +23,7 @@ sorter/server.py             HTTP server (Python standard library only), all /ap
 sorter/library.py            library.json, catalogues, projects, ingest pipeline, Send, vocabulary, people
 sorter/export.py             effective() values, metadata, CSV, FCPXML, the generated Resolve Lua script
 sorter/tagger.py             AI describer: Ollama (local) and Claude API
+sorter/notion.py             optional Notion link: token, reading Productions/scenes, label tables, schema, Send to Notion
 sorter/faces.py              people recognition (OpenCV YuNet + SFace)
 sorter/ingest.py             ffprobe/ffmpeg, Sony XML, ExifTool
 sorter/motion.py             camera-movement measurement (OpenCV)
@@ -128,3 +129,17 @@ reloads itself when the app is back (the status poll also shows that page if the
 - `SEL` stays the one clip in the player. `MSEL` is the wider selection and counts only when it holds 2 or more clips. Selected clips get a blue (`--set`) tick.
 - With 2 or more selected, the Metadata panel edits them together. A field shows the shared value or "Mixed". A value chosen there is saved to every selected clip through `meta-copy`, and fields left alone aren't changed. Clearing a field on several clips isn't supported yet.
 - Keyboard shortcuts (A, X, U, stars, I/O, J/K/L) still change only the clip in the player.
+
+## Notion link (v1.14)
+Details are in `docs/REFERENCE.md`. The decisions:
+- **Notion plans, First Assist logs, Resolve cuts.** Notion owns Productions, Episodes, Scenes, Characters and admin; First Assist owns footage until Send; after Send, Notion owns each record's **Status** (only set to Selected on creation). Rushes and rejects never go to Notion. AI asset records and fields are never touched.
+- Unlinked projects, and people without a token, must behave exactly like v1.13 and never see Notion errors.
+- Token in `library/secrets.json`; database IDs (data source IDs, API version 2025-09-03) in library settings. Never in the code or repo.
+- Match records by **Sorter Clip ID** (`<project id>/<clip id>`), never by Notion's auto-number Clip ID. Re-sends update; never duplicate.
+- Shared lists: write **Notion's** label where the meaning matches (tables in `notion.py`, one per field); add options in Notion's style only where Notion has none. Keywords are **text**, not multi-select (Notion caps select options at 100).
+- Day / Night and Environment use Notion's lists (MORNING…NIGHT, INT./EXT.). Old clip values are never converted on the clip; at Send: Night→NIGHT, Dawn→MORNING, Dusk→EVENING, Day→empty, Interior/Exterior→INT./EXT.
+- Scenes: the Production's scenes, narrowed to the chosen episode; Series from the Production's **Video Series** relation (not the hidden Series➚). First Assist doesn't create scenes in Notion.
+- Send has separate Resolve and Notion toggles; Managed Media moves files only with Resolve.
+- Schema changes: add only, never remove or rename; show Shane the list first.
+- Test against the "First Assist Test" Production in Notion, never a real one, and start test servers with `FA_NO_SCRIPT_INSTALL=1`.
+- Coming later: shoot dates to the Scene's Production Date, Scene Script in the Viewer, creating scenes, AI clips, Dialogue from transcription.

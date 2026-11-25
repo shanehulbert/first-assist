@@ -278,7 +278,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 <div class="app">
  <aside class="side">
   <div class="brand"><img src="/icons/tile.svg" alt=""><div class="wm">First Assist</div></div>
-  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.13</div>
+  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.14</div>
   <nav class="ttabs" aria-label="Tool panels"><button data-tp="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Library</button><button data-tp="filter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filter</button><button data-tp="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>AI</button><button data-tp="meta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>Metadata</button><button data-tp="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>Send</button><button data-tp="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button></nav>
 
   <div class="tp" id="tp-library">
@@ -1462,7 +1462,10 @@ const PFIELDS=['Production Name','Program Name','Series #','Episode #','Episode 
 function projMeta(p){p=p||proj()||{};const out={...(p.name?{'Production Name':p.name}:{}),...Object.fromEntries(Object.entries(p.meta||{}).filter(([,v])=>v))},l=p.notion;
   if(l){const ep=(l.episodes||[]).find(e=>e.id===l.episode);[['Production Name',l.name],['Program Name',l.series],['Episode #',ep&&ep.num],['Episode Name',ep&&ep.title]].forEach(([k,v])=>{if(v!=null&&v!=='')out[k]=String(v)})}
   return out}
-const MCHOICE={'Day / Night':['Day','Night','Dawn','Dusk'],'Environment':['Interior','Exterior']};
+// Day / Night and Environment use Notion's lists (v1.14). Old values (Day, Night, Dawn, Dusk, Interior, Exterior) stay on clips and still show.
+const MCHOICE={'Day / Night':['MORNING','MIDDAY','AFTERNOON','EVENING','NIGHT','UNKNOWN'],'Environment':['INT.','EXT.']};
+const mchoices=(f,v)=>v&&!MCHOICE[f].includes(v)?[...MCHOICE[f],v]:MCHOICE[f];
+const MOLD={'Day / Night':['Day','Night','Dawn','Dusk'],'Environment':['Interior','Exterior']};
 const MSUGGEST={'Genre':['Documentary','Event','Exhibition','Interview','Performance','Promo','Social','Travel']};
 const MSHUT=new Set(store.get('fs.mshut',['Crew','Second unit','Notes','auto']));
 function metaTargets(scope){const all=Object.values(CAT.clips);return (scope==='approved'?all.filter(isSel):scope==='shown'?LIST:all).map(c=>c.id)}
@@ -1481,7 +1484,7 @@ function renderMetaPanel(){const box=$('#metaPanel');if(!box||!$('#tp-meta').cla
   const meta=c.review.meta||{},filled=Object.keys(meta).filter(k=>meta[k]),all=Object.values(CAT.clips);
   const used=f=>[...new Set([...(MSUGGEST[f]||[]),...all.map(x=>(x.review.meta||{})[f]).filter(Boolean)])];
   const ph={'Camera #':c.meta.camera_id||'','Reel Number':c.meta.reel||'','Location':(c.location||{}).name||''};
-  const field=(f,i)=>{const v=meta[f]||'';const inp=MCHOICE[f]?`<select data-mf="${esc(f)}"><option value=""></option>${MCHOICE[f].map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`
+  const field=(f,i)=>{const v=meta[f]||'';const inp=MCHOICE[f]?`<select data-mf="${esc(f)}"><option value=""></option>${mchoices(f,v).map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(o)}${MCHOICE[f].includes(o)?'':' (earlier value)'}</option>`).join('')}</select>`
       :`<input data-mf="${esc(f)}" value="${esc(v)}" list="mdl${i}" placeholder="${esc(pmeta[f]||ph[f]||'')}"><datalist id="mdl${i}">${used(f).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
     const inh=!v&&pmeta[f];
     return `<div class="mf ${v?'filled':''} ${inh?'inh':''}" title="${inh?'From Project details':''}"><label>${esc(f)}</label>${inp}</div>`};
@@ -1510,7 +1513,7 @@ function renderMultiMeta(box,projSec,pmeta){const ids=selIds(),cs=ids.map(id=>CA
   const used=f=>[...new Set([...(MSUGGEST[f]||[]),...all.map(x=>(x.review.meta||{})[f]).filter(Boolean)])];
   const vals=f=>[...new Set(cs.map(c=>(c.review.meta||{})[f]||''))];
   const field=(f,i)=>{const vs=vals(f),mixed=vs.length>1,v=mixed?'':vs[0];
-    const inp=MCHOICE[f]?`<select data-mm="${esc(f)}"><option value="">${mixed?'Mixed':''}</option>${MCHOICE[f].map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`
+    const inp=MCHOICE[f]?`<select data-mm="${esc(f)}"><option value="">${mixed?'Mixed':''}</option>${mchoices(f,v).map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(o)}${MCHOICE[f].includes(o)?'':' (earlier value)'}</option>`).join('')}</select>`
       :`<input data-mm="${esc(f)}" value="${esc(v)}" list="mml${i}" placeholder="${mixed?'Mixed':esc(pmeta[f]||'')}"><datalist id="mml${i}">${used(f).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
     return `<div class="mf ${v?'filled':''} ${mixed?'mixed':''} ${!v&&!mixed&&pmeta[f]?'inh':''}" title="${mixed?esc('Different on these clips: '+vs.map(x=>x||'(empty)').join(', ')):''}"><label>${esc(f)}</label>${inp}</div>`};
   let k=0;const th=cs.slice(0,10).map(c=>{const t=c.thumbs[Math.floor(c.thumbs.length/2)];return t?`<img src="${mp(t.src)}" alt="">`:''}).join('');
