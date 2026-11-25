@@ -280,7 +280,9 @@ def resolve_script(clips, ctx, timeline_name, project_name):
     used = used_meta_fields(clips, ctx)
     for c in clips:
         e = effective(c, ctx)
-        md = ", ".join(f"[{_lua(k)}]={_lua(v)}" for k, v in metadata_values(c, e, used, ctx).items() if str(v).strip())
+        vals = {k: v for k, v in metadata_values(c, e, used, ctx).items() if str(v).strip()}
+        vals["Tag"] = "Good Take"  # only approved clips are sent; Resolve's Tag accepts "Good Take" (tested in free v21)
+        md = ", ".join(f"[{_lua(k)}]={_lua(v)}" for k, v in vals.items())
         base = int(round(c["meta"]["fps"]))
         fin = int(round(e["in"] * base))
         fend = max(fin + 1, int(round(e["out"] * base)))
@@ -292,7 +294,7 @@ def resolve_script(clips, ctx, timeline_name, project_name):
 -- In Resolve: select your media bin and run Workspace > Scripts > First Assist - Apply Last Send.
 -- It also writes the clip metadata (scene, shot type, people, description, keywords, rating...); the CSV is a backup.
 --  1. Finds each clip below in the Media Pool by file name (importing it into the selected bin if it isn't there yet),
---     renames it, sets its in/out marks, colours it (A-roll Green, B-roll Apricot) and writes its metadata.
+--     renames it, sets its in/out marks, colours it (A-roll Green, B-roll Apricot), tags it Good Take and writes its metadata.
 --  2. The draft timeline: the first Send duplicates your template timeline and puts the clips on V1, trimmed to their in/out.
 --     Later Sends add only the newly approved clips to the end of that same timeline.
 --  3. Saves the project.
