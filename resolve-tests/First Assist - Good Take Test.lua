@@ -11,7 +11,7 @@ local ok, err = pcall(function()
   local mp = pm:GetCurrentProject():GetMediaPool()
   local clip
   local okSel, sel = pcall(function() return mp:GetSelectedClips() end)
-  if okSel and sel then for _, c in pairs(sel) do clip = c break end end
+  if okSel and sel then for k, v in pairs(sel) do clip = (type(v) == "number") and k or v break end end
   if not clip then local cl = mp:GetCurrentFolder():GetClipList(); if cl then for _, c in pairs(cl) do clip = c break end end end
   if not clip then note("0 No clip found - select a clip first") return end
   note("0 Clip " .. tostring(clip:GetName()))
