@@ -246,12 +246,61 @@ def timeline_name(project):
     return project.get("timeline_name") or f'{project.get("name", "First Assist")} - draft'
 
 
+# Resolve's camera fields, filled from what First Assist read off the file. All checked with
+# resolve-tests/First Assist - Camera Fields Test.lua (free v21, 25 Nov 2026). Plain "Shutter" refuses values.
+CAMERA_FIELDS = ["Camera Manufacturer", "Camera Type", "Lens Type", "Focal Point (mm)", "ISO", "Camera Aperture",
+                 "Shutter Speed", "Shutter Angle", "White Point (Kelvin)", "Camera FPS"]
+CAMERA_MAKES = ["Sony", "Apple", "Canon", "Nikon", "Panasonic", "Fujifilm", "FUJIFILM", "Blackmagic Design", "Blackmagic",
+                "DJI", "GoPro", "RED", "ARRI", "Leica", "Olympus", "OM System", "Samsung", "Google", "Insta360", "Z CAM"]
+
+
+def _num(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v or "")
+    return f"{f:g}"
+
+
+def camera_values(c):
+    """Resolve camera field -> value for one clip (empty ones left out)."""
+    m = c.get("meta") or {}
+    cam, make = (m.get("camera") or "").strip(), ""
+    for mk in CAMERA_MAKES:
+        if cam.lower().startswith(mk.lower() + " "):
+            make, cam = mk, cam[len(mk):].strip()
+            break
+    if not make and cam.lower().startswith("iphone"):
+        make = "Apple"
+    out = {"Camera Manufacturer": make, "Camera Type": cam, "Lens Type": m.get("lens") or "",
+           "Focal Point (mm)": str(m.get("focal") or "").replace("mm", "").strip(),
+           "ISO": str(m.get("iso") or ""), "Camera Aperture": str(m.get("aperture") or ""),
+           "Shutter Speed": str(m.get("shutter") or ""),
+           "Shutter Angle": _num(m["shutter_angle"]) if m.get("shutter_angle") is not None else "",
+           "White Point (Kelvin)": str(m.get("wb_kelvin") or ""), "Camera FPS": _num(m["fps"]) if m.get("fps") else ""}
+    return {k: v for k, v in out.items() if str(v).strip()}
+
+
+def camera_summary(c):
+    """One line for Notion's Camera property: Sony A7R II · FE 24-70mm · ISO 800 · f/11 · 1/125 (72°)."""
+    m = c.get("meta") or {}
+    sh = m.get("shutter") or ""
+    if sh and m.get("shutter_angle") is not None:
+        sh += f' ({_num(m["shutter_angle"])}°)'
+    return " · ".join(x for x in (m.get("camera") or m.get("camera_id"), m.get("lens"), m.get("focal"),
+                                  m.get("iso") and f'ISO {m["iso"]}', m.get("aperture"), sh) if x)
+
+
 def used_meta_fields(approved, ctx=None):
     proj = (ctx or {}).get("project")
     pm = project_meta(proj)
     for c in approved:  # fields inherited from a Notion scene
         pm.update(scene_meta(proj, c["review"].get("scene") or (c.get("ai") or {}).get("scene")))
-    return [f for f in META_FIELDS if f in pm or any((c["review"].get("meta") or {}).get(f) for c in approved)]
+    cams = set()
+    for c in approved:
+        cams.update(camera_values(c))
+    return ([f for f in META_FIELDS if f in pm or any((c["review"].get("meta") or {}).get(f) for c in approved)]
+            + [f for f in CAMERA_FIELDS if f in cams])
 
 
 def metadata_values(c, e, used, ctx=None):
@@ -265,7 +314,8 @@ def metadata_values(c, e, used, ctx=None):
     vals = [scene_for_resolve(proj, e["scene"]), e["shot_type"], e["shot_type"], e["day"], ", ".join(e["people"]), e["description"],
             ", ".join(kw), comment, e["rating"] or "", e["angle"], e["movement"]]
     out = dict(zip(BASE_FIELDS, vals))
-    out.update({f: meta.get(f, "") for f in used})
+    out.update({f: meta.get(f, "") for f in used if f not in CAMERA_FIELDS})
+    out.update(camera_values(c))
     return out
 
 

@@ -473,7 +473,7 @@ def asset_properties(clip, e, project, meta, creating):
     x = export.find_scene(project, e["scene"])
     num = re.search(r"(\d+)$", re.sub(r"\.[^.]+$", "", clip["file"]))
     ext = os.path.splitext(clip["file"])[1].lower()
-    cam = " · ".join(v for v in (m.get("camera") or m.get("camera_id"), m.get("lens")) if v)
+    cam = export.camera_summary(clip)
     fps = m.get("fps") or 25
     props = {
         P_ASSET["title"]: {"title": [{"text": {"content": e["clip_name"][:2000]}}]},
