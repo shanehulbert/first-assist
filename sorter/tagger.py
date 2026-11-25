@@ -248,8 +248,19 @@ def schema():
     }
 
 
+def notion_scene_text(project):
+    """The linked Notion Production's scenes, for the AI: "Bus (SC04, INT., EVENING)"."""
+    import export
+    out = []
+    for x in export.notion_scenes(project):
+        hint = ", ".join(v for v in (export.sc_code(x), x.get("heading"), x.get("time")) if v)
+        out.append(f'"{x["name"]}"' + (f" ({hint})" if hint else ""))
+    return out
+
+
 def prompt(project, clip, times, vocab, scenes):
     m = clip["meta"]
+    planned = notion_scene_text(project)
     loc = (clip.get("location") or {}).get("name")
     lines = [
         "You are an assistant editor logging footage for a documentary video editor.",
@@ -261,10 +272,13 @@ def prompt(project, clip, times, vocab, scenes):
         "Describe the clip as a whole and fill in every field:",
         "- description: one or two plain, factual sentences about what is seen and happening. Don't guess anyone's name or identity.",
         "- title: 2 to 5 words naming what this clip is, specific enough to tell it apart from similar clips (e.g. \"Lute and handpan duo\").",
-        "- scene: a broad group label that many clips from the same event, activity or place will share (2 to 4 words, "
-        "e.g. \"Stage music\", \"Exhibition opening\"). It is NOT a description of this clip; the title does that. "
-        + ("Use one of these existing scenes unless the clip clearly belongs to a different event or place: "
-           + "; ".join(scenes[:40]) + "." if scenes else "Keep it broad so other clips can share it."),
+        ("- scene: the scene from the production's plan that this clip belongs to. Choose exactly one of these, "
+         "and give only its name, spelled exactly as shown: " + "; ".join(planned[:80])
+         + ". If none of them fits, give an empty string." if planned else
+         "- scene: a broad group label that many clips from the same event, activity or place will share (2 to 4 words, "
+         "e.g. \"Stage music\", \"Exhibition opening\"). It is NOT a description of this clip; the title does that. "
+         + ("Use one of these existing scenes unless the clip clearly belongs to a different event or place: "
+            + "; ".join(scenes[:40]) + "." if scenes else "Keep it broad so other clips can share it.")),
         "- keywords: 4 to 10 lowercase keywords for searching (subjects, actions, setting, mood). "
         + ("Prefer these existing terms whenever they fit, spelled exactly as shown, and only add new ones when nothing fits: "
            + ", ".join(vocab[:300]) + "." if vocab else ""),
@@ -458,6 +472,10 @@ def describe(pid, ids, engine, nested=False):
             res, cost = ask_claude(imgs, text, model, key) if engine == "claude" else ask_local(imgs, text, model, url)
             returned = len(res.get("keywords") or [])
             res = clean(res, clip)
+            if p.get("notion"):  # linked: only a Notion scene, by its exact name
+                import export
+                hit = export.find_scene(p, str(res.get("scene", "")).strip().strip('"'))
+                res["scene"] = hit["name"] if hit else ""
             secs = round(time.time() - t0, 1)
             res["seconds"], res["image_px"] = secs, px
             log_timing(pid, [datetime.now().isoformat(timespec="seconds"), "First Assist", engine, model, px, secs,
@@ -540,11 +558,16 @@ def tidy_scenes(pid, engine, st=None):
         cat = L.load_cat(pid)
     clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
     days = {d: f"D{i + 1}" for i, d in enumerate(sorted({(c["meta"].get("recorded") or "")[:10] for c in clips} - {""}))}
-    fixed = sorted({c["review"].get("scene") for c in clips if c["review"].get("scene")})
+    proj = L.project(pid) or {}
+    import export
+    planned = [x["name"] for x in export.notion_scenes(proj)]  # linked to Notion: its scenes are fixed anchors
+    fixed = sorted({c["review"].get("scene") for c in clips if c["review"].get("scene")} | set(planned))
     groups = {}
     for c in clips:
         if c["review"].get("scene") or not c["ai"].get("scene"):
             continue
+        if planned and export.find_scene(proj, c["ai"]["scene"]):
+            continue  # already a Notion scene
         g = groups.setdefault(c["ai"]["scene"], {"n": 0, "times": [], "titles": []})
         g["n"] += 1
         rec = c["meta"].get("recorded") or ""
@@ -552,7 +575,7 @@ def tidy_scenes(pid, engine, st=None):
             g["times"].append(f"{days.get(rec[:10], '')} {rec[11:16]}")
         if len(g["titles"]) < 3 and c["ai"].get("title"):
             g["titles"].append(c["ai"]["title"])
-    if len(groups) < 2:
+    if len(groups) < (1 if planned else 2):
         return len(groups), len(groups)
     n = sum(g["n"] for g in groups.values())
     target = min(len(groups) + len(fixed), max(3, -(-(n + len(fixed)) // 4)))  # about 1 per 4 clips, at least 3
@@ -562,16 +585,18 @@ def tidy_scenes(pid, engine, st=None):
              for k, g in groups.items()]
     text = "\n".join([
         "You are an assistant editor tidying the scene labels of a video project so related clips share one scene.",
-        f"Project: {(L.project(pid) or {}).get('name', '')}.",
+        f"Project: {proj.get('name', '')}.",
         ("Scenes the editor set by hand (keep these names exactly, and reuse them when a label belongs with them): "
          + "; ".join(fixed) + ".") if fixed else "",
         "Current AI scene labels, with how many clips use each, when they were filmed, and example clip titles:",
         *lines,
         "",
+        ("These scenes come from the production's plan. For EVERY label above, give the planned scene it belongs to, spelled "
+         "exactly as listed. If a label clearly fits none of them, give the label itself unchanged." if planned else
         f"Merge labels that are the same event, activity or place into one shared scene. Aim for roughly {target} scenes in total: "
         "fewer if the clips really are one event, more if they are clearly different events or places. "
         "Clips filmed in the same place within a few minutes of each other usually belong together. Use short, broad names "
-        "(2 to 4 words, e.g. \"Stage music\", \"Exhibition opening\"). Return one entry for EVERY label above, giving the scene it becomes.",
+        "(2 to 4 words, e.g. \"Stage music\", \"Exhibition opening\"). Return one entry for EVERY label above, giving the scene it becomes."),
     ])
     if engine == "claude":
         res, _ = ask_claude([], text, st.get("claude_model") or "claude-haiku-5-5", get_key(), fmt=TIDY_SCHEMA)
@@ -582,7 +607,8 @@ def tidy_scenes(pid, engine, st=None):
     for m in res.get("mapping") or []:
         old, new = str(m.get("label", "")).strip(), str(m.get("scene", "")).strip()[:60]
         if old in groups and new:
-            mapping[old] = fixed_ci.get(new.lower(), new)
+            hit = export.find_scene(proj, new) if planned else None
+            mapping[old] = hit["name"] if hit else fixed_ci.get(new.lower(), new)
     # keep identical names identical regardless of capitalisation
     canon = {}
     for v in mapping.values():

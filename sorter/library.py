@@ -1085,3 +1085,49 @@ def update_settings(data):
                 lib["settings"][k] = str(data[k]).strip()
         save_lib(lib)
         return lib["settings"]
+
+
+# ---------- Notion link (optional) ----------
+def set_notion(pid, link):
+    """Save (or with None, remove) a project's link to a Notion Production. Keeps the chosen episode on refresh."""
+    with LOCK:
+        lib = load_lib()
+        p = next(p for p in lib["projects"] if p["id"] == pid)
+        if link is None:
+            p.pop("notion", None)
+        else:
+            old = p.get("notion") or {}
+            if old.get("production") == link.get("production") and "episode" not in link:
+                link["episode"] = old.get("episode", "")
+            ep_ids = {e["id"] for e in link.get("episodes") or []}
+            if link.get("episode") not in ep_ids:
+                link["episode"] = link["episodes"][0]["id"] if len(link.get("episodes") or []) == 1 else ""
+            people = {x["name"].strip().lower() for x in lib.get("people") or [] if x.get("name")}
+            link["matched"] = sum(1 for c in link.get("characters") or [] if c["name"].strip().lower() in people)
+            p["notion"] = link
+        save_lib(lib)
+        return p
+
+
+def set_notion_episode(pid, episode):
+    with LOCK:
+        lib = load_lib()
+        p = next(p for p in lib["projects"] if p["id"] == pid)
+        if p.get("notion") is not None:
+            p["notion"]["episode"] = episode or ""
+        save_lib(lib)
+        return p
+
+
+def set_scene(pid, scene, targets=None, from_name=None):
+    """Set the scene on several clips (targets), or on every clip whose scene is from_name (Map to)."""
+    n = 0
+    with LOCK:
+        cat = load_cat(pid)
+        for c in cat["clips"].values():
+            cur = c["review"].get("scene") or c["ai"].get("scene") or ""
+            if (targets is not None and c["id"] in targets) or (from_name is not None and cur == from_name):
+                c["review"]["scene"] = scene
+                n += 1
+        save_cat(pid, cat)
+    return {"ok": True, "clips": n}

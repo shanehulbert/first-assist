@@ -16,6 +16,7 @@ from xml.sax.saxutils import quoteattr
 TOKENS = {  # token -> label shown in the app
     "project": "Project", "person": "Person", "title": "Title", "scene": "Scene", "shot": "Shot", "day": "Day",
     "date": "Date", "clip": "Clip", "camera": "Camera", "reel": "Reel", "role": "Role", "location": "Location",
+    "sc": "SC#",  # the Notion scene number (SC04); empty unless the project is linked to Notion
 }
 DEFAULT_TOKENS = ["title", "day", "shot", "clip"]
 DEFAULT_SEP = "_"
@@ -61,6 +62,44 @@ def context(project, clips, people=None, settings=None):
             "sep": (project or {}).get("name_sep", DEFAULT_SEP), "settings": {**DEFAULT_SETTINGS, **(settings or {})}}
 
 
+# ---------- Notion link (optional): scenes and project details come from the linked Production ----------
+def notion_scenes(project):
+    """The linked Production's scenes, narrowed to the chosen episode (scenes with no episode stay in)."""
+    link = (project or {}).get("notion") or {}
+    ep = link.get("episode")
+    return [x for x in link.get("scenes") or [] if not ep or not x.get("episodes") or ep in x["episodes"]]
+
+
+def sc_code(scene):
+    n = (scene or {}).get("num")
+    if n is None or n == "":
+        return ""
+    return f"SC{n:02d}" if isinstance(n, int) else f"SC{n}"
+
+
+def scene_label(scene):
+    return " ".join(x for x in (sc_code(scene), scene.get("name", "")) if x)
+
+
+def find_scene(project, name):
+    """The Notion scene a clip's scene name refers to, matched by name (or by its "SC04 Bus" label)."""
+    n = str(name or "").strip().lower()
+    if not n or not (project or {}).get("notion"):
+        return None
+    for x in notion_scenes(project):
+        if n in (x["name"].lower(), scene_label(x).lower()):
+            return x
+    return None
+
+
+def scene_meta(project, name):
+    """Resolve fields a clip inherits from its Notion scene (a value typed on the clip wins)."""
+    x = find_scene(project, name)
+    if not x:
+        return {}
+    return {k: v for k, v in (("Environment", x.get("heading")), ("Day / Night", x.get("time"))) if v}
+
+
 def effective(clip, ctx=None):
     ctx = ctx or context({}, [clip])
     ai, rv = clip.get("ai", {}), clip.get("review", {})
@@ -89,7 +128,8 @@ def effective(clip, ctx=None):
          "movement": movement or "", "day": ctx["days"].get(date, ""), "date": date, "people": people,
          "in": i, "out": o, "role": role, "rating": rv.get("rating", 0), "status": status, "notes": rv.get("notes", "")}
     cnum = re.search(r"(C\d{3,4})$", clip["id"])  # camera clip number (Blackmagic/ARRI style), else the file name
-    tok = {"project": ctx["project"].get("name", ""), "person": people[0] if people else "",
+    link = ctx["project"].get("notion") or {}
+    tok = {"project": link.get("file_code") or ctx["project"].get("name", ""), "sc": sc_code(find_scene(ctx["project"], e["scene"])), "person": people[0] if people else "",
            "title": e["title"] or e["scene"], "scene": e["scene"],
            "shot": e["shot_type"], "day": e["day"], "date": date, "clip": cnum.group(1) if cnum else clip["id"],
            "camera": m.get("camera_id", ""), "reel": m.get("reel", ""), "role": role, "location": loc}
@@ -173,6 +213,13 @@ def project_meta(project):
     project = project or {}
     out = {"Production Name": project.get("name", "")} if project.get("name") else {}
     out.update({k: v for k, v in (project.get("meta") or {}).items() if str(v).strip()})
+    link = project.get("notion") or {}
+    if link:  # linked to Notion: Notion's values win for these fields
+        ep = next((e for e in link.get("episodes") or [] if e["id"] == link.get("episode")), None)
+        out.update({k: v for k, v in (("Production Name", link.get("name")), ("Program Name", link.get("series")),
+                                      ("Episode #", ep and ep.get("num")), ("Episode Name", ep and ep.get("title")))
+                    if v not in (None, "")})
+        out = {k: str(v) for k, v in out.items()}
     return out
 
 
@@ -181,7 +228,10 @@ def timeline_name(project):
 
 
 def used_meta_fields(approved, ctx=None):
-    pm = project_meta((ctx or {}).get("project"))
+    proj = (ctx or {}).get("project")
+    pm = project_meta(proj)
+    for c in approved:  # fields inherited from a Notion scene
+        pm.update(scene_meta(proj, c["review"].get("scene") or (c.get("ai") or {}).get("scene")))
     return [f for f in META_FIELDS if f in pm or any((c["review"].get("meta") or {}).get(f) for c in approved)]
 
 
@@ -190,7 +240,9 @@ def metadata_values(c, e, used, ctx=None):
     kw = list(dict.fromkeys(k for k in [e["role"], e["scene"], e["movement"]] + e["keywords"] if k))
     comment = " - ".join(x for x in [f'Rating {e["rating"]}/5' if e["rating"] else "",
                                      e["angle"] and f'{e["angle"]} angle', e["notes"]] if x)
-    meta = {**project_meta((ctx or {}).get("project")), **{k: v for k, v in (c["review"].get("meta") or {}).items() if str(v).strip()}}
+    proj = (ctx or {}).get("project")
+    meta = {**project_meta(proj), **scene_meta(proj, e["scene"]),
+            **{k: v for k, v in (c["review"].get("meta") or {}).items() if str(v).strip()}}
     vals = [e["scene"], e["shot_type"], e["shot_type"], e["day"], ", ".join(e["people"]), e["description"],
             ", ".join(kw), comment, e["rating"] or "", e["angle"], e["movement"]]
     out = dict(zip(BASE_FIELDS, vals))
@@ -372,7 +424,10 @@ pm:SaveProject()
 
 
 def install_resolve_script(text):
-    """Put the script where Resolve lists it under Workspace > Scripts (macOS)."""
+    """Put the script where Resolve lists it under Workspace > Scripts (macOS).
+    FA_NO_SCRIPT_INSTALL=1 skips this, for test copies (so a test never replaces the real Apply Last Send)."""
+    if os.environ.get("FA_NO_SCRIPT_INSTALL"):
+        return ""
     folder = os.path.expanduser("~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility")
     try:
         os.makedirs(folder, exist_ok=True)

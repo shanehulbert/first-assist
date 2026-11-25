@@ -251,6 +251,16 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .box label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.pick{display:flex;gap:6px}.pick input{flex:1}
 .box .help{font-size:11px;color:var(--muted);margin-top:4px}.box .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .aiseg{display:flex;gap:4px;margin-bottom:6px}.aiseg button{flex:1;font-size:11.5px;padding:4px 0}.aiseg button.on{background:var(--sel);color:#fff;border-color:var(--sel)}
+.nkpick{border:1px solid #3a3a3a;border-radius:8px;background:#202020;padding:10px;margin:6px 0 10px}
+.nkprow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:12.5px;cursor:pointer}.nkprow:hover,.nkprow.on{background:#23324a}.nkprow .m{font-size:11px;color:var(--muted)}
+.nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
+.nkcard .g{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:12px;margin:6px 0;align-items:center}.nkcard .g>span:nth-child(odd){color:var(--muted)}.nkcard select{font-size:11.5px;padding:2px 6px;max-width:100%}
+.nkorph{margin:6px 0 10px}.nkmap{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;font-size:12px;margin-top:6px}.nkmap select{font-size:11.5px;padding:3px 6px;max-width:150px}
+.nkpk{position:relative}.nkbtn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left}.nkbtn.me{border-color:var(--me)}.nkbtn b,.nkdd b{color:#9cc2f0;margin-right:6px}
+.nkdd{position:absolute;left:0;right:0;top:100%;z-index:20;border:1px solid #3a3a3a;border-radius:6px;background:#1a1a1a;margin-top:2px;max-height:280px;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.nkdd input{width:calc(100% - 12px);margin:6px;font-size:12px;padding:4px 7px}.nkdd [data-nkv]{padding:5px 9px;font-size:12.5px;cursor:pointer}.nkdd [data-nkv]:hover,.nkdd [data-nkv].on{background:#23324a}
+.nkdd .sep{border-top:1px solid #2e2e2e;color:var(--muted);font-size:11px;padding:5px 9px}
+.nkinh{font-size:11.5px;color:var(--muted);margin:5px 0 0}.nkinh i{font-style:normal;color:#d6d3cc}
 .ntres{font-size:11px;margin:2px 0 6px}.ntres.ok{color:#7fd49a}.ntres.bad{color:#f0a27a}
 .aist{font-size:11px;margin:4px 0}.aist.ok{color:#7fd49a}.aist.bad{color:#f0a27a}.keyrow{display:flex;gap:4px}.keyrow input{flex:1}
 .opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:12.5px}.opt input{margin-top:3px}
@@ -445,7 +455,7 @@ const clean=s=>String(s||'').replace(/[\/\\:*?"<>|%#]/g,'').trim();
 function partOf(s,sep){s=clean(s);if(sep==='-')return s.split(/[\s_-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');if(sep===' ')return s.replace(/\s+/g,' ');return s.replace(/\s+/g,'-').replace(/_+/g,'-')}
 const dayOf=c=>DAYS[(c.meta.recorded||'').slice(0,10)]||'';
 function autoName(c){const p=proj()||{},ppl=peopleOf(c).filter(x=>x.conf==null||x.conf>=SET.conf_green).map(x=>person(x.id).name),loc=p.location||(((c.location||{}).name)||'').split(',')[0];
-  const tok={project:p.name,person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc};
+  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc};
   const sep=p.name_sep??OPT.default_sep??'_';return (p.name_tokens||OPT.default_tokens||[]).map(t=>partOf(tok[t],sep)).filter(Boolean).join(sep)}
 const clipName=c=>clean(c.review.clip_name)||autoName(c);
 // In/out set by you (not the AI's suggestion): an orange bar along the foot of the thumbnail shows where
@@ -580,12 +590,67 @@ function projRow(x,on){const c=x.counts||{},st=x.status||{},run=st.state==='runn
   return `<div class="proj-i ${on?'on':''}" data-id="${esc(x.id)}"><span class="ini" style="background:${pcol(x.id)}">${x.icon_url?`<img src="${esc(x.icon_url)}" alt="">`:esc((x.name||'?').trim().charAt(0).toUpperCase())}</span>
     <span class="tx"><span class="nm">${esc(x.name)}${x.mode?`<span class="mtag ${x.mode}">${x.mode==='shoot'?'Managed':'Linked'}</span>`:''}</span><span class="sb ${run?'run':''}">${esc(sub)}</span>${on&&c.clips?`<span class="pbar2">${seg(c.approved,'#3d7fd9')}${seg(c.ingested,'#3fae5c')}${seg(c.rejected,'#d06060')}${seg(c.unreviewed,'#4a4a4a')}</span>`:''}</span>
     <span class="ct" title="Clips">${c.clips||0}</span></div>`}
-function renderProjects(){const p=proj(),q=($('#projQ').value||'').trim().toLowerCase(),sort=$('#projSort').value,opened=store.get('fs.opened',{});
+// ---------- Notion link (optional; mirrors export.py's notion_scenes / find_scene) ----------
+let NKPICK=null;
+const nkLink=p=>((p||proj())||{}).notion||null;
+function nScenes(p){const l=nkLink(p);if(!l)return [];const ep=l.episode;return (l.scenes||[]).filter(x=>!ep||!(x.episodes||[]).length||x.episodes.includes(ep))}
+const scCode=x=>x&&x.num!=null&&x.num!==''?'SC'+(Number.isInteger(x.num)?String(x.num).padStart(2,'0'):x.num):'';
+const sceneLabel=x=>[scCode(x),x.name].filter(Boolean).join(' ');
+function findScene(name,p){const n=String(name||'').trim().toLowerCase();if(!n||!nkLink(p))return null;return nScenes(p).find(x=>x.name.toLowerCase()===n||sceneLabel(x).toLowerCase()===n)||null}
+function nkOrphans(){const m={};Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s))m[s]=(m[s]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function nkLib(p){if(!p)return '';const l=nkLink(p);
+  if(!l){if(!(NT&&NT.has_token))return '';
+    if(!NKPICK)return '<div class="addl" id="nkLinkBtn">⇄ Link to Notion production…</div>';
+    const q=(NKPICK.q||'').toLowerCase(),list=(NKPICK.list||[]).filter(x=>!q||x.name.toLowerCase().includes(q)||(x.file_code||'').toLowerCase().includes(q));
+    return `<div class="nkpick"><div class="pm" style="margin-bottom:6px">Choose a Notion production (only productions shared with your Notion connection are listed)</div>
+      <input class="full" id="nkQ" placeholder="Search productions" value="${esc(NKPICK.q||'')}" style="margin-bottom:6px">
+      ${NKPICK.loading?'<div class="pm">Reading Notion…</div>':NKPICK.error?`<div class="ntres bad">${esc(NKPICK.error)}</div>`:list.map(x=>`<div class="nkprow ${NKPICK.sel===x.id?'on':''}" data-nkp="${esc(x.id)}"><div>${esc(x.name)}<div class="m">${x.file_code?'File code '+esc(x.file_code)+' · ':''}${x.episodes} episode${x.episodes===1?'':'s'} · ${x.scenes} scene${x.scenes===1?'':'s'}</div></div><span class="m">${esc(x.status||'')}</span></div>`).join('')||'<div class="pm">No productions match.</div>'}
+      <div class="sendrow" style="margin-top:8px;justify-content:flex-end"><button id="nkCancel">Cancel</button><button class="primary" id="nkDoLink" style="flex:none" ${NKPICK.sel?'':'disabled'}>Link</button></div></div>`}
+  const eps=l.episodes||[],orph=nkOrphans(),when=l.refreshed?new Date(l.refreshed).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+  return `<div class="nkcard"><div class="t">Notion: ${esc(l.name)}</div>
+    <div class="g"><span>File code</span><span>${esc(l.file_code||'—')}</span><span>Series</span><span>${esc(l.series||'—')}</span>
+     <span>Episode</span><span>${eps.length?`<select id="nkEp"><option value="">All episodes</option>${eps.map(e=>`<option value="${esc(e.id)}" ${e.id===l.episode?'selected':''}>${e.num!=null?'Ep '+esc(e.num)+' · ':''}${esc(e.title)}</option>`).join('')}</select>`:'—'}</span>
+     <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${l.matched||0} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
+    <div class="pm">Refreshed ${esc(when)}</div>
+    <div class="addl" id="nkRefresh">↻ Refresh from Notion</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
+   ${orph.length?`<div class="nkorph"><div class="t">Scenes not in Notion <span class="pm">${orph.length}</span></div><div class="pm">Scene names already on clips that don't match a Notion scene. Map them, or leave them as they are.</div>
+    <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}`}
+function bindNkLib(){const p=proj();if(!p)return;
+  const go=$('#nkLinkBtn');if(go)go.onclick=async e=>{e.stopPropagation();NKPICK={loading:true};renderProjects();const r=await api('/api/notion/productions',{});NKPICK={list:r.productions||[],error:r.error,q:''};renderProjects()};
+  const q=$('#nkQ');if(q){q.onclick=e=>e.stopPropagation();q.oninput=()=>{NKPICK.q=q.value;renderProjects();const n=$('#nkQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
+  document.querySelectorAll('[data-nkp]').forEach(r=>r.onclick=e=>{e.stopPropagation();NKPICK.sel=r.dataset.nkp;renderProjects()});
+  const ca=$('#nkCancel');if(ca)ca.onclick=e=>{e.stopPropagation();NKPICK=null;renderProjects()};
+  const dl=$('#nkDoLink');if(dl)dl.onclick=async e=>{e.stopPropagation();dl.disabled=true;dl.textContent='Linking…';const r=await api(`/api/p/${PID}/notion/link`,{production:NKPICK.sel});
+    if(r.error){dl.disabled=false;dl.textContent='Link';return toast(esc(r.error),6000)}NKPICK=null;await refreshLib();renderAll();toast(`Linked to Notion: ${esc(r.notion.name)}. ${nScenes().length} scenes came through.`)};
+  const rf=$('#nkRefresh');if(rf)rf.onclick=async e=>{e.stopPropagation();rf.textContent='Refreshing…';const r=await api(`/api/p/${PID}/notion/refresh`,{});if(r.error){rf.textContent='↻ Refresh from Notion';return toast(esc(r.error),6000)}await refreshLib();renderAll();toast('Refreshed from Notion.')};
+  const ul=$('#nkUnlink');if(ul)ul.onclick=async e=>{e.stopPropagation();const l=nkLink();
+    if(!confirm(`Unlink “${p.name}” from the Notion production “${l.name}”?\n\nEverything in First Assist stays: clips keep their scenes, and project details you typed are kept. Notion isn't changed.\n\nClip names that use the Project or SC# token go back to the project name and no scene number.`))return;
+    await api(`/api/p/${PID}/notion/unlink`,{});await refreshLib();renderAll();toast('Unlinked from Notion.')};
+  const ep=$('#nkEp');if(ep){ep.onclick=e=>e.stopPropagation();ep.onchange=async()=>{await api(`/api/p/${PID}/notion/episode`,{episode:ep.value});await refreshLib();renderAll()}}
+  document.querySelectorAll('[data-nkmap]').forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=async()=>{if(!s.value)return;const from=s.dataset.nkmap,n=nkOrphans().find(x=>x[0]===from)[1];
+    if(!confirm(`Change the scene “${from}” to the Notion scene “${sceneLabel(findScene(s.value))}” on ${n} clip${n===1?'':'s'}?`)){s.value='';return}
+    const r=await api(`/api/p/${PID}/scene-set`,{from,scene:s.value});if(r.error)return toast(esc(r.error));await loadCat();renderAll();toast(`Mapped ${r.clips} clip${r.clips===1?'':'s'} to ${esc(s.value)}.`)}})}
+function renderAll(){renderProjects();render();renderSend();if(SEL)select(SEL);renderMetaPanel()}
+// The scene picker for linked projects: Notion's scenes, plus "No scene" and any old name.
+function nkPickerHtml(cur,edited,mixed){const x=findScene(cur);
+  return `<div class="nkpk"><button class="nkbtn ${edited?'me':''}" data-nkbtn><span>${mixed?'<span class="pm">Mixed</span>':x?`<b>${esc(scCode(x))}</b>${esc(x.name)}`:cur?esc(cur)+' <span class="pm">(not in Notion)</span>':'<span class="pm">No scene</span>'}</span><span class="pm">▾</span></button>
+    <div class="nkdd" hidden><input data-nkq placeholder="Type to search scenes"><div data-nklist></div></div></div>`}
+function bindNkPicker(root,cur,onPick){const btn=root.querySelector('[data-nkbtn]'),dd=root.querySelector('.nkdd'),q=root.querySelector('[data-nkq]'),list=root.querySelector('[data-nklist]');if(!btn)return;
+  const fill=()=>{const t=q.value.trim().toLowerCase(),sc=nScenes().filter(x=>!t||sceneLabel(x).toLowerCase().includes(t)),old=cur&&!findScene(cur)?cur:'';
+    list.innerHTML=(sc.map(x=>`<div data-nkv="${esc(x.name)}" class="${findScene(cur)===x?'on':''}"><b>${esc(scCode(x))}</b>${esc(x.name)}</div>`).join('')||'<div class="pm" style="padding:5px 9px">No Notion scene matches.</div>')
+      +`<div class="sep">Not from Notion</div><div data-nkv="">No scene</div>${old?`<div data-nkv="${esc(old)}">${esc(old)} <span class="pm">(keep the old name)</span></div>`:''}`;
+    list.querySelectorAll('[data-nkv]').forEach(o=>o.onclick=()=>{dd.hidden=true;onPick(o.dataset.nkv)})};
+  btn.onclick=e=>{e.preventDefault();dd.hidden=!dd.hidden;if(!dd.hidden){q.value='';fill();q.focus()}};
+  q.oninput=fill;q.onkeydown=e=>{if(e.key==='Escape')dd.hidden=true;if(e.key==='Enter'){const f=list.querySelector('[data-nkv]');if(f)f.click()}}}
+function nkInherit(name){const x=findScene(name);if(!x||!(x.heading||x.time))return '';
+  return `<div class="nkinh">From the scene: ${[x.heading,x.time].filter(Boolean).map(v=>`<i>${esc(v)}</i>`).join(' · ')}, used for Environment and Day / Night unless you set them on the clip.</div>`}
+function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=r;renderProjects()}).catch(()=>{})}
+  const p=proj(),q=($('#projQ').value||'').trim().toLowerCase(),sort=$('#projSort').value,opened=store.get('fs.opened',{});
   const others=LIB.projects.filter(x=>x.id!==PID&&(!q||x.name.toLowerCase().includes(q)))
     .sort((a,b)=>{if(sort==='az')return a.name.localeCompare(b.name);const t=x=>Date.parse(opened[x.id]||x.created||0)||0;return t(b)-t(a)});
   $('#projects').innerHTML=!LIB.projects.length?'<div class="pm" style="padding:0 10px">No projects yet. Click + New project.</div>':
     (p?`<div class="plabel open">OPEN PROJECT</div>${projRow(p,true)}<div class="sub">${p.mode?`<div class="small" style="margin-bottom:6px;color:${p.mode==='archive'?'#8fe0d4':'#d6d3cc'}">${p.mode==='archive'?'Linked Media · leaves footage in place':'Managed Media · moves selects to 01_Selects'}</div>`:''}<div class="pm" style="margin-bottom:4px">${p.mode==='shoot'?'Rushes folder':'Footage folders'}</div>${p.sources.map(s=>`<div class="src"><div class="pn" style="font-size:12px">${esc(s.split('/').pop())}</div><div class="pm">${esc(s)}</div></div>`).join('')}
-       <div class="addl" id="addSrc">+ Add footage folder</div><div class="addl" id="rescan">↻ Check for new clips</div><div class="addl" id="renProj">✎ Rename project…</div>
+       <div class="addl" id="addSrc">+ Add footage folder</div><div class="addl" id="rescan">↻ Check for new clips</div><div class="addl" id="renProj">✎ Rename project…</div>${nkLib(p)}
        <div class="pm" style="margin:8px 0 4px">Send mode</div><div class="mseg2" id="modeSw"><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed<span>moves selects</span></button><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked<span>leaves in place</span></button></div><div class="addl" id="rmProj" style="color:#e07a7a">✕ Remove project…</div></div>`:'')+
     (LIB.projects.length>1?`<div class="plabel oth">OTHER PROJECTS · ${LIB.projects.length-1}</div>${others.map(x=>projRow(x,false)).join('')||'<div class="pm" style="padding:0 10px">No projects match that search.</div>'}`:'');
   const a=$('#addSrc');if(a)a.onclick=async e=>{e.stopPropagation();const path=await chooseFolder('Add a footage folder to this project');if(!path)return;
@@ -604,6 +669,7 @@ function renderProjects(){const p=proj(),q=($('#projQ').value||'').trim().toLowe
     const res=await api(`/api/p/${PID}/mode`,{mode:m,root});if(res.error)return toast(esc(res.error));await refreshLib();renderProjects();renderSend();
     toast(m==='archive'?'Now Linked Media: Send leaves files in place.':'Now Managed Media: Send moves selects to 01_Selects.')});
   const r=$('#rescan');if(r)r.onclick=async e=>{e.stopPropagation();await api(`/api/p/${PID}/rescan`,{});toast('Checking the source folders for new clips…');startPoll()};
+  bindNkLib();
 }
 $('#projects').onclick=e=>{const el=e.target.closest('.proj-i');if(el&&el.dataset.id!==PID)openProject(el.dataset.id)};
 $('#projQ').oninput=()=>renderProjects();$('#projSort').onchange=()=>{store.set('fs.psort2',$('#projSort').value);renderProjects()};$('#projSort').value=store.get('fs.psort2','recent');
@@ -1071,8 +1137,9 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   <div class="fl"><span>Shot type</span><span>Angle</span><span>Camera movement</span></div>
   <div class="three">${selx('eshot',OPT.shot_types||[],eff(c,'shot_type'),SHOT_NAMES)}${selx('eangle',OPT.angles||[],eff(c,'angle'))}${selx('emove',OPT.movements||[],c.review.movement||(c.motion||{}).movement)}</div>
   <div id="confBox">${confHtml(c)}</div>
-  <div class="fl">Scene ${c.review.scene?'<em>edited</em>':''}</div><input class="full" id="escene" list="sceneList" value="${esc(eff(c,'scene'))}">
-  <datalist id="sceneList">${[...new Set(Object.values(CAT.clips).map(x=>eff(x,'scene')).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  ${nkLink()?`<div class="fl"><span>Scene ${c.review.scene?'<em>edited</em>':''}</span>${findScene(eff(c,'scene'))?`<a class="link" href="${esc(findScene(eff(c,'scene')).url)}" target="_blank" rel="noopener">↗ Open scene in Notion</a>`:''}</div><div id="nkScene">${nkPickerHtml(eff(c,'scene'),!!c.review.scene)}</div>${nkInherit(eff(c,'scene'))}`
+  :`<div class="fl">Scene ${c.review.scene?'<em>edited</em>':''}</div><input class="full" id="escene" list="sceneList" value="${esc(eff(c,'scene'))}">
+  <datalist id="sceneList">${[...new Set(Object.values(CAT.clips).map(x=>eff(x,'scene')).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
   <div class="fl">Title ${c.review.title?'<em>edited</em>':''}</div><input class="full" id="etitle" value="${esc(eff(c,'title'))}" placeholder="2–4 words">
   <div class="fl">Clip name in Resolve <span>${c.review.clip_name?'<button class="link" id="autoName">use automatic name</button>':'automatic, from Settings'}</span></div>
   <input class="full" id="ename" value="${esc(c.review.clip_name||'')}" placeholder="${esc(autoName(c))}">
@@ -1098,7 +1165,8 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   $('#eshot').onchange=e=>update({shot_type:e.target.value||null},false,true);
   $('#eangle').onchange=e=>update({angle:e.target.value||null});
   $('#emove').onchange=e=>{update({movement:e.target.value||null});$('#confBox').innerHTML=confHtml(cur());wireConf()};
-  $('#escene').oninput=e=>update({scene:e.target.value},true,true);
+  if($('#escene'))$('#escene').oninput=e=>update({scene:e.target.value},true,true);
+  if($('#nkScene'))bindNkPicker($('#nkScene'),eff(c,'scene'),v=>{update({scene:v},false,true);select(SEL)});
   $('#etitle').oninput=e=>update({title:e.target.value},true,true);
   $('#ename').oninput=e=>update({clip_name:e.target.value||null},true,true);
   const an=$('#autoName');if(an)an.onclick=()=>{update({clip_name:null});select(SEL)};
@@ -1363,8 +1431,12 @@ const MGROUPS=[['Shot & Scene',['Take','Day / Night','Environment','Camera #','R
   ['Production',['Production Name','Program Name','Episode #','Episode Name','Series #','Genre','Production Company','Producer','Assistant Producer','Line Producer','Unit Manager','Post Producer','Production Asst']],
   ['Crew',['Director','Assistant Director','DOP','Camera Operator','Camera Assistant','Focus Puller','Key Grip','Sound Mixer','Digital Technician','Script Supervisor','Continuity','Editor','Editing Assistant','Data Wrangler','Colorist','Colorist Assistant','Dailies Colorist','Crew Comments']],
   ['Second unit',['2nd Dir','2nd Dir Asst','2nd Continuity','2nd DOP','2nd Asst','2nd DIT']],['Notes',['Camera Notes']]];
+const NKFIELDS=['Production Name','Program Name','Episode #','Episode Name'];
+const nkOwn=(P,f)=>false; // Notion always wins for these fields while linked
 const PFIELDS=['Production Name','Program Name','Series #','Episode #','Episode Name','Genre','Production Company','Producer','Director','DOP','Camera Operator','Sound Mixer','Editor','Location'];
-function projMeta(p){p=p||proj()||{};return {...(p.name?{'Production Name':p.name}:{}),...Object.fromEntries(Object.entries(p.meta||{}).filter(([,v])=>v))}}
+function projMeta(p){p=p||proj()||{};const out={...(p.name?{'Production Name':p.name}:{}),...Object.fromEntries(Object.entries(p.meta||{}).filter(([,v])=>v))},l=p.notion;
+  if(l){const ep=(l.episodes||[]).find(e=>e.id===l.episode);[['Production Name',l.name],['Program Name',l.series],['Episode #',ep&&ep.num],['Episode Name',ep&&ep.title]].forEach(([k,v])=>{if(v!=null&&v!=='')out[k]=String(v)})}
+  return out}
 const MCHOICE={'Day / Night':['Day','Night','Dawn','Dusk'],'Environment':['Interior','Exterior']};
 const MSUGGEST={'Genre':['Documentary','Event','Exhibition','Interview','Performance','Promo','Social','Travel']};
 const MSHUT=new Set(store.get('fs.mshut',['Crew','Second unit','Notes','auto']));
@@ -1377,7 +1449,8 @@ function renderMetaPanel(){const box=$('#metaPanel');if(!box||!$('#tp-meta').cla
   const pmeta=projMeta(P),pown=(P&&P.meta)||{},pn=PFIELDS.filter(f=>pmeta[f]).length;
   const projSec=P?`<div class="mproj"><div class="fsec ${MSHUT.has('project')?'shut':''} ${pn?'has':''}" data-mg="project" style="border:0"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Project details</span><span class="n">${pn?pn+' filled':''}</span></div>
      <div class="sub2">Every clip gets these. A value typed on a clip below wins for that clip.</div>
-     <div class="fsb" style="padding-left:6px">${PFIELDS.map((f,i)=>`<div class="mf ${pmeta[f]?'filled':''}"><label>${esc(f)}</label><input data-pf="${esc(f)}" value="${esc(pown[f]||'')}" placeholder="${f==='Production Name'?esc(P.name):''}" list="pdl${i}"><datalist id="pdl${i}">${(MSUGGEST[f]||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>`).join('')}</div></div></div>`:'';
+     <div class="fsb" style="padding-left:6px">${nkLink(P)?'<div class="sub2">Linked to Notion: the fields marked “from Notion” come from the production and can be changed there (then Refresh in the Library panel).</div>':''}
+     ${PFIELDS.map((f,i)=>NKFIELDS.includes(f)&&nkLink(P)&&projMeta(P)[f]&&!nkOwn(P,f)?`<div class="mf filled" title="From Notion"><label>${esc(f)} <span class="pm">from Notion</span></label><input value="${esc(pmeta[f])}" readonly tabindex="-1" style="opacity:.75"></div>`:`<div class="mf ${pmeta[f]?'filled':''}"><label>${esc(f)}</label><input data-pf="${esc(f)}" value="${esc(pown[f]||'')}" placeholder="${f==='Production Name'?esc(P.name):''}" list="pdl${i}"><datalist id="pdl${i}">${(MSUGGEST[f]||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>`).join('')}</div></div></div>`:'';
   if(multi())return renderMultiMeta(box,projSec,pmeta);
   if(!c){box.innerHTML=projSec+'<div class="pm">Select a clip to fill in its own Resolve metadata. Fill it in once, then copy it to all, approved or shown clips.</div>';bindProjMeta(box);bindMetaSections(box);return}
   const meta=c.review.meta||{},filled=Object.keys(meta).filter(k=>meta[k]),all=Object.values(CAT.clips);
@@ -1418,9 +1491,12 @@ function renderMultiMeta(box,projSec,pmeta){const ids=selIds(),cs=ids.map(id=>CA
   let k=0;const th=cs.slice(0,10).map(c=>{const t=c.thumbs[Math.floor(c.thumbs.length/2)];return t?`<img src="${mp(t.src)}" alt="">`:''}).join('');
   box.innerHTML=projSec+`<div class="mclip" style="display:block"><div class="n">Editing ${ids.length} clips <button class="link" data-clearsel>clear</button></div><div class="mthumbs">${th}${ids.length>10?`<span>+${ids.length-10}</span>`:''}</div>
      <div class="pm">A value you choose or type is saved to all ${ids.length} clips. Fields you leave alone aren't changed.</div></div>
+   ${nkLink()?(()=>{const sv=[...new Set(cs.map(c=>eff(c,'scene')))];return `<div class="fl"><span>Scene</span><span>applies to all ${ids.length}</span></div><div id="nkMScene">${nkPickerHtml(sv.length===1?sv[0]:'',false,sv.length>1)}</div>`})():''}
    ${MGROUPS.map(([g,fs])=>`<div class="fsec ${MSHUT.has(g)?'shut':''}" data-mg="${esc(g)}"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">${esc(g)}</span></div>
      <div class="fsb" style="padding-left:6px">${fs.map(f=>field(f,k++)).join('')}</div></div>`).join('')}`;
   box.querySelector('[data-clearsel]').onclick=clearSel;
+  if($('#nkMScene'))bindNkPicker($('#nkMScene'),'',async v=>{const r=await api(`/api/p/${PID}/scene-set`,{scene:v,targets:ids});if(r.error)return toast(esc(r.error));
+    cs.forEach(c=>{c.review.scene=v});render();renderMetaPanel();toast(v?`Scene set to “${esc(v)}” on ${r.clips} clips.`:`Scene cleared on ${r.clips} clips.`)});
   box.querySelectorAll('[data-mm]').forEach(i=>i.onchange=async()=>{const f=i.dataset.mm,v=i.value.trim(),row=i.closest('.mf');
     if(!v){const vs=vals(f);i.value=vs.length>1?'':vs[0];return toast('Clearing a field on several clips isn\'t possible yet. Nothing was changed.')}
     const r=await api(`/api/p/${PID}/meta-copy`,{values:{[f]:v},targets:ids});if(r.error)return toast(esc(r.error));
@@ -1429,7 +1505,8 @@ function renderMultiMeta(box,projSec,pmeta){const ids=selIds(),cs=ids.map(id=>CA
     toast(`${esc(f)} set to “${esc(v)}” on ${r.clips} clips.`)});
   bindProjMeta(box);bindMetaSections(box)}
 function bindMetaSections(box){box.querySelectorAll('.fsec[data-mg]').forEach(sec=>sec.querySelector('.fsh').onclick=e=>{if(e.target.closest('select'))return;const g=sec.dataset.mg;MSHUT.has(g)?MSHUT.delete(g):MSHUT.add(g);store.set('fs.mshut',[...MSHUT]);sec.classList.toggle('shut',MSHUT.has(g))})}
-function bindProjMeta(box){box.querySelectorAll('[data-pf]').forEach(i=>i.onchange=async()=>{const m={};box.querySelectorAll('[data-pf]').forEach(x=>{if(x.value.trim())m[x.dataset.pf]=x.value.trim()});
+function bindProjMeta(box){box.querySelectorAll('[data-pf]').forEach(i=>i.onchange=async()=>{const m={},P0=proj()||{};NKFIELDS.forEach(f=>{if((P0.meta||{})[f])m[f]=P0.meta[f]}); // keep typed values hidden behind Notion's
+  box.querySelectorAll('[data-pf]').forEach(x=>{if(x.value.trim())m[x.dataset.pf]=x.value.trim()});
   const r=await api(`/api/p/${PID}/update`,{meta:m});if(r.error)return toast(esc(r.error));await refreshLib();renderMetaPanel()})}
 
 // ---------- after a clip is selected ----------

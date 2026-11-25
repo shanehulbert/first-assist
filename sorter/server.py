@@ -247,6 +247,12 @@ class Handler(BaseHTTPRequestHandler):
             import notion
             notion.save_ids(data.get("ids") or {})
             return self.send_json(notion.status())
+        if p == "/api/notion/productions":
+            import notion
+            try:
+                return self.send_json({"productions": notion.productions()})
+            except notion.NotionError as e:
+                return self.send_json({"error": e.friendly})
         if p == "/api/notion/check":
             import notion
             return self.send_json({"results": notion.check_ids(), **notion.status()})
@@ -349,6 +355,26 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
+        if action == "notion":  # link to a Notion Production, refresh, choose the episode, unlink
+            import notion
+            if arg == "unlink":
+                return self.send_json(L.set_notion(pid, None))
+            if arg == "episode":
+                return self.send_json(L.set_notion_episode(pid, data.get("episode")))
+            if arg in ("link", "refresh"):
+                prod = data.get("production") if arg == "link" else (L.project(pid).get("notion") or {}).get("production")
+                if not prod:
+                    return self.send_json({"error": "This project isn't linked to Notion."}, 400)
+                try:
+                    return self.send_json(L.set_notion(pid, notion.pull(prod)))
+                except notion.NotionError as e:
+                    return self.send_json({"error": e.friendly})
+            return self.send_json({"error": "unknown Notion action"}, 400)
+        if action == "scene-set":  # several clips at once, or "Map to" for every clip with an old scene name
+            scene = str(data.get("scene") or "").strip()[:80]
+            if data.get("from") is not None:
+                return self.send_json(L.set_scene(pid, scene, from_name=str(data["from"])))
+            return self.send_json(L.set_scene(pid, scene, targets=set(data.get("targets") or [])))
         if action == "meta-copy":
             values = {k: str(v).strip() for k, v in (data.get("values") or {}).items() if str(v).strip()}
             targets = set(data.get("targets") or [])

@@ -171,3 +171,118 @@ def status():
     s = L.load_lib().get("settings", {})
     return {"has_token": bool(get_token()), "ids": s.get("notion_ids") or {}, "ds": s.get("notion_ds") or {},
             "databases": DATABASES}
+
+
+# ---------- reading the plan (link a project to a Production) ----------
+# Property names in Shane's Notion system. Kept here, in one place, so they're easy to change.
+P_PROD = {"name": "Name", "file_code": "File Code", "status": "Status", "series": "Video Series",
+          "episodes": "Episodes➚", "scenes": "Scenes", "characters": "Characters ➚"}
+P_EP = {"title": "Episode Title", "num": "Episode #", "production": "Production ⇱"}
+P_SCENE = {"name": "Scene Name", "num": "SC#", "heading": "Slug: Heading", "time": "Slug: Time",
+           "production": "Video Productions", "episodes": "Video Episodes"}
+P_CHAR = {"name": "Name", "productions": "Productions ➚"}
+
+
+def _ds(key):
+    d = status()["ds"].get(key)
+    if not d:
+        raise NotionError(0, "no_ids", "Notion's databases haven't been checked yet. Open Settings › Notion and click Check databases.")
+    return d
+
+
+def _val(prop):
+    """A property's plain value: text, number, select name, or a list of related page IDs."""
+    if not prop:
+        return None
+    t = prop.get("type")
+    v = prop.get(t)
+    if t in ("title", "rich_text"):
+        return "".join(x.get("plain_text", "") for x in v or []).strip()
+    if t == "number":
+        return v
+    if t in ("select", "status"):
+        return (v or {}).get("name", "")
+    if t == "multi_select":
+        return [o.get("name", "") for o in v or []]
+    if t == "relation":
+        return [r["id"] for r in v or []]
+    if t == "formula":
+        return (v or {}).get((v or {}).get("type"))
+    return v
+
+
+def _query(key, flt=None, sorts=None):
+    out, cursor = [], None
+    while True:
+        body = {"page_size": 100}
+        if flt:
+            body["filter"] = flt
+        if sorts:
+            body["sorts"] = sorts
+        if cursor:
+            body["start_cursor"] = cursor
+        r = _http("POST", f"data_sources/{_ds(key)}/query", body)
+        out += r.get("results", [])
+        if not r.get("has_more"):
+            return out
+        cursor = r.get("next_cursor")
+
+
+def _related(prop_name, page_id):
+    return {"property": prop_name, "relation": {"contains": page_id}}
+
+
+def productions():
+    """Every Production the connection can see, for the link list. Read-only."""
+    out = []
+    for pg in _query("productions"):
+        pr = pg.get("properties", {})
+        out.append({"id": pg["id"], "url": pg.get("url", ""), "name": _val(pr.get(P_PROD["name"])) or "(untitled)",
+                    "file_code": _val(pr.get(P_PROD["file_code"])) or "", "status": _val(pr.get(P_PROD["status"])) or "",
+                    "episodes": len(_val(pr.get(P_PROD["episodes"])) or []), "scenes": len(_val(pr.get(P_PROD["scenes"])) or [])})
+    return sorted(out, key=lambda x: x["name"].lower())
+
+
+def _page_title(page_id):
+    pg = _http("GET", f"pages/{page_id}")
+    for p in pg.get("properties", {}).values():
+        if p.get("type") == "title":
+            return _val(p)
+    return ""
+
+
+def _num(n):
+    return int(n) if isinstance(n, float) and n.is_integer() else n
+
+
+def pull(prod_id):
+    """Read one Production with its episodes, scenes and characters. Read-only."""
+    from datetime import datetime
+    pg = _http("GET", f"pages/{prod_id}")
+    pr = pg.get("properties", {})
+    series = ""
+    for sid in (_val(pr.get(P_PROD["series"])) or [])[:1]:
+        try:
+            series = _page_title(sid)
+        except NotionError:
+            series = ""  # Video Series not shared with the connection: leave it empty
+    eps = []
+    for e in _query("episodes", _related(P_EP["production"], prod_id)):
+        ep = e.get("properties", {})
+        eps.append({"id": e["id"], "url": e.get("url", ""), "title": _val(ep.get(P_EP["title"])) or "",
+                    "num": _num(_val(ep.get(P_EP["num"])))})
+    eps.sort(key=lambda x: (x["num"] is None, x["num"] or 0, x["title"].lower()))
+    scenes = []
+    for s in _query("scenes", _related(P_SCENE["production"], prod_id)):
+        sp = s.get("properties", {})
+        scenes.append({"id": s["id"], "url": s.get("url", ""), "name": _val(sp.get(P_SCENE["name"])) or "",
+                       "num": _num(_val(sp.get(P_SCENE["num"]))), "heading": _val(sp.get(P_SCENE["heading"])) or "",
+                       "time": _val(sp.get(P_SCENE["time"])) or "", "episodes": _val(sp.get(P_SCENE["episodes"])) or []})
+    scenes.sort(key=lambda x: (x["num"] is None, x["num"] or 0, x["name"].lower()))
+    chars = []
+    for c in _query("characters", _related(P_CHAR["productions"], prod_id)):
+        chars.append({"id": c["id"], "url": c.get("url", ""), "name": _val(c.get("properties", {}).get(P_CHAR["name"])) or ""})
+    return {"production": pg["id"], "url": pg.get("url", ""), "name": _val(pr.get(P_PROD["name"])) or "",
+            "file_code": _val(pr.get(P_PROD["file_code"])) or "", "series": series, "episodes": eps,
+            "scenes": [s for s in scenes if s["name"]], "characters": [c for c in chars if c["name"]],
+            "refreshed": datetime.now().isoformat(timespec="seconds")}
