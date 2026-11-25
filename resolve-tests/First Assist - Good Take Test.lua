@@ -9,12 +9,25 @@ local function note(s) table.insert(results, s) end
 local ok, err = pcall(function()
   local pm = R:GetProjectManager()
   local mp = pm:GetCurrentProject():GetMediaPool()
-  local clip
+  local clip, how
+  local function isClip(x)
+    if type(x) ~= "userdata" and type(x) ~= "table" then return false end
+    local o, n = pcall(function() return x:GetName() end)
+    return o and n ~= nil
+  end
   local okSel, sel = pcall(function() return mp:GetSelectedClips() end)
-  if okSel and sel then for k, v in pairs(sel) do clip = (type(v) == "number") and k or v break end end
-  if not clip then local cl = mp:GetCurrentFolder():GetClipList(); if cl then for _, c in pairs(cl) do clip = c break end end end
+  if okSel and type(sel) == "table" then
+    for k, v in pairs(sel) do
+      if isClip(v) then clip = v; how = "selected" break end
+      if isClip(k) then clip = k; how = "selected" break end
+    end
+  elseif okSel and isClip(sel) then clip = sel; how = "selected" end
+  if not clip then
+    local cl = mp:GetCurrentFolder():GetClipList()
+    if cl then for _, c in pairs(cl) do if isClip(c) then clip = c; how = "first in bin" break end end end
+  end
   if not clip then note("0 No clip found - select a clip first") return end
-  note("0 Clip " .. tostring(clip:GetName()))
+  note("0 Clip (" .. how .. ") " .. tostring(clip:GetName()))
 
   -- 1. which existing fields mention take, tag or flag
   local okM, all = pcall(function() return clip:GetMetadata() end)
