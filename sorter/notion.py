@@ -286,3 +286,84 @@ def pull(prod_id):
             "file_code": _val(pr.get(P_PROD["file_code"])) or "", "series": series, "episodes": eps,
             "scenes": [s for s in scenes if s["name"]], "characters": [c for c in chars if c["name"]],
             "refreshed": datetime.now().isoformat(timespec="seconds")}
+
+
+# ---------- shared lists: First Assist's labels -> Notion's labels (one table per field; change them here) ----------
+SHOT_SIZE = {"EST": "EST — Establishing Shot", "EWS": "EWS — Extreme Wide Shot", "WS": "WS — Wide Shot",
+             "MWS": "MWS — Medium Wide Shot", "MS": "MS — Medium Shot", "MCU": "MCU — Medium Close Up",
+             "CU": "CU — Close Up", "ECU": "ECU — Extreme Close Up", "OTS": "OTS — Over the Shoulder", "Insert": "Insert"}
+CAMERA_ANGLE = {"Eye level": "Eye Level", "High": "High Angle", "Low": "Low Angle", "Dutch": "Dutch Angle", "Overhead": "Birds Eye"}
+CAMERA_MOVEMENT = {"Static": "Static", "Tracking": "Tracking", "Handheld": "Handheld", "Push in": "Push",
+                   "Pan left": "Pan left", "Pan right": "Pan right", "Tilt up": "Tilt up", "Tilt down": "Tilt down",
+                   "Pull out": "Pull out", "Mixed": "Mixed"}
+SLUG_TIMES = ["MORNING", "MIDDAY", "AFTERNOON", "EVENING", "UNKNOWN", "NIGHT"]
+OLD_DAY_NIGHT = {"Night": "NIGHT", "Dawn": "MORNING", "Dusk": "EVENING"}  # First Assist's old values; "Day" has no match
+ENVIRONMENT = {"Interior": "INT.", "Exterior": "EXT.", "INT.": "INT.", "EXT.": "EXT."}
+
+# Properties First Assist adds (never removes or renames anything)
+NEW_ASSET_PROPS = {"Sorter Clip ID": "rich_text", "Title": "rich_text", "Description": "rich_text", "Keywords": "rich_text",
+                   "Rating": "number", "Role": ("select", ["A-roll", "B-roll"]), "Day / Night": ("select", SLUG_TIMES),
+                   "Environment": ("select", ["INT.", "EXT."]), "Location": "rich_text", "Source In": "rich_text",
+                   "Source Out": "rich_text", "Camera": "rich_text", "File Path": "rich_text"}
+NEW_PROD_PROPS = {"Clips logged": "number", "Approved": "number", "Sent": "number", "Last sent": "date"}
+
+
+def _prop_def(spec):
+    if isinstance(spec, tuple):
+        t, opts = spec
+        return {t: {"options": [{"name": o} for o in opts]}}
+    return {spec: {"number_format": "number"} if spec == "number" else {}}
+
+
+def _add_options(prop, names):
+    """A select property's options with any missing names added. Existing options are sent back unchanged (by id),
+    so nothing is removed or renamed."""
+    t = prop["type"]
+    have = (prop.get(t) or {}).get("options") or []
+    low = {o["name"].lower() for o in have}
+    extra = [n for n in names if n.lower() not in low]
+    if not extra:
+        return None
+    return {t: {"options": [{"id": o["id"], "name": o["name"]} for o in have] + [{"name": n} for n in extra]}}
+
+
+def schema_plan():
+    """What First Assist would add to Notion now: {database: {property: change}}. Read-only."""
+    plan = {}
+    a = _http("GET", f"data_sources/{_ds('assets')}")["properties"]
+    ch = {}
+    for name, table in (("Shot Size", SHOT_SIZE), ("Camera Movement", CAMERA_MOVEMENT), ("Camera Angle", CAMERA_ANGLE)):
+        if name in a:
+            u = _add_options(a[name], list(dict.fromkeys(table.values())))
+            if u:
+                ch[name] = u
+    for name, spec in NEW_ASSET_PROPS.items():
+        if name not in a:
+            ch[name] = _prop_def(spec)
+    if ch:
+        plan["assets"] = ch
+    s = _http("GET", f"data_sources/{_ds('scenes')}")["properties"]
+    if P_SCENE["time"] in s:
+        u = _add_options(s[P_SCENE["time"]], SLUG_TIMES)
+        if u:
+            plan["scenes"] = {P_SCENE["time"]: u}
+    pr = _http("GET", f"data_sources/{_ds('productions')}")["properties"]
+    ch = {n: _prop_def(t) for n, t in NEW_PROD_PROPS.items() if n not in pr}
+    if ch:
+        plan["productions"] = ch
+    return plan
+
+
+def apply_schema(plan=None):
+    plan = schema_plan() if plan is None else plan
+    for key, props in plan.items():
+        _http("PATCH", f"data_sources/{_ds(key)}", {"properties": props})
+    return plan
+
+
+def add_select_option(key, prop_name, name):
+    """Add one option (e.g. a new File Format) if it's missing. Used at Send."""
+    p = _http("GET", f"data_sources/{_ds(key)}")["properties"].get(prop_name)
+    u = p and _add_options(p, [name])
+    if u:
+        _http("PATCH", f"data_sources/{_ds(key)}", {"properties": {prop_name: u}})
