@@ -1093,10 +1093,15 @@ def set_notion(pid, link):
     with LOCK:
         lib = load_lib()
         p = next(p for p in lib["projects"] if p["id"] == pid)
+        renamed = {}
         if link is None:
             p.pop("notion", None)
         else:
             old = p.get("notion") or {}
+            if old.get("production") == link.get("production"):  # same production: follow scenes renamed in Notion (matched by ID)
+                was = {x["id"]: x["name"] for x in old.get("scenes") or []}
+                renamed = {was[x["id"]].strip().lower(): x["name"] for x in link.get("scenes") or []
+                           if x["id"] in was and was[x["id"]].strip().lower() != x["name"].strip().lower()}
             if old.get("production") == link.get("production") and "episode" not in link:
                 link["episode"] = old.get("episode", "")
             ep_ids = {e["id"] for e in link.get("episodes") or []}
@@ -1106,7 +1111,21 @@ def set_notion(pid, link):
             link["matched"] = sum(1 for c in link.get("characters") or [] if c["name"].strip().lower() in people)
             p["notion"] = link
         save_lib(lib)
-        return p
+    if renamed:  # clips using an old scene name get the new one (both your choice and the AI's)
+        n = 0
+        with LOCK:
+            cat = load_cat(pid)
+            for c in cat["clips"].values():
+                hit = False
+                for part in (c["review"], c["ai"]):
+                    new = renamed.get(str(part.get("scene") or "").strip().lower())
+                    if new:
+                        part["scene"] = new
+                        hit = True
+                n += hit
+            save_cat(pid, cat)
+        p = {**p, "renamed": {"scenes": len(renamed), "clips": n}}
+    return p
 
 
 def set_notion_episode(pid, episode):

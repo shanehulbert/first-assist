@@ -138,7 +138,8 @@ Details are in `docs/REFERENCE.md`. The decisions:
 - Match records by **Sorter Clip ID** (`<project id>/<clip id>`), never by Notion's auto-number Clip ID. Re-sends update; never duplicate.
 - Shared lists: write **Notion's** label where the meaning matches (tables in `notion.py`, one per field); add options in Notion's style only where Notion has none. Keywords are **text**, not multi-select (Notion caps select options at 100).
 - Day / Night and Environment use Notion's lists (MORNING…NIGHT, INT./EXT.). Old clip values are never converted on the clip; at Send: Night→NIGHT, Dawn→MORNING, Dusk→EVENING, Day→empty, Interior/Exterior→INT./EXT.
-- Scenes: the Production's scenes, narrowed to the chosen episode; Series from the Production's **Video Series** relation (not the hidden Series➚). First Assist doesn't create scenes in Notion.
+- Scenes: the Production's scenes, narrowed to the chosen episode; Series from the Production's **Video Series** relation (not the hidden Series➚). First Assist doesn't create scenes in Notion. Clips store the scene **name**; Refresh follows renames by comparing scene IDs in the old and new link (`library.set_notion`).
+- Workflow: plan in Notion first (Production, Episodes, Scenes, Characters), then create and link the First Assist project. Footage logged before the plan is mapped later with Scenes not in Notion › Map to. Scenes are only created or renamed in Notion.
 - Send has separate Resolve and Notion toggles; Managed Media moves files only with Resolve.
 - Schema changes: add only, never remove or rename; show Shane the list first.
 - Test against the "First Assist Test" Production in Notion, never a real one, and start test servers with `FA_NO_SCRIPT_INSTALL=1`.
