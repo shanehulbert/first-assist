@@ -92,6 +92,25 @@ def find_scene(project, name):
     return None
 
 
+def scene_for_resolve(project, name):
+    """Resolve's Scene field: "SC04 Bus" for a Notion scene, otherwise the scene as typed."""
+    x = find_scene(project, name)
+    return scene_label(x) if x else (name or "")
+
+
+def timeline_order(project, clips):
+    """Draft timeline order. Linked to Notion: by scene number (SC01 first), then recorded time; clips without a
+    Notion scene go last. Otherwise recorded time, as before."""
+    def key(c):
+        rec = (c["meta"].get("recorded", ""), c["file"])
+        if not (project or {}).get("notion"):
+            return (0, 0) + rec
+        x = find_scene(project, c["review"].get("scene") or (c.get("ai") or {}).get("scene"))
+        n = x.get("num") if x else None
+        return (0, float(n)) + rec if isinstance(n, (int, float)) else (1, 0) + rec
+    return sorted(clips, key=key)
+
+
 def scene_meta(project, name):
     """Resolve fields a clip inherits from its Notion scene (a value typed on the clip wins)."""
     x = find_scene(project, name)
@@ -243,7 +262,7 @@ def metadata_values(c, e, used, ctx=None):
     proj = (ctx or {}).get("project")
     meta = {**project_meta(proj), **scene_meta(proj, e["scene"]),
             **{k: v for k, v in (c["review"].get("meta") or {}).items() if str(v).strip()}}
-    vals = [e["scene"], e["shot_type"], e["shot_type"], e["day"], ", ".join(e["people"]), e["description"],
+    vals = [scene_for_resolve(proj, e["scene"]), e["shot_type"], e["shot_type"], e["day"], ", ".join(e["people"]), e["description"],
             ", ".join(kw), comment, e["rating"] or "", e["angle"], e["movement"]]
     out = dict(zip(BASE_FIELDS, vals))
     out.update({f: meta.get(f, "") for f in used})
@@ -447,7 +466,7 @@ def write_resolve_files(cat, dest, project, batch, people=None, settings=None, f
     os.makedirs(out, exist_ok=True)
     clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
     ctx = context(project, clips, people, settings)
-    approved = [c for c in clips if c["review"]["status"] in ("approved", "ingested")]
+    approved = timeline_order(project, [c for c in clips if c["review"]["status"] in ("approved", "ingested")])
     safe = "".join(ch for ch in project["name"] if ch not in '/:\\')
     names = {"metadata": f"{safe} - metadata.csv", "timeline": f"{safe} - draft timeline {batch}.fcpxml",
              "report": f"{safe} - catalogue report.csv"}

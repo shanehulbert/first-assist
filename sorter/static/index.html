@@ -608,6 +608,8 @@ const nkLink=p=>((p||proj())||{}).notion||null;
 function nScenes(p){const l=nkLink(p);if(!l)return [];const ep=l.episode;return (l.scenes||[]).filter(x=>!ep||!(x.episodes||[]).length||x.episodes.includes(ep))}
 const scCode=x=>x&&x.num!=null&&x.num!==''?'SC'+(Number.isInteger(x.num)?String(x.num).padStart(2,'0'):x.num):'';
 const sceneLabel=x=>[scCode(x),x.name].filter(Boolean).join(' ');
+const sceneShown=name=>{const x=findScene(name);return x?sceneLabel(x):name};
+const sceneSort=(a,b)=>{const x=findScene(a),y=findScene(b),n=v=>v&&typeof v.num==='number'?v.num:1e9;return n(x)-n(y)||a.localeCompare(b)};
 function findScene(name,p){const n=String(name||'').trim().toLowerCase();if(!n||!nkLink(p))return null;return nScenes(p).find(x=>x.name.toLowerCase()===n||sceneLabel(x).toLowerCase()===n)||null}
 function nkOrphans(){const m={};Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s))m[s]=(m[s]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 function nkLib(p){if(!p)return '';const l=nkLink(p);
@@ -808,7 +810,9 @@ async function renderNotion(){const box=$('#notionPanel');if(!box)return;try{NT=
     $('#ntOpen').onclick=()=>{NTOPEN=true;renderNotion()};return}
   const res=k=>{const r=NTRES[k];if(!r||r.missing)return NT.ds[k]?'<div class="ntres ok">Found ✓</div>':'';
     return r.ok?`<div class="ntres ok">Found: ${esc(r.title||'(untitled)')} ✓${r.note?' '+esc(r.note):''}</div>`:`<div class="ntres bad">${esc(r.message)}</div>`};
-  box.innerHTML=`<div class="blk"><h5>Notion</h5>
+  const allOk=NT.has_token&&Object.keys(NT.databases).every(k=>NT.ds[k]),open=store.get('fs.ntopen',!allOk);
+  const chev='<span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>';
+  box.innerHTML=`<div class="fsec ${open?'':'shut'}" id="ntSec"><div class="fsh" id="ntHead">${chev}<span class="t">Notion</span><span class="n">${allOk?'Connected · '+Object.keys(NT.databases).length+' databases ✓':NT.has_token?'Token saved · check the databases':''}</span></div><div class="fsb" style="padding-left:6px">
     <label class="pm">Notion token</label>
     ${NT.has_token?`<div class="aist ok">Token saved on this Mac ✓ <button class="link" id="ntTest">Test</button> · <button class="link" id="ntClr">Remove</button></div>`
       :`<div class="keyrow"><input id="ntKey" type="password" placeholder="ntn_…" autocomplete="off"><button id="ntSave">Save</button></div><div class="pm">From notion.so › Settings › Connections › Develop or manage integrations. It's stored only on this Mac.</div>`}
@@ -816,7 +820,8 @@ async function renderNotion(){const box=$('#notionPanel');if(!box)return;try{NT=
     ${Object.entries(NT.databases).map(([k,l])=>`<label class="pm">${esc(l)}</label><input data-ntid="${k}" value="${esc(NT.ids[k]||'')}" placeholder="ID or link" autocomplete="off">${res(k)}`).join('')}
     <div class="sendrow" style="margin-top:6px"><button id="ntCheck">Check databases</button></div>
     <div class="pm" style="margin-top:4px">Checking only reads from Notion. Applies to all projects.</div>`:''}
-   </div>`;
+   </div></div>`;
+  $('#ntHead').onclick=()=>{store.set('fs.ntopen',$('#ntSec').classList.contains('shut'));$('#ntSec').classList.toggle('shut')};
   const sv=$('#ntSave');if(sv)sv.onclick=async()=>{const k=$('#ntKey').value.trim();if(!k)return;sv.disabled=true;sv.textContent='Checking…';
     const r=await api('/api/notion/token',{token:k});toast(r.ok?'Token saved. '+esc(r.message):esc(r.message),6000);renderNotion()};
   const ts=$('#ntTest');if(ts)ts.onclick=async()=>{const r=await api('/api/notion/token',{});toast(esc(r.message),6000)};
@@ -1015,7 +1020,7 @@ const saveActive=()=>store.set('fs.active.'+PID,[...ACTIVE]);
 function opts(list,label,labels){return `<option value="">${label}</option>`+list.map(x=>Array.isArray(x)?`<option value="${esc(x[0])}">${esc(x[1])}</option>`:`<option value="${esc(x)}">${esc(labels&&labels[x]?x+' · '+labels[x]:x)}</option>`).join('')}
 function buildFilters(){const cs=Object.values(CAT.clips);
   const keep=(sel,html)=>{const v=$(sel).value;$(sel).innerHTML=html;if([...$(sel).options].some(o=>o.value===v))$(sel).value=v};
-  keep('#fscene',opts([...new Set(cs.map(c=>eff(c,'scene')).filter(Boolean))].sort(),'All scenes'));
+  keep('#fscene',opts([...new Set(cs.map(c=>eff(c,'scene')).filter(Boolean))].sort(sceneSort).map(x=>[x,sceneShown(x)]),'All scenes'));
   keep('#flens',opts([...new Set(cs.map(camLens).filter(Boolean))].sort(),'Any camera/lens'));
   keep('#frole',opts(OPT.roles||[],'Any role'));
   keep('#fperson',opts(LIB.people.filter(p=>cs.some(c=>pids(c).includes(p.id))).map(p=>[p.id,p.name]),'Anyone'));
@@ -1064,7 +1069,7 @@ function render(){
      ${c.review.status!=='unreviewed'?`<span class="badge ${vstat(c)}">${vstat(c)==='ingested'?sentWord():c.review.status}</span>`:''}${c.offline?'<span class="badge offline" title="The file can\'t be found right now">missing</span>':''}
      <div class="bl">${role(c)?`<span class="role">${esc(role(c))}</span>`:''}${sh?`<span>${esc(sh)}</span>`:''}${hasIO(c)?`<span class="io" title="In and out set by you">In/Out ${(inOut(c)[1]-inOut(c)[0]).toFixed(1)}s</span>`:''}</div>${ioBar(c)}
      <span class="dur">${dot}${c.meta.duration.toFixed(1)}s</span></div>
-     <div class="b"><div class="cat${c.review.scene?' me':''}">${esc(eff(c,'scene')||'No scene yet')}</div><div class="ttl">${esc(eff(c,'title')||c.file)}</div>${pn.length?`<div class="ppl">${pn.map(esc).join(', ')}</div>`:''}<div class="d">${esc(eff(c,'description'))}</div>
+     <div class="b"><div class="cat${c.review.scene?' me':''}">${esc(sceneShown(eff(c,'scene'))||'No scene yet')}</div><div class="ttl">${esc(eff(c,'title')||c.file)}</div>${pn.length?`<div class="ppl">${pn.map(esc).join(', ')}</div>`:''}<div class="d">${esc(eff(c,'description'))}</div>
      <div class="row"><span>${esc((/(C\d{3,4})$/.exec(c.id)||[])[1]||c.file)}${camLens(c)?' · '+esc(camLens(c).replace(/^.* (\d+mm)$/,'$1')):''}</span><span class="stars">${'★'.repeat(c.review.rating||0)}</span></div></div></div>`}).join('')
     ||(total?'<div class="empty">No clips match these filters.</div>':`<div class="empty">${p?'No clips yet. Processing will fill this in.':'Create a project to begin: + New, under Projects.'}</div>`);
   g.scrollTop=st;paintSel();
