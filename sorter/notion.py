@@ -245,11 +245,22 @@ def _related(prop_name, page_id):
 def productions():
     """Every Production the connection can see, for the link list. Read-only."""
     out = []
+    ep_prod = {}  # episode -> its productions, so scenes linked only to an episode still count
+    for e in _query("episodes"):
+        ep_prod[e["id"]] = _val(e.get("properties", {}).get(P_EP["production"])) or []
+    per_prod = {}
+    for sc in _query("scenes"):
+        sp = sc.get("properties", {})
+        prods = set(_val(sp.get(P_SCENE["production"])) or [])
+        for eid in _val(sp.get(P_SCENE["episodes"])) or []:
+            prods.update(ep_prod.get(eid, []))
+        for pid in prods:
+            per_prod[pid] = per_prod.get(pid, 0) + 1
     for pg in _query("productions"):
         pr = pg.get("properties", {})
         out.append({"id": pg["id"], "url": pg.get("url", ""), "name": _val(pr.get(P_PROD["name"])) or "(untitled)",
                     "file_code": _val(pr.get(P_PROD["file_code"])) or "", "status": _val(pr.get(P_PROD["status"])) or "",
-                    "episodes": len(_val(pr.get(P_PROD["episodes"])) or []), "scenes": len(_val(pr.get(P_PROD["scenes"])) or [])})
+                    "episodes": len(_val(pr.get(P_PROD["episodes"])) or []), "scenes": per_prod.get(pg["id"], 0)})
     return sorted(out, key=lambda x: x["name"].lower())
 
 
@@ -282,8 +293,9 @@ def pull(prod_id):
         eps.append({"id": e["id"], "url": e.get("url", ""), "title": _val(ep.get(P_EP["title"])) or "",
                     "num": _num(_val(ep.get(P_EP["num"])))})
     eps.sort(key=lambda x: (x["num"] is None, x["num"] or 0, x["title"].lower()))
-    scenes = []
-    for s in _query("scenes", _related(P_SCENE["production"], prod_id)):
+    scenes = []  # linked to the Production, or only to one of its Episodes
+    flt = {"or": [_related(P_SCENE["production"], prod_id)] + [_related(P_SCENE["episodes"], e["id"]) for e in eps][:99]}
+    for s in _query("scenes", flt):
         sp = s.get("properties", {})
         scenes.append({"id": s["id"], "url": s.get("url", ""), "name": _val(sp.get(P_SCENE["name"])) or "",
                        "num": _num(_val(sp.get(P_SCENE["num"]))), "heading": _val(sp.get(P_SCENE["heading"])) or "",
