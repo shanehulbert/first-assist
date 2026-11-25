@@ -135,6 +135,7 @@ Details are in `docs/REFERENCE.md`. The decisions:
 - **Notion plans, First Assist logs, Resolve cuts.** Notion owns Productions, Episodes, Scenes, Characters and admin; First Assist owns footage until Send; after Send, Notion owns each record's **Status** (only set to Selected on creation). Rushes and rejects never go to Notion. AI asset records and fields are never touched.
 - Unlinked projects, and people without a token, must behave exactly like v1.13 and never see Notion errors.
 - Token in `library/secrets.json`; database IDs (data source IDs, API version 2025-09-03) in library settings. Never in the code or repo.
+- Icons and covers: add the filmstrip icon and Production/Scene covers only where Notion has none; never replace one chosen in Notion.
 - Match records by **Sorter Clip ID** (`<project id>/<clip id>`), never by Notion's auto-number Clip ID. Re-sends update; never duplicate.
 - Shared lists: write **Notion's** label where the meaning matches (tables in `notion.py`, one per field); add options in Notion's style only where Notion has none. Keywords are **text**, not multi-select (Notion caps select options at 100).
 - Day / Night and Environment use Notion's lists (MORNING…NIGHT, INT./EXT.). Old clip values are never converted on the clip; at Send: Night→NIGHT, Dawn→MORNING, Dusk→EVENING, Day→empty, Interior/Exterior→INT./EXT.

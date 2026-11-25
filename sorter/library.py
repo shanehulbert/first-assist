@@ -294,6 +294,20 @@ def clear_icon(pid):
     return {"ok": True}
 
 
+def picture_file(p, clips):
+    """The project's picture as a file on disk (for Notion's cover): the same choice icon_url makes."""
+    pid = p["id"]
+    if p.get("icon") and os.path.exists(icon_file(pid)):
+        return icon_file(pid)
+    sel = sorted((c for c in clips if c.get("review", {}).get("status") in SELECTED and c.get("thumbs")),
+                 key=lambda c: (c.get("meta", {}).get("recorded") or "") + c.get("file", ""))
+    for pick in ([c for c in sel if c["review"].get("rating") == 5], sel):
+        if pick:
+            th = pick[0]["thumbs"]
+            return os.path.join(pdir(pid), th[len(th) // 2]["src"])
+    return ""
+
+
 def icon_url(p, clips):
     """The picture shown for a project: the chosen frame, else the first approved 5-star clip,
     else the first approved clip (middle thumbnail), else "" for the coloured initial."""

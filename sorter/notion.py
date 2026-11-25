@@ -501,6 +501,9 @@ def asset_properties(clip, e, project, meta, creating):
     return props, ext
 
 
+FILM_ICON = {"type": "icon", "icon": {"name": "movie", "color": "purple"}}  # the filmstrip, as on the Assets template
+
+
 def send_clips(pid, progress=None):
     """Create or update one Production Assets record per approved clip. Never changes Status after creation,
     and never touches a record First Assist didn't make. Returns a summary."""
@@ -523,7 +526,7 @@ def send_clips(pid, progress=None):
     chars = _Characters()
     fmt = _http("GET", f"data_sources/{_ds('assets')}")["properties"].get(P_ASSET["format"]) or {}
     formats = {o["name"].lower() for o in (fmt.get("select") or {}).get("options", [])}
-    created, updated, failed, no_scene, results = 0, 0, [], [], {}
+    created, updated, failed, no_scene, results, scene_pics = 0, 0, [], [], {}, {}
     for i, c in enumerate(sel):
         if progress:
             progress(i, len(sel))
@@ -545,12 +548,16 @@ def send_clips(pid, progress=None):
                 props[P_ASSET["still"]] = {"files": [{"type": "file_upload", "file_upload": {"id": fid}, "name": os.path.basename(th)}]}
             notes = (e.get("notes") or "").strip()
             if page:
-                pg = _http("PATCH", f"pages/{page['id']}", {"properties": props})
+                upd = {"properties": props}
+                if not page.get("icon"):  # an icon chosen in Notion is kept
+                    upd["icon"] = FILM_ICON
+                pg = _http("PATCH", f"pages/{page['id']}", upd)
                 updated += 1
                 if notes != mine.get("notes", ""):
                     _set_notes(pg["id"], mine.get("notes_block"), notes, mine)
             else:
-                body = {"parent": {"type": "data_source_id", "data_source_id": _ds("assets")}, "properties": props}
+                body = {"parent": {"type": "data_source_id", "data_source_id": _ds("assets")}, "properties": props,
+                        "icon": FILM_ICON}
                 if notes:
                     body["children"] = [{"object": "block", "type": "paragraph",
                                          "paragraph": {"rich_text": [{"text": {"content": notes[:2000]}}]}}]
@@ -562,8 +569,11 @@ def send_clips(pid, progress=None):
             mine.update({"page": pg["id"], "url": pg.get("url", ""), "still": th or mine.get("still"), "notes": notes,
                          "sent": datetime.now().isoformat(timespec="seconds")})
             results[c["id"]] = mine
-            if e["scene"] and not export.find_scene(p, e["scene"]):
+            x = export.find_scene(p, e["scene"]) if e["scene"] else None
+            if e["scene"] and not x:
                 no_scene.append(c["file"])
+            if x and th:
+                scene_pics.setdefault(x["id"], []).append(c)
         except NotionError as err:
             failed.append({"id": c["id"], "file": c["file"], "message": err.friendly})
     with L.LOCK:  # remember each clip's record, for Open in Notion and the next send
@@ -582,11 +592,36 @@ def send_clips(pid, progress=None):
             "Last sent": {"date": {"start": date.today().isoformat()}}}})
     except NotionError:
         nums_ok = False
+    covers = _set_covers(pid, p, link, allc, scene_pics)
     if progress:
         progress(len(sel), len(sel))
-    return {"created": created, "updated": updated, "failed": failed, "characters_added": chars.created,
+    return {"created": created, "covers": covers, "updated": updated, "failed": failed, "characters_added": chars.created,
             "no_scene": no_scene, "numbers": nums_ok, "total": len(sel),
             "when": datetime.now().isoformat(timespec="seconds"), "url": link.get("url", "")}
+
+
+def _set_covers(pid, p, link, allc, scene_pics):
+    """Give the Production and each Scene a cover picture when it has none: the project's picture from First Assist,
+    and the scene's first clip (in timeline order). A cover chosen in Notion is never replaced. Returns how many."""
+    import export
+    import library as L
+    n = 0
+    jobs = [(link["production"], L.picture_file(p, allc))]
+    for sid, cl in scene_pics.items():
+        c = export.timeline_order(p, cl)[0]
+        jobs.append((sid, os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])))
+    for page_id, path in jobs:
+        if not path or not os.path.exists(path):
+            continue
+        try:
+            if _http("GET", f"pages/{page_id}").get("cover"):
+                continue
+            fid = upload_file(path)
+            _http("PATCH", f"pages/{page_id}", {"cover": {"type": "file_upload", "file_upload": {"id": fid}}})
+            n += 1
+        except NotionError:
+            pass  # a missing cover never fails the send
+    return n
 
 
 def _set_notes(page_id, block_id, notes, mine):

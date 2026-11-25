@@ -599,6 +599,7 @@ function nkSummary(r){if(r.error)return `<div class="nksum bad"><div class="big"
     <div class="l"><span>Records created</span><span>${r.created}</span></div><div class="l"><span>Records updated</span><span>${r.updated}</span></div>
     ${(r.characters_added||[]).length?`<div class="l"><span>New Characters added</span><span>${r.characters_added.map(esc).join(', ')}</span></div>`:''}
     <div class="l"><span>Production numbers</span><span>${r.numbers?'updated ✓':'not updated'}</span></div>
+    ${r.covers?`<div class="l"><span>Cover pictures added</span><span>${r.covers}</span></div>`:''}
     ${(r.no_scene||[]).length?`<div class="nkwarn">${r.no_scene.length} clip${r.no_scene.length===1?' has a scene':'s have scenes'} not in Notion, so Scene is left empty there: ${r.no_scene.slice(0,5).map(esc).join(', ')}${r.no_scene.length>5?'…':''}</div>`:''}
     ${f.length?`<div class="nkwarn">${f.length} clip${f.length===1?' wasn\'t':'s weren\'t'} sent to Notion: ${esc(f[0].message)}${f.length>1?' (and others)':''}</div><div class="sendrow" style="margin-top:8px"><button id="nkRetry">Send to Notion again</button></div>`:''}
     <a class="addl" style="display:block;margin-top:4px" href="${esc(r.url||'')}" target="_blank" rel="noopener">↗ Open the production in Notion</a></div>`}
