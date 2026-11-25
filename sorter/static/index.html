@@ -260,6 +260,9 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .nkdd{position:absolute;left:0;right:0;top:100%;z-index:20;border:1px solid #3a3a3a;border-radius:6px;background:#1a1a1a;margin-top:2px;max-height:280px;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .nkdd input{width:calc(100% - 12px);margin:6px;font-size:12px;padding:4px 7px}.nkdd [data-nkv]{padding:5px 9px;font-size:12.5px;cursor:pointer}.nkdd [data-nkv]:hover,.nkdd [data-nkv].on{background:#23324a}
 .nkdd .sep{border-top:1px solid #2e2e2e;color:var(--muted);font-size:11px;padding:5px 9px}
+.nksum{border:1px solid #1f4a44;background:#0f2523;border-radius:8px;padding:10px 11px;font-size:12.5px;margin:8px 0}.nksum.bad{border-color:#5a3a2a;background:#241712}
+.nksum .big{font-size:13px;font-weight:700;color:#8fe0d4;margin-bottom:4px}.nksum.bad .big{color:#f0b38f}.nksum .l{display:flex;justify-content:space-between;gap:8px;margin:3px 0}.nksum .l span:last-child{font-weight:700;text-align:right}
+.nkwarn{color:#f0a27a;font-size:12px;margin-top:6px}.nkbar{height:6px;border-radius:3px;background:#2a2a2a;overflow:hidden;margin:6px 0}.nkbar span{display:block;height:100%;background:#3fb6a8}
 .nkinh{font-size:11.5px;color:var(--muted);margin:5px 0 0}.nkinh i{font-style:normal;color:#d6d3cc}
 .ntres{font-size:11px;margin:2px 0 6px}.ntres.ok{color:#7fd49a}.ntres.bad{color:#f0a27a}
 .aist{font-size:11px;margin:4px 0}.aist.ok{color:#7fd49a}.aist.bad{color:#f0a27a}.keyrow{display:flex;gap:4px}.keyrow input{flex:1}
@@ -590,6 +593,15 @@ function projRow(x,on){const c=x.counts||{},st=x.status||{},run=st.state==='runn
   return `<div class="proj-i ${on?'on':''}" data-id="${esc(x.id)}"><span class="ini" style="background:${pcol(x.id)}">${x.icon_url?`<img src="${esc(x.icon_url)}" alt="">`:esc((x.name||'?').trim().charAt(0).toUpperCase())}</span>
     <span class="tx"><span class="nm">${esc(x.name)}${x.mode?`<span class="mtag ${x.mode}">${x.mode==='shoot'?'Managed':'Linked'}</span>`:''}</span><span class="sb ${run?'run':''}">${esc(sub)}</span>${on&&c.clips?`<span class="pbar2">${seg(c.approved,'#3d7fd9')}${seg(c.ingested,'#3fae5c')}${seg(c.rejected,'#d06060')}${seg(c.unreviewed,'#4a4a4a')}</span>`:''}</span>
     <span class="ct" title="Clips">${c.clips||0}</span></div>`}
+function nkSummary(r){if(r.error)return `<div class="nksum bad"><div class="big">Notion: not sent</div><div class="nkwarn">${esc(r.error)}</div><div class="sendrow" style="margin-top:8px"><button id="nkRetry">Try Notion again</button></div></div>`;
+  const when=r.when?new Date(r.when).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',f=r.failed||[];
+  return `<div class="nksum ${f.length?'bad':''}"><div class="big">Notion · ${esc(when)}</div>
+    <div class="l"><span>Records created</span><span>${r.created}</span></div><div class="l"><span>Records updated</span><span>${r.updated}</span></div>
+    ${(r.characters_added||[]).length?`<div class="l"><span>New Characters added</span><span>${r.characters_added.map(esc).join(', ')}</span></div>`:''}
+    <div class="l"><span>Production numbers</span><span>${r.numbers?'updated ✓':'not updated'}</span></div>
+    ${(r.no_scene||[]).length?`<div class="nkwarn">${r.no_scene.length} clip${r.no_scene.length===1?' has a scene':'s have scenes'} not in Notion, so Scene is left empty there: ${r.no_scene.slice(0,5).map(esc).join(', ')}${r.no_scene.length>5?'…':''}</div>`:''}
+    ${f.length?`<div class="nkwarn">${f.length} clip${f.length===1?' wasn\'t':'s weren\'t'} sent to Notion: ${esc(f[0].message)}${f.length>1?' (and others)':''}</div><div class="sendrow" style="margin-top:8px"><button id="nkRetry">Send to Notion again</button></div>`:''}
+    <a class="addl" style="display:block;margin-top:4px" href="${esc(r.url||'')}" target="_blank" rel="noopener">↗ Open the production in Notion</a></div>`}
 // ---------- Notion link (optional; mirrors export.py's notion_scenes / find_scene) ----------
 let NKPICK=null;
 const nkLink=p=>((p||proj())||{}).notion||null;
@@ -688,7 +700,7 @@ async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opene
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]='D'+(i+1));
   buildFilters();render();renderSend()}
-async function refreshAll(){await refreshLib();await loadCat();renderSide()}
+async function refreshAll(){await refreshLib();await loadCat();renderSide();renderSend()}
 let wasRun=false,doneT=null;
 function setProgress(s){const bar=$('#pprog'),st=$('#pstatus');
   if(!s){bar.className='pprog';st.innerHTML='';return}
@@ -1074,20 +1086,33 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
   const when=last?new Date(last.batch.replace(/^(\d{4}-\d\d-\d\d)_(\d\d)(\d\d)(\d\d)$/,'$1T$2:$3:$4')).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
   const arch=p.mode==='archive',todo=ap.length-moved,short=x=>x?esc(x.split('/').slice(-3).join('/')):'';
   const rdir=p.resolve_dir||(p.destination?p.destination+'/_Resolve import':'');
+  const lk=nkLink(p),SR=store.get('fs.sendR.'+p.id,true),SN=!!lk&&store.get('fs.sendN.'+p.id,true),st=p.status||{},nrun=st.state==='running'&&st.stage==='Sending to Notion';
+  const btnTx=!SR&&!SN?'Turn on Resolve or Notion':!SR?`Send ${ap.length} select${ap.length===1?'':'s'} to Notion`:(arch?`Send ${ap.length} select${ap.length===1?'':'s'} to Resolve`:p.mode==='shoot'&&todo?`Move ${todo} select${todo===1?'':'s'} to 01_Selects`:'Send approved to Resolve')+(SN?' and Notion':'');
   $('#send').innerHTML=`
    <div class="small" style="margin-bottom:4px;color:${arch?'#8fe0d4':'#d6d3cc'}">${arch?'Linked Media · leaves footage in place':'Managed Media · moves selects to 01_Selects'}</div>
    <div class="small muted">${arch?`${ap.length} approved`:`${todo} approved to send${moved?` · ${moved} already in 01_Selects`:''}`} · ${ap.length-broll} A-roll, ${broll} B-roll · ${hms(apRuntime(ap))}</div>
    ${need?`<div class="small" style="color:#f0c64e;margin-top:3px"><span class="dot yellow"></span> ${need} with unconfirmed camera movement <button class="link" id="showNeed">Show them</button></div>`:''}
-   <div class="sendrow" style="margin-top:7px"><button class="primary" id="sendBtn">${arch?`Send ${ap.length} select${ap.length===1?'':'s'} to Resolve`:p.mode==='shoot'&&todo?`Move ${todo} select${todo===1?'':'s'} to 01_Selects`:'Send approved to Resolve'}</button></div>
+   <div class="sw ${SR?'on':''}" id="swRes"><span class="tr"></span><span>Send to Resolve</span></div>
+   ${lk?`<div class="sw ${SN?'on':''}" id="swNot"><span class="tr"></span><span>Send to Notion <span class="pm">· ${esc(lk.name)}</span></span></div>
+    <div class="pm" style="margin:-4px 0 6px 41px">Creates or updates one Production Assets record per approved clip. Never changes a record's Status after it's created.${!SR&&!arch?' Nothing is moved without Resolve.':''}</div>`:''}
+   <div class="sendrow" style="margin-top:7px"><button class="primary" id="sendBtn" ${(!SR&&!SN)||nrun?'disabled':''}>${nrun?'Sending to Notion…':btnTx}</button></div>
+   ${nrun?`<div class="pm">Sending to Notion… ${st.done||0} of ${st.total||'…'} (thumbnails take a moment each)</div><div class="nkbar"><span style="width:${st.total?Math.round(100*(st.done||0)/st.total):5}%"></span></div>`:''}
+   ${lk&&p.notion_last&&!nrun?nkSummary(p.notion_last):''}
    <div class="slinks">${arch?'<span>Clips stay where they are.</span>':`<span>Selects: <span class="p">${p.destination?short(p.destination):'<span style="color:#f0c987">no destination yet</span>'}</span></span><button class="link" id="chDest">${p.destination?'Change':'Choose…'}</button>`}
     <span>Resolve files: <span class="p">${rdir?short(rdir):'inside the app library'}</span></span>
     <button class="link" id="testExp" title="Write the Resolve files without moving any clips">Test export</button>
     ${last?`<span>Last sent ${when} (${last.moved.length}${last.undone?', undone':''})</span><button class="link" id="showF">Show in Finder</button>${canUndo?'<button class="link" id="undo">Undo</button>':''}`:''}</div>`;
   const sn=$('#showNeed');if(sn)sn.onclick=()=>{$('#fstatus').value='approved';$('#fmove').value='?needs';render()};
   if($('#chDest'))$('#chDest').onclick=async()=>{const path=await chooseFolder('Choose the destination folder',p.destination);if(!path)return;await api(`/api/p/${PID}/update`,{destination:path});await refreshAll()};
-  $('#sendBtn').onclick=async()=>{if(!arch&&!p.destination)return toast('Choose a destination folder first.');if(!ap.length)return toast('No approved clips yet.');
-    if(!confirm(arch?`Send ${ap.length} approved clip${ap.length===1?'':'s'} to Resolve?\n\nNothing is moved. The Resolve files are written to\n${rdir||'the app library'}`:todo?`Move ${todo} approved clip${todo===1?'':'s'} to\n${p.destination}\n\nand write the Resolve import files? You can undo this afterwards.`:'All approved clips are already in the destination. Rewrite the Resolve import files?'))return;
-    const b=$('#sendBtn');b.textContent=arch?'Writing files…':'Moving clips…';b.disabled=true;const r=await api(`/api/p/${PID}/send`,{});await refreshAll();
+  $('#swRes').onclick=()=>{store.set('fs.sendR.'+p.id,!SR);renderSend()};
+  if($('#swNot'))$('#swNot').onclick=()=>{store.set('fs.sendN.'+p.id,!SN);renderSend()};
+  const nr=$('#nkRetry');if(nr)nr.onclick=async()=>{const r=await api(`/api/p/${PID}/send`,{resolve:false,notion:true});if(r.error)return toast(esc(r.error));startPoll();await refreshAll()};
+  $('#sendBtn').onclick=async()=>{if(!ap.length)return toast('No approved clips yet.');
+    if(!SR){if(!confirm(`Send ${ap.length} approved clip${ap.length===1?'':'s'} to Notion (${lk.name})?\n\nNothing is moved and no Resolve files are written.`))return;
+      const r=await api(`/api/p/${PID}/send`,{resolve:false,notion:true});if(r.error)return toast(esc(r.error));startPoll();await refreshAll();return toast('Sending to Notion…')}
+    if(!arch&&!p.destination)return toast('Choose a destination folder first.');
+    if(!confirm((SN?`Also sending to Notion (${lk.name}).\n\n`:'')+(arch?`Send ${ap.length} approved clip${ap.length===1?'':'s'} to Resolve?\n\nNothing is moved. The Resolve files are written to\n${rdir||'the app library'}`:todo?`Move ${todo} approved clip${todo===1?'':'s'} to\n${p.destination}\n\nand write the Resolve import files? You can undo this afterwards.`:'All approved clips are already in the destination. Rewrite the Resolve import files?')))return;
+    const b=$('#sendBtn');b.textContent=arch?'Writing files…':'Moving clips…';b.disabled=true;const r=await api(`/api/p/${PID}/send`,{resolve:true,notion:SN});if(r.notion_started)startPoll();await refreshAll();
     if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to 01_Selects.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:''),8000)};
   $('#testExp').onclick=async()=>{const r=await api(`/api/p/${PID}/test-export`,{});if(r.error)return toast(esc(r.error));
     const sh=await api('/api/reveal',{path:r.files.metadata});toast(sh.ok?'Test export written and shown in Finder. Nothing was moved.':'Test export written to:<br><code>'+esc(r.folder)+'</code>',8000)};
@@ -1117,7 +1142,7 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
     ['Duration',`${hms(m.duration)} (${m.duration.toFixed(2)} s)`],['Audio',m.audio?'Yes':'No'],['Project (camera)',esc(m.project)],['Environment',esc(m.environment)],['File size',m.size_mb+' MB'],
     ['File',`${esc(c.file)}<br><span class="muted">${esc(c.moved_to?c.moved_to.replace(/\/[^/]*$/,''):c.src_dir)}</span>`],['Tagged by',esc(c.ai.source)],['AI time',c.ai.seconds?`${c.ai.seconds} s${c.ai.image_px?` · frames at ${c.ai.image_px} px`:''}`:'']].filter(r=>r[1]);
   const d=$('#detail');d.className='detail';
-  d.innerHTML=`<div class="dfixed"><div class="dhrow"><div class="dh" id="dname">${esc(clipName(c))}</div><button class="cpy" id="cpyName" title="Copy the clip name">⧉ Copy</button></div><div class="dfile">${esc(c.file)}${c.moved_to?'<span class="pill">In destination</span>':''}</div>
+  d.innerHTML=`<div class="dfixed"><div class="dhrow"><div class="dh" id="dname">${esc(clipName(c))}</div><button class="cpy" id="cpyName" title="Copy the clip name">⧉ Copy</button></div>${(c.notion||{}).url&&nkLink()?`<a class="link" href="${esc(c.notion.url)}" target="_blank" rel="noopener" style="font-size:11.5px">↗ Open in Notion</a>`:''}<div class="dfile">${esc(c.file)}${c.moved_to?'<span class="pill">In destination</span>':''}</div>
   <div class="vwrap"><video id="v" src="${src}" controls preload="metadata"></video><canvas id="cropCv"></canvas></div>
   <div class="cropbar" id="cropBar">Drag a box around the face, then choose who it is.
    <div class="dr"><input id="cropName" list="peopleList" placeholder="Name (existing or new)"><button class="primary" id="cropSave">Save face</button><button id="cropCancel">Cancel</button></div></div>

@@ -421,8 +421,22 @@ class Handler(BaseHTTPRequestHandler):
         if action == "rescan":
             L.start_ingest(pid)
             return self.send_json({"ok": True})
-        if action == "send":
-            return self.send_json(L.send(pid))
+        if action == "send":  # {"resolve": bool, "notion": bool}; Resolve on by default, as before
+            out = {}
+            if data.get("resolve", True):
+                out = L.send(pid)
+                if out.get("error"):
+                    return self.send_json(out)
+            if data.get("notion"):
+                import notion
+                if not (L.project(pid) or {}).get("notion"):
+                    return self.send_json({**out, "error": "This project isn't linked to Notion."})
+                if L.STATUS.get(pid, {}).get("state") == "running":
+                    return self.send_json({**out, "error": "The project is busy. Try Notion again when it's finished."})
+                out["notion_started"] = bool(notion.start_send(pid).get("ok"))
+            if not out:
+                return self.send_json({"error": "Turn on Resolve or Notion first."})
+            return self.send_json(out)
         if action == "test-export":
             return self.send_json(L.test_export(pid))
         if action == "remove":

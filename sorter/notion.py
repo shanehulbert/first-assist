@@ -57,31 +57,41 @@ def _http(method, path, body=None, token=None, timeout=60):
                                  data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Authorization": f"Bearer {token}", "Notion-Version": VERSION,
                                           "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
+    for attempt in range(4):  # Notion allows about 3 requests a second: wait and retry when it says so
         try:
-            j = json.loads(raw)
-        except ValueError:
-            j = {}
-        code, msg = j.get("code", ""), j.get("message", raw[:200])
-        if e.code == 401:
-            friendly = "Notion didn't accept the token. Check it in Settings › Notion."
-        elif e.code == 404 or code == "object_not_found":
-            friendly = "Notion can't find that, or it isn't shared with your Notion connection (in Notion: the database's ••• menu › Connections)."
-        elif e.code == 403:
-            friendly = "Your Notion connection isn't allowed to do that in Notion (" + msg + ")."
-        elif e.code == 429:
-            friendly = "Notion is limiting requests. Try again in a minute."
-        elif e.code >= 500:
-            friendly = f"Notion's servers had a problem ({e.code}). Try again shortly."
-        else:
-            friendly = msg
-        raise NotionError(e.code, code, friendly)
-    except urllib.error.URLError as e:
-        raise NotionError(0, "network", f"Couldn't reach Notion ({e.reason}). Check the internet connection.")
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            if (e.code == 429 or e.code >= 500) and attempt < 3:
+                import time
+                time.sleep(min(30.0, float(e.headers.get("Retry-After") or 0) or 1.5 * (attempt + 1)))
+                continue
+            _raise(e)
+        except urllib.error.URLError as e:
+            raise NotionError(0, "network", f"Couldn't reach Notion ({e.reason}). Check the internet connection.")
+
+
+def _raise(e):
+    """Turn Notion's error into a plain-English NotionError."""
+    raw = e.read().decode("utf-8", "replace")
+    try:
+        j = json.loads(raw)
+    except ValueError:
+        j = {}
+    code, msg = j.get("code", ""), j.get("message", raw[:200])
+    if e.code == 401:
+        friendly = "Notion didn't accept the token. Check it in Settings › Notion."
+    elif e.code == 404 or code == "object_not_found":
+        friendly = "Notion can't find that, or it isn't shared with your Notion connection (in Notion: the database's ••• menu › Connections)."
+    elif e.code == 403:
+        friendly = "Your Notion connection isn't allowed to do that in Notion (" + msg + ")."
+    elif e.code == 429:
+        friendly = "Notion is limiting requests. Try again in a minute."
+    elif e.code >= 500:
+        friendly = f"Notion's servers had a problem ({e.code}). Try again shortly."
+    else:
+        friendly = msg
+    raise NotionError(e.code, code, friendly)
 
 
 def check_token(token=None):
@@ -367,3 +377,253 @@ def add_select_option(key, prop_name, name):
     u = p and _add_options(p, [name])
     if u:
         _http("PATCH", f"data_sources/{_ds(key)}", {"properties": {prop_name: u}})
+
+
+# ---------- Send: one Production Assets record per approved clip ----------
+P_ASSET = {"title": "Caption", "type": "Asset Type", "platform": "Platform", "status": "Status", "production": "Production ⇱",
+           "episode": "Episode", "scene": "Scene", "abbrev": "Scene Abbrev", "characters": "Characters", "clip": "Clip",
+           "duration": "Duration (sec)", "format": "File Format", "shot": "Shot Size", "angle": "Camera Angle",
+           "movement": "Camera Movement", "still": "Still", "sorter_id": "Sorter Clip ID"}
+
+
+def _txt(v):
+    v = str(v or "")[:2000]
+    return {"rich_text": [{"text": {"content": v}}] if v else []}
+
+
+def _sel(v):
+    return {"select": {"name": v} if v else None}
+
+
+def _tc(start, secs, fps):
+    """Camera timecode at secs into the clip (non-drop-frame)."""
+    try:
+        h, m, s_, f = (int(x) for x in (start or "00:00:00:00").replace(";", ":").split(":"))
+        r = int(round(fps or 25))
+        total = ((h * 60 + m) * 60 + s_) * r + f + int(round(float(secs) * r))
+        f, total = total % r, total // r
+        return f"{total // 3600 % 24:02d}:{total // 60 % 60:02d}:{total % 60:02d}:{f:02d}"
+    except (ValueError, TypeError):
+        return ""
+
+
+def day_night_for_notion(v):
+    v = str(v or "").strip()
+    return v if v in SLUG_TIMES else OLD_DAY_NIGHT.get(v, "")
+
+
+def upload_file(path, content_type="image/jpeg"):
+    """Notion's file upload (single part, up to 20 MB). Returns the file upload id."""
+    name = os.path.basename(path)
+    up = _http("POST", "file_uploads", {"filename": name, "content_type": content_type})
+    with open(path, "rb") as f:
+        data = f.read()
+    boundary = "----FirstAssist" + os.urandom(8).hex()
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+            f"Content-Type: {content_type}\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{API}/file_uploads/{up['id']}/send", method="POST", data=body,
+                                 headers={"Authorization": f"Bearer {get_token()}", "Notion-Version": VERSION,
+                                          "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        _raise(e)
+    return up["id"]
+
+
+def _existing_records(prod_id):
+    """Sorter Clip ID -> page, for this Production's records that First Assist made."""
+    out = {}
+    for pg in _query("assets", {"and": [_related(P_ASSET["production"], prod_id),
+                                        {"property": P_ASSET["sorter_id"], "rich_text": {"is_not_empty": True}}]}):
+        sid = _val(pg["properties"].get(P_ASSET["sorter_id"]))
+        if sid:
+            out[sid] = pg
+    return out
+
+
+class _Characters:
+    """Characters by name (any production); creates one with just the name when it's missing."""
+    def __init__(self):
+        self.by_name, self.created = {}, []
+        for c in _query("characters"):
+            n = _val(c["properties"].get(P_CHAR["name"])) or ""
+            if n:
+                self.by_name.setdefault(n.strip().lower(), c["id"])
+
+    def ids(self, names):
+        out = []
+        for n in names:
+            k = n.strip().lower()
+            if k not in self.by_name:
+                pg = _http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": _ds("characters")},
+                                             "properties": {P_CHAR["name"]: {"title": [{"text": {"content": n.strip()}}]}}})
+                self.by_name[k] = pg["id"]
+                self.created.append(n.strip())
+            out.append(self.by_name[k])
+        return list(dict.fromkeys(out))
+
+
+def asset_properties(clip, e, project, meta, creating):
+    """The First Assist-owned properties of one clip's record. Status, Asset Type and Platform only on creation."""
+    import export
+    link = project["notion"]
+    m = clip["meta"]
+    x = export.find_scene(project, e["scene"])
+    num = re.search(r"(\d+)$", re.sub(r"\.[^.]+$", "", clip["file"]))
+    ext = os.path.splitext(clip["file"])[1].lower()
+    cam = " · ".join(v for v in (m.get("camera") or m.get("camera_id"), m.get("lens")) if v)
+    fps = m.get("fps") or 25
+    props = {
+        P_ASSET["title"]: {"title": [{"text": {"content": e["clip_name"][:2000]}}]},
+        P_ASSET["production"]: {"relation": [{"id": link["production"]}]},
+        P_ASSET["episode"]: {"relation": [{"id": link["episode"]}] if link.get("episode") else []},
+        P_ASSET["scene"]: {"relation": [{"id": x["id"]}] if x else []},
+        P_ASSET["abbrev"]: _txt(x["name"] if x else e["scene"]),
+        P_ASSET["clip"]: {"number": int(num.group(1)) if num else None},
+        P_ASSET["duration"]: {"number": round(e["out"] - e["in"], 2)},
+        P_ASSET["format"]: _sel(ext),
+        P_ASSET["shot"]: _sel(SHOT_SIZE.get(e["shot_type"], "")),
+        P_ASSET["angle"]: _sel(CAMERA_ANGLE.get(e["angle"], "")),
+        P_ASSET["movement"]: _sel(CAMERA_MOVEMENT.get(e["movement"], "")),
+        P_ASSET["sorter_id"]: _txt(f'{project["id"]}/{clip["id"]}'),
+        "Title": _txt(e["title"]), "Description": _txt(e["description"]), "Keywords": _txt(", ".join(e["keywords"])),
+        "Rating": {"number": e["rating"] or 0}, "Role": _sel(e["role"]),
+        "Day / Night": _sel(day_night_for_notion(meta.get("Day / Night"))),
+        "Environment": _sel(ENVIRONMENT.get(meta.get("Environment", ""), "")),
+        "Location": _txt(meta.get("Location") or project.get("location") or ((clip.get("location") or {}).get("name") or "")),
+        "Source In": _txt(_tc(m.get("timecode"), e["in"], fps)), "Source Out": _txt(_tc(m.get("timecode"), e["out"], fps)),
+        "Camera": _txt(cam), "File Path": _txt(export.path_of(clip)),
+    }
+    if creating:
+        props.update({P_ASSET["type"]: _sel("VideoCAM"), P_ASSET["platform"]: _sel("Camera"), P_ASSET["status"]: _sel("Selected")})
+    return props, ext
+
+
+def send_clips(pid, progress=None):
+    """Create or update one Production Assets record per approved clip. Never changes Status after creation,
+    and never touches a record First Assist didn't make. Returns a summary."""
+    import export
+    import library as L
+    from datetime import date, datetime
+    p = L.project(pid)
+    link = (p or {}).get("notion")
+    if not link:
+        return {"error": "This project isn't linked to Notion."}
+    with L.LOCK:
+        cat = L.load_cat(pid)
+    lib = L.load_lib()
+    clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
+    ctx = export.context(p, clips, lib["people"], lib["settings"])
+    sel = [c for c in clips if c["review"]["status"] in L.SELECTED]
+    if not sel:
+        return {"error": "No approved clips yet."}
+    have = _existing_records(link["production"])
+    chars = _Characters()
+    fmt = _http("GET", f"data_sources/{_ds('assets')}")["properties"].get(P_ASSET["format"]) or {}
+    formats = {o["name"].lower() for o in (fmt.get("select") or {}).get("options", [])}
+    created, updated, failed, no_scene, results = 0, 0, [], [], {}
+    for i, c in enumerate(sel):
+        if progress:
+            progress(i, len(sel))
+        try:
+            e = export.effective(c, ctx)
+            meta = {**export.project_meta(p), **export.scene_meta(p, e["scene"]),
+                    **{k: v for k, v in (c["review"].get("meta") or {}).items() if str(v).strip()}}
+            sid = f'{p["id"]}/{c["id"]}'
+            page = have.get(sid)
+            props, ext = asset_properties(c, e, p, meta, creating=not page)
+            if ext and ext not in formats:
+                add_select_option("assets", P_ASSET["format"], ext)
+                formats.add(ext)
+            props[P_ASSET["characters"]] = {"relation": [{"id": i_} for i_ in chars.ids(e["people"])]}
+            mine = c.get("notion") or {}
+            th = c["thumbs"][len(c["thumbs"]) // 2]["src"] if c.get("thumbs") else ""
+            if th and (not page or mine.get("still") != th):
+                fid = upload_file(os.path.join(L.pdir(pid), th))
+                props[P_ASSET["still"]] = {"files": [{"type": "file_upload", "file_upload": {"id": fid}, "name": os.path.basename(th)}]}
+            notes = (e.get("notes") or "").strip()
+            if page:
+                pg = _http("PATCH", f"pages/{page['id']}", {"properties": props})
+                updated += 1
+                if notes != mine.get("notes", ""):
+                    _set_notes(pg["id"], mine.get("notes_block"), notes, mine)
+            else:
+                body = {"parent": {"type": "data_source_id", "data_source_id": _ds("assets")}, "properties": props}
+                if notes:
+                    body["children"] = [{"object": "block", "type": "paragraph",
+                                         "paragraph": {"rich_text": [{"text": {"content": notes[:2000]}}]}}]
+                pg = _http("POST", "pages", body)
+                created += 1
+                if notes:
+                    kids = _http("GET", f"blocks/{pg['id']}/children?page_size=5").get("results") or []
+                    mine["notes_block"] = kids[0]["id"] if kids else None
+            mine.update({"page": pg["id"], "url": pg.get("url", ""), "still": th or mine.get("still"), "notes": notes,
+                         "sent": datetime.now().isoformat(timespec="seconds")})
+            results[c["id"]] = mine
+            if e["scene"] and not export.find_scene(p, e["scene"]):
+                no_scene.append(c["file"])
+        except NotionError as err:
+            failed.append({"id": c["id"], "file": c["file"], "message": err.friendly})
+    with L.LOCK:  # remember each clip's record, for Open in Notion and the next send
+        cat = L.load_cat(pid)
+        for cid, mine in results.items():
+            if cid in cat["clips"]:
+                cat["clips"][cid]["notion"] = mine
+        L.save_cat(pid, cat)
+        allc = list(cat["clips"].values())
+    nums_ok = True
+    try:
+        _http("PATCH", f"pages/{link['production']}", {"properties": {
+            "Clips logged": {"number": len(allc)},
+            "Approved": {"number": sum(1 for c in allc if c["review"]["status"] in L.SELECTED)},
+            "Sent": {"number": sum(1 for c in allc if (c.get("notion") or {}).get("page"))},
+            "Last sent": {"date": {"start": date.today().isoformat()}}}})
+    except NotionError:
+        nums_ok = False
+    if progress:
+        progress(len(sel), len(sel))
+    return {"created": created, "updated": updated, "failed": failed, "characters_added": chars.created,
+            "no_scene": no_scene, "numbers": nums_ok, "total": len(sel),
+            "when": datetime.now().isoformat(timespec="seconds"), "url": link.get("url", "")}
+
+
+def _set_notes(page_id, block_id, notes, mine):
+    """Notes live in the page body: update the paragraph First Assist wrote, or add one."""
+    rt = {"rich_text": [{"text": {"content": notes[:2000]}}] if notes else []}
+    if block_id:
+        try:
+            _http("PATCH", f"blocks/{block_id}", {"paragraph": rt})
+            return
+        except NotionError:
+            pass  # the paragraph was deleted in Notion: add a new one
+    if notes:
+        r = _http("PATCH", f"blocks/{page_id}/children", {"children": [{"object": "block", "type": "paragraph", "paragraph": rt}]})
+        mine["notes_block"] = (r.get("results") or [{}])[0].get("id")
+
+
+def start_send(pid):
+    """Run send_clips in the background, with progress in the project status."""
+    import threading
+    import library as L
+
+    def run():
+        L._set(pid, state="running", stage="Sending to Notion", done=0, total=0, message="", failed=0)
+        try:
+            res = send_clips(pid, progress=lambda d, t: L._set(pid, done=d, total=t))
+        except NotionError as err:
+            res = {"error": err.friendly}
+        except Exception as err:  # noqa: BLE001
+            res = {"error": f"Something went wrong sending to Notion: {err}"}
+        with L.LOCK:
+            lib = L.load_lib()
+            pr = next(x for x in lib["projects"] if x["id"] == pid)
+            pr["notion_last"] = res
+            L.save_lib(lib)
+        msg = res.get("error") or (f"Notion: {res['created']} created, {res['updated']} updated"
+                                   + (f", {len(res['failed'])} not sent" if res.get("failed") else ""))
+        L._set(pid, state="idle", stage="", message=msg)
+
+    threading.Thread(target=run, daemon=True).start()
+    return {"ok": True}
