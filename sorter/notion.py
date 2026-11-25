@@ -604,36 +604,47 @@ def send_clips(pid, progress=None):
             "Last sent": {"date": {"start": date.today().isoformat()}}}})
     except NotionError:
         nums_ok = False
-    covers = _set_covers(pid, p, link, allc, scene_pics)
+    stills, scenes_linked = _set_stills(pid, p, link, allc, scene_pics)
     if progress:
         progress(len(sel), len(sel))
-    return {"created": created, "covers": covers, "updated": updated, "failed": failed, "characters_added": chars.created,
+    return {"created": created, "stills": stills, "scenes_linked": scenes_linked, "updated": updated, "failed": failed, "characters_added": chars.created,
             "no_scene": no_scene, "numbers": nums_ok, "total": len(sel),
             "when": datetime.now().isoformat(timespec="seconds"), "url": link.get("url", "")}
 
 
-def _set_covers(pid, p, link, allc, scene_pics):
-    """Give the Production and each Scene a cover picture when it has none: the project's picture from First Assist,
-    and the scene's first clip (in timeline order). A cover chosen in Notion is never replaced. Returns how many."""
+def _set_stills(pid, p, link, allc, scene_pics):
+    """Fill the Still (the picture Notion's galleries show) on the Production and on each Scene with sent clips, only
+    when it's empty: the project's picture from First Assist, and the scene's first clip in timeline order. A Still
+    set in Notion is never replaced. Also links each of the production's scenes that is linked only through an
+    episode to the Production itself (adds to the relation, never removes). Returns (stills added, scenes linked)."""
     import export
     import library as L
-    n = 0
-    jobs = [(link["production"], L.picture_file(p, allc))]
+    stills, linked = 0, 0
+    prod_id = link["production"]
+    jobs = {prod_id: L.picture_file(p, allc)}
     for sid, cl in scene_pics.items():
         c = export.timeline_order(p, cl)[0]
-        jobs.append((sid, os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])))
-    for page_id, path in jobs:
-        if not path or not os.path.exists(path):
-            continue
+        jobs[sid] = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
+    for x in link.get("scenes") or []:
+        jobs.setdefault(x["id"], "")
+    for page_id, path in jobs.items():
         try:
-            if _http("GET", f"pages/{page_id}").get("cover"):
-                continue
-            fid = upload_file(path)
-            _http("PATCH", f"pages/{page_id}", {"cover": {"type": "file_upload", "file_upload": {"id": fid}}})
-            n += 1
+            pr = _http("GET", f"pages/{page_id}").get("properties", {})
+            upd = {}
+            if page_id != prod_id:
+                rel = [r["id"] for r in (pr.get(P_SCENE["production"]) or {}).get("relation", [])]
+                if prod_id.replace("-", "") not in [r.replace("-", "") for r in rel]:
+                    upd[P_SCENE["production"]] = {"relation": [{"id": r} for r in rel] + [{"id": prod_id}]}
+            if path and os.path.exists(path) and "Still" in pr and not (pr["Still"].get("files") or []):
+                fid = upload_file(path)
+                upd["Still"] = {"files": [{"type": "file_upload", "file_upload": {"id": fid}, "name": os.path.basename(path)}]}
+            if upd:
+                _http("PATCH", f"pages/{page_id}", {"properties": upd})
+                stills += "Still" in upd
+                linked += P_SCENE["production"] in upd
         except NotionError:
-            pass  # a missing cover never fails the send
-    return n
+            pass  # a missing picture or link never fails the send
+    return stills, linked
 
 
 def _set_notes(page_id, block_id, notes, mine):
