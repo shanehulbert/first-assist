@@ -248,7 +248,8 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .pclips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
 .pclip{cursor:pointer}.pclip img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}.pclip div{font-size:11px;color:var(--muted);margin-top:3px}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}.modal.on{display:flex}
-.box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px}.box h3{margin:0 0 12px}
+.box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px;max-height:calc(100vh - 40px);overflow-y:auto}
+#modal .box .actions{position:sticky;bottom:-20px;background:#202020;margin:18px -20px -20px;padding:12px 20px 16px;border-top:1px solid #2e2e2e}.box h3{margin:0 0 12px}
 .box label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.pick{display:flex;gap:6px}.pick input{flex:1}
 .box .help{font-size:11px;color:var(--muted);margin-top:4px}.box .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .aiseg{display:flex;gap:4px;margin-bottom:6px}.aiseg button{flex:1;font-size:11.5px;padding:4px 0}.aiseg button.on{background:var(--sel);color:#fff;border-color:var(--sel)}
@@ -384,10 +385,12 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
  </div>
  <label>Start with details from</label><select class="full" id="npFrom"></select>
  <div class="help" id="npFromInfo"></div>
+ <details class="npdet" id="npNaming" open><summary>Clip names and AI <span id="npNamingSum"></span></summary>
  <label>Shoot type</label><div id="npType"></div>
  <label>AI describer for this project</label>
  <div class="aiseg" id="npAI" style="max-width:320px"></div>
  <div class="help">Starts on your usual choice from Settings › AI describer, where Local's model and Claude's key are set up. You can change it later in this project's Settings.</div>
+ </details>
  <details class="npdet" id="npDet"><summary>Project details <span>(optional) · copied to every clip's Resolve metadata</span></summary>
   <div class="grid"></div></details>
  <div class="err" id="npErr"></div>
@@ -756,10 +759,10 @@ function npApplyFrom(){const id=$('#npFrom').value,p=npFromList().find(x=>x.id==
   if(!p){$('#npFromInfo').textContent='Starts empty.';$('#npDet').open=false;return}
   const n=Object.keys(m).length,c=NP.carry;
   $('#npFromInfo').textContent=`Copies ${n} project detail${n===1?'':'s'} (shown below, change any of them), the shoot type and clip names (below)`+(c.client?`, client “${c.client}”`:'')+(c.location?`, location “${c.location}”`:'')+'. Folders, Send mode and clips are not copied.';
-  $('#npDet').open=n>0}
+  $('#npDet').open=false}
 function npReset(){$('#npDet .grid').innerHTML=PFIELDS.map(f=>`<div><label>${esc(f)}</label><input data-npm="${esc(f)}" placeholder="${f==='Production Name'?'Same as the project name':''}"></div>`).join('');$('#npDet').open=false;
   const ps=npFromList();$('#npFrom').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'<option value="">None (start empty)</option>';$('#npFrom').value=ps.length?ps[0].id:'';
-  NP={mode:'archive',srcs:[],loose:0,carry:null,shoot:OPT.default_shoot_type||'unscripted',toks:null,sep:'_',ai:SET.ai_engine||'off'};['#npName','#npRoot','#npEdit'].forEach(q=>$(q).value='');$('#npRootInfo').textContent='';$('#npMove').style.display='none';$('#npMove').classList.add('on');npApplyFrom();npRender()}
+  NP={mode:'archive',srcs:[],loose:0,carry:null,shoot:OPT.default_shoot_type||'unscripted',toks:null,sep:'_',ai:SET.ai_engine||'off'};$('#npNaming').open=true;['#npName','#npRoot','#npEdit'].forEach(q=>$(q).value='');$('#npRootInfo').textContent='';$('#npMove').style.display='none';$('#npMove').classList.add('on');npApplyFrom();npRender()}
 $('#npFrom').onchange=npApplyFrom;
 function npRender(){document.querySelectorAll('#npMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===NP.mode));
   $('#npShoot').style.display=NP.mode==='shoot'?'':'none';$('#npArch').style.display=NP.mode==='archive'?'':'none';
@@ -791,7 +794,7 @@ function bindTokEd(pre,toks,onToks,onSep){const box=$('#'+pre+'Toks');if(!box)re
     el.onpointerup=el.onpointercancel=()=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;el.classList.remove('drag');
       if(moved)onToks([...box.querySelectorAll('.tk')].map(t=>toks[+t.dataset.i]))}}})}
 function npToks(){return NP.shoot==='custom'?(NP.toks||[...OPT.presets.unscripted]):[...OPT.presets[NP.shoot]]}
-function npRenderType(){const box=$('#npType');if(!box)return;const toks=npToks(),sep=NP.sep||'_',lbl=t=>esc(OPT.tokens[t]||t);
+function npRenderType(){npSum();const box=$('#npType');if(!box)return;const toks=npToks(),sep=NP.sep||'_',lbl=t=>esc(OPT.tokens[t]||t);
   box.innerHTML=stSegHtml(NP.shoot,'npSt')+`<div class="help">${SHOOT_NOTE}</div>`
     +(NP.shoot==='custom'?`<div style="margin-top:8px">${tokEdHtml('np',toks,sep)}</div>`
       :`<div class="tline">${toks.map(t=>`<span>${lbl(t)}</span>`).join(`<i>${esc(sep===' '?'·':sep)}</i>`)}</div>`)
@@ -799,7 +802,10 @@ function npRenderType(){const box=$('#npType');if(!box)return;const toks=npToks(
     +(toks.includes('sc')?`<div class="help">SC# comes from Notion, so it's left out until this project is linked to a Notion production: <span style="font-family:ui-monospace,Menlo,monospace">${esc(sampleName(toks,sep,{...SAMPLE,sc:''}))}</span></div>`:'');
   box.querySelectorAll('#npSt [data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;if(k==='custom')NP.toks=npToks();NP.shoot=k;npRenderType()});
   bindTokEd('np',toks,t=>{NP.toks=t;NP.shoot='custom';npRenderType()},v=>{NP.sep=v;npRenderType()})}
-function npRenderAI(){const box=$('#npAI');if(!box)return;const cur=NP.ai||SET.ai_engine||'off';
+function npSum(){const s=$('#npNamingSum');if(s)s.textContent=`· ${{scripted:'Scripted',unscripted:'Unscripted',custom:'Custom'}[NP.shoot]} · AI ${{off:'Off',local:'Local',claude:'Claude'}[NP.ai||SET.ai_engine||'off']}`}
+$('#npNaming').addEventListener('toggle',()=>{if($('#npNaming').open)$('#npDet').open=false});
+$('#npDet').addEventListener('toggle',()=>{if($('#npDet').open)$('#npNaming').open=false});
+function npRenderAI(){npSum();const box=$('#npAI');if(!box)return;const cur=NP.ai||SET.ai_engine||'off';
   box.innerHTML=['off','local','claude'].map(e=>`<button data-e="${e}" class="${cur===e?'on':''}">${{off:'Off',local:'Local',claude:'Claude'}[e]}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{NP.ai=b.dataset.e;npRenderAI()})}
 async function npCheck(){const root=$('#npRoot').value.trim();if(!root)return;const r=await api('/api/projects/check',{root});
