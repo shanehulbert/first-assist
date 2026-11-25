@@ -946,7 +946,7 @@ function showTP(k){if(!document.getElementById('tp-'+k))k='library';store.set('f
 document.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>showTP(b.dataset.tp));
 document.querySelectorAll('[data-proxy]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.proxy);
   if(t)t.click();else toast(b.dataset.proxy==='fcScan'?'Turn on People recognition below first.':'Open a project first.')});
-showTP(store.get('fs.tp','library'));
+setTimeout(()=>showTP(store.get('fs.tp','library'))); // after the whole script has run: the Metadata panel needs PFIELDS, defined further down
 
 // ---------- filter panel (linked to the filter dropdowns above the clips) ----------
 const FPSHUT=new Set(store.get('fs.fpshut',['lens']));
