@@ -1,6 +1,6 @@
-"""Ingest Sorter - link to a Notion video production system (optional).
+"""First Assist - link to a Notion video production system (optional).
 
-Notion plans, the Sorter logs the footage, Resolve cuts. Nothing here runs unless a
+Notion plans, First Assist logs the footage, Resolve cuts. Nothing here runs unless a
 Notion token has been saved in Settings, so people without Notion never see it.
 
 The token lives in library/secrets.json (like the Claude key). The database IDs live in
@@ -70,9 +70,9 @@ def _http(method, path, body=None, token=None, timeout=60):
         if e.code == 401:
             friendly = "Notion didn't accept the token. Check it in Settings › Notion."
         elif e.code == 404 or code == "object_not_found":
-            friendly = "Notion can't find that, or it isn't shared with the Ingest Sorter connection."
+            friendly = "Notion can't find that, or it isn't shared with your Notion connection (in Notion: the database's ••• menu › Connections)."
         elif e.code == 403:
-            friendly = "The Ingest Sorter connection isn't allowed to do that in Notion (" + msg + ")."
+            friendly = "Your Notion connection isn't allowed to do that in Notion (" + msg + ")."
         elif e.code == 429:
             friendly = "Notion is limiting requests. Try again in a minute."
         elif e.code >= 500:
