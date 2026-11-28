@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 import library as L  # noqa: E402
 
 REVIEW_KEYS = {"meta", "people_removed", "status", "rating", "in", "out", "notes", "keywords", "description", "scene", "title", "role",
-               "shot_type", "angle", "movement", "clip_name", "people"}
+               "shot_type", "angle", "movement", "clip_name", "people", "episode"}
 
 
 def mac_choose_folder(prompt):
@@ -360,7 +360,7 @@ class Handler(BaseHTTPRequestHandler):
         if action == "update":
             if data.get("add_source") and not os.path.isdir(data["add_source"]):
                 return self.send_json({"error": "Can't find that folder."}, 400)
-            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine")})
+            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine", "folder_episode", "add_source_episode")})
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
@@ -384,6 +384,18 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("from") is not None:
                 return self.send_json(L.set_scene(pid, scene, from_name=str(data["from"])))
             return self.send_json(L.set_scene(pid, scene, targets=set(data.get("targets") or [])))
+        if action == "episode-set":  # several clips at once: an episode by hand, or "" to go back to automatic
+            ep = str(data.get("episode") or "")
+            n = 0
+            with L.LOCK:
+                cat = L.load_cat(pid)
+                for cid in set(data.get("targets") or []):
+                    c = cat["clips"].get(cid)
+                    if c:
+                        c["review"]["episode"] = ep
+                        n += 1
+                L.save_cat(pid, cat)
+            return self.send_json({"ok": True, "clips": n})
         if action == "meta-copy":
             values = {k: str(v).strip() for k, v in (data.get("values") or {}).items() if str(v).strip()}
             targets = set(data.get("targets") or [])
@@ -457,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-RELEASE = "1.15"
+RELEASE = "1.16"
 SERVER = None            # set in main(), so Quit can stop it
 BUSY = [0]               # POST requests in progress (Send and friends move files inside one)
 BUSY_LOCK = threading.Lock()

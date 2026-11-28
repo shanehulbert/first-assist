@@ -31,7 +31,7 @@ def build(pids=None):
            "status": Counter(), "todo": Counter(), "pipeline": Counter(), "days": {"shot": Counter(), "added": Counter(), "reviewed": Counter()},
            "usage": Counter(), "ai": Counter(), "ai_cost": 0.0, "ai_cost_untracked": 0, "keywords": Counter(), "scenes": Counter(),
            "people": Counter(), "cameras": Counter(), "shots": Counter(), "projects": [], "faces_on": bool(settings.get("faces_on")),
-           "last_sent": ""}
+           "last_sent": "", "by_episode": [], "by_folder": []}
     for p in projects:
         pid = p["id"]
         cat = L.load_cat(pid)
@@ -41,6 +41,7 @@ def build(pids=None):
         st = Counter()
         ptodo = Counter()
         runtime = 0.0
+        by_ep, by_fo = {}, {}  # one project only: clips / approved / sent per episode and per footage folder (v1.16)
         for c in clips:
             rv, ai, m = c.get("review", {}), c.get("ai", {}), c.get("meta", {})
             e = export.effective(c, ctx)
@@ -48,6 +49,14 @@ def build(pids=None):
             sel = status in L.SELECTED
             # in an Archive project nothing moves, so "sent to Resolve" is what "ingested" is for a Shoot project
             st["ingested" if archive and status == "approved" and c.get("sent") else status] += 1
+            sent = status == "ingested" or (archive and status == "approved" and bool(c.get("sent")))
+            for table, key in ((by_ep, e["episode"] if p.get("notion") else None), (by_fo, e["folder"])):
+                if key is None:
+                    continue
+                row = table.setdefault(key, [0, 0, 0])
+                row[0] += 1
+                row[1] += 1 if sel else 0
+                row[2] += 1 if sent else 0
             runtime += m.get("duration") or 0
             out["footage_mb"] += m.get("size_mb") or 0
             # still to do
@@ -109,6 +118,16 @@ def build(pids=None):
         out["clips"] += len(clips)
         out["runtime"] += runtime
         out["status"].update(st)
+        if pids is not None and len(projects) == 1:
+            eps = (p.get("notion") or {}).get("episodes") or []
+            order = {x["id"]: i for i, x in enumerate(eps)}
+            for k, (n, a, s) in sorted(by_ep.items(), key=lambda kv: order.get(kv[0], 1e9)):
+                ep = export.notion_episode(p, k)
+                out["by_episode"].append({"id": k, "name": export.ep_label(ep) or "No episode", "clips": n, "approved": a, "sent": s})
+            srcs = p.get("sources") or []
+            for k, (n, a, s) in sorted(by_fo.items(), key=lambda kv: srcs.index(kv[0]) if kv[0] in srcs else 1e9):
+                out["by_folder"].append({"path": k, "name": os.path.basename(k.rstrip(os.sep)) or k,
+                                         "colour": export.folder_colour(p, k), "clips": n, "approved": a, "sent": s})
         out["projects"].append({"id": pid, "name": p["name"], "mode": p.get("mode") or "", "clips": len(clips), "runtime": runtime,
                                 "status": dict(st), "todo": dict(ptodo), "app_bytes": sum(use.values()), "last_sent": last,
                                 "icon_url": L.icon_url(p, clips)})

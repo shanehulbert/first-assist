@@ -258,6 +258,9 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
 .nkcard .g{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:12px;margin:6px 0;align-items:center}.nkcard .g>span:nth-child(odd){color:var(--muted)}.nkcard select{font-size:11.5px;padding:2px 6px;max-width:100%}
 .nkorph{margin:6px 0 10px}.nkmap{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;font-size:12px;margin-top:6px}.nkmap select{font-size:11.5px;padding:3px 6px;max-width:150px}
+.fadot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0;flex:none}.epsrc{font-size:11.5px;color:var(--muted);margin-top:4px}.epsrc i{font-style:normal;color:#d6d3cc}.epnone{color:#e2b23a}.nkdd [data-epv]{padding:5px 9px;font-size:12.5px;cursor:pointer}.nkdd [data-epv]:hover,.nkdd [data-epv].on{background:#23324a}.cfold{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:10.5px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fepr{display:flex;gap:6px;align-items:center;margin-top:5px}.fepr select{flex:1;font-size:11.5px;padding:2px 6px}
+.dtab{width:100%;border-collapse:collapse;font-size:12.5px}.dtab td,.dtab th{padding:5px 6px;border-bottom:1px solid #262626;text-align:right}.dtab td:first-child,.dtab th:first-child{text-align:left}.dtab th{color:var(--muted);font-weight:600;font-size:11.5px}
 .nkpk{position:relative}.nkbtn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left}.nkbtn.me{border-color:var(--me)}.nkbtn b,.nkdd b{color:#9cc2f0;margin-right:6px}
 .nkdd{position:absolute;left:0;right:0;top:100%;z-index:20;border:1px solid #3a3a3a;border-radius:6px;background:#1a1a1a;margin-top:2px;max-height:280px;overflow:auto;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .nkdd input{width:calc(100% - 12px);margin:6px;font-size:12px;padding:4px 7px}.nkdd [data-nkv]{padding:5px 9px;font-size:12.5px;cursor:pointer}.nkdd [data-nkv]:hover,.nkdd [data-nkv].on{background:#23324a}
@@ -280,7 +283,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 <div class="app">
  <aside class="side">
   <div class="brand"><img src="/icons/tile.svg" alt=""><div class="wm">First Assist</div></div>
-  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.15</div>
+  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.16</div>
   <nav class="ttabs" aria-label="Tool panels"><button data-tp="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Library</button><button data-tp="filter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filter</button><button data-tp="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>AI</button><button data-tp="meta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>Metadata</button><button data-tp="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>Send</button><button data-tp="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button></nav>
 
   <div class="tp" id="tp-library">
@@ -291,7 +294,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 
   <div class="tp" id="tp-filter">
    <div class="tband flt">Filter<span class="act" id="fpReset">Reset all</span></div>
-   <div class="fsec" data-fs="status"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Status</span><span class="n" id="fn-status"></span></div><div class="fsb" id="fs-status"></div></div><div class="fsec" data-fs="rate"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Rating</span><span class="n" id="fn-rate"></span></div><div class="fsb" id="fs-rate"></div></div><div class="fsec" data-fs="role"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Role</span><span class="n" id="fn-role"></span></div><div class="fsb" id="fs-role"></div></div><div class="fsec" data-fs="scene"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Scene</span><span class="n" id="fn-scene"></span></div><div class="fsb" id="fs-scene"></div></div><div class="fsec" data-fs="shot"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Shot type</span><span class="n" id="fn-shot"></span></div><div class="fsb" id="fs-shot"></div></div><div class="fsec" data-fs="move"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Camera movement</span><span class="n" id="fn-move"></span></div><div class="fsb" id="fs-move"></div></div>
+   <div class="fsec" data-fs="status"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Status</span><span class="n" id="fn-status"></span></div><div class="fsb" id="fs-status"></div></div><div class="fsec" data-fs="rate"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Rating</span><span class="n" id="fn-rate"></span></div><div class="fsb" id="fs-rate"></div></div><div class="fsec" data-fs="role"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Role</span><span class="n" id="fn-role"></span></div><div class="fsb" id="fs-role"></div></div><div class="fsec" data-fs="scene"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Scene</span><span class="n" id="fn-scene"></span></div><div class="fsb" id="fs-scene"></div></div><div class="fsec" data-fs="episode" id="fsecEp"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Episode</span><span class="n" id="fn-episode"></span></div><div class="fsb" id="fs-episode"></div></div><div class="fsec" data-fs="folder" id="fsecFo"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Folder</span><span class="n" id="fn-folder"></span></div><div class="fsb" id="fs-folder"></div></div><div class="fsec" data-fs="shot"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Shot type</span><span class="n" id="fn-shot"></span></div><div class="fsb" id="fs-shot"></div></div><div class="fsec" data-fs="move"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Camera movement</span><span class="n" id="fn-move"></span></div><div class="fsb" id="fs-move"></div></div>
    <div class="fsec" data-fs="people"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">People</span><span class="n" id="fn-people"></span><span class="x" id="openPeople">View all</span></div><div class="fsb"><div id="pplSide"></div><div class="addl g" id="addPersonSide">+ Add person</div></div></div>
    <div class="fsec" data-fs="kw"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Keywords</span><span class="n" id="fn-kw"></span></div><div class="fsb" id="fs-kw"></div></div><div class="fsec" data-fs="lens"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Camera / lens</span><span class="n" id="fn-lens"></span></div><div class="fsb" id="fs-lens"></div></div>
   </div>
@@ -335,6 +338,8 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
    <div class="tools">
     <input id="q" placeholder="Search names, people, descriptions, keywords…">
     <select id="fscene"></select>
+    <select id="fepisode"></select>
+    <select id="ffolder"></select>
     <select id="fstatus"><option value="">Any status</option><option>unreviewed</option><option>approved</option><option>ingested</option><option>rejected</option></select>
     <select id="frate"><option value="0">Any rating</option><option value="3">3★ and up</option><option value="4">4★ and up</option><option value="5">5★</option></select>
     <select id="frole"></select>
@@ -467,7 +472,7 @@ function partOf(s,sep){s=clean(s);if(sep==='-')return s.split(/[\s_-]+/).filter(
 const dayLabel=(i,n)=>'D'+String(i).padStart(n>99?3:2,'0');  // mirrors export.day_label
 const dayOf=c=>DAYS[(c.meta.recorded||'').slice(0,10)]||'';
 function autoName(c){const p=proj()||{},ppl=peopleOf(c).filter(x=>x.conf==null||x.conf>=SET.conf_green).map(x=>person(x.id).name),loc=p.location||(((c.location||{}).name)||'').split(',')[0];
-  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:(findScene(eff(c,'scene'),p)||{}).name||eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc};
+  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:(findScene(eff(c,'scene'),p)||{}).name||eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc,folder:folderName(folderOf(c,p))};
   const sep=p.name_sep??OPT.default_sep??'_';return (p.name_tokens||OPT.default_tokens||[]).map(t=>partOf(tok[t],sep)).filter(Boolean).join(sep)}
 const clipName=c=>clean(c.review.clip_name)||autoName(c);
 // In/out set by you (not the AI's suggestion): an orange bar along the foot of the thumbnail shows where
@@ -513,6 +518,7 @@ const DC={or:'#c9c6bf',bl:'#4f8fe0',gr:'#46b866',rd:'#d86a6a',gy:'#5a5a5a',pu:'#
 function dBytes(b){return b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':b>=1e3?Math.round(b/1e3)+' KB':(b||0)+' B'}
 function dRun(s){s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${String(m).padStart(2,'0')}m`:m?`${m}m ${String(s%60).padStart(2,'0')}s`:`${s}s`}
 function dDate(d){return d?new Date(d+'T00:00:00').toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}):''}
+function dTable(rows){return `<table class="dtab"><tr><th></th><th>Clips</th><th>Approved</th><th>Sent</th></tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`}
 function dCard(t,sub,inner,right=''){return `<section class="dcard"><div class="h"><h3>${t}</h3><span class="s">${sub}</span><span class="sp"></span>${right}</div>${inner}</section>`}
 function dStack(parts){const tot=parts.reduce((a,p)=>a+p[1],0);return tot?`<div class="dstack">${parts.filter(p=>p[1]).map(p=>`<span style="flex:${p[1]} 0 0;background:${p[2]}" title="${esc(p[0])}"></span>`).join('')}</div><div class="dleg">${parts.map(p=>`<span><i style="background:${p[2]}"></i>${esc(p[0])} <b>${p[3]}</b></span>`).join('')}</div>`:'<div class="pm">Nothing yet.</div>'}
 function dBars(rows,col,max,unit=''){if(!rows.length)return '<div class="pm">Nothing yet.</div>';max=max||Math.max(...rows.map(r=>r[1]),1);
@@ -560,6 +566,10 @@ async function renderDash(){const box=$('#dashView');if(!box.classList.contains(
     ${dCard('Day by day',{shot:'when the footage was shot',added:'when clips were added to the app',reviewed:'when clips were approved or rejected'}[DDAY],dHeat((d.days||{})[DDAY]||{}),`<div class="dseg sm" id="dDay">${[['shot','Shot'],['added','Added'],['reviewed','Reviewed']].map(o=>`<button data-d="${o[0]}" class="${o[0]===DDAY?'on':''}">${o[1]}</button>`).join('')}</div>`)}
     ${dCard('Usage breakdown',`${dBytes(appBytes)} of app data in the library folder`,dStack(usage)+`<div class="dfoot"><span><span>Original footage</span> <b>${dBytes(d.footage_mb*1e6)}</b> on your drives, untouched</span></div><div class="pm" style="margin-top:6px">Previews and thumbnails are copies the app makes for fast browsing.</div>`)}
    </div>
+   ${!all&&((d.by_episode||[]).length||(d.by_folder||[]).length>1)?`<div class="dg2">
+    ${(d.by_episode||[]).length?dCard('By episode',(()=>{const n=(d.by_episode.find(x=>!x.id)||{}).clips;return n?`<span class="epnone">${n} clip${n===1?'':'s'} without an episode</span>`:'clips, approved and sent'})(),dTable(d.by_episode.map(x=>[x.id?esc(x.name):'<span class="epnone">No episode</span>',x.clips,x.approved,x.sent]))):''}
+    ${(d.by_folder||[]).length>1?dCard('By folder','clips, approved and sent',dTable(d.by_folder.map(x=>[`<span class="fadot" style="background:${x.colour}"></span><span title="${esc(x.path)}">${esc(x.name)}</span>`,x.clips,x.approved,x.sent]))):''}
+   </div>`:''}
    <div class="dg3">
     ${dCard('Top keywords','in approved clips',dChips(d.keywords||[],'#e8e6e1','#2a2a2e'))}
     ${dCard('Scenes','approved clips',dChips(d.scenes||[],'#bcd4f5','#132741'))}
@@ -614,14 +624,14 @@ function nkSummary(r){if(r.error)return `<div class="nksum bad"><div class="big"
     ${f.length?`<div class="nkwarn">${f.length} clip${f.length===1?' wasn\'t':'s weren\'t'} sent to Notion: ${esc(f[0].message)}${f.length>1?' (and others)':''}</div><div class="sendrow" style="margin-top:8px"><button id="nkRetry">Send to Notion again</button></div>`:''}
     <a class="addl" style="display:block;margin-top:4px" href="${esc(r.url||'')}" target="_blank" rel="noopener">↗ Open the production in Notion</a></div>`}
 // ---------- Notion link (optional; mirrors export.py's notion_scenes / find_scene) ----------
-let NKPICK=null;
+let NKPICK=null,ADDSRC=null;
 const nkLink=p=>((p||proj())||{}).notion||null;
 function nScenes(p){const l=nkLink(p);if(!l)return [];const ep=l.episode;return (l.scenes||[]).filter(x=>!ep||!(x.episodes||[]).length||x.episodes.includes(ep))}
 const scCode=x=>x&&x.num!=null&&x.num!==''?'SC'+(Number.isInteger(x.num)?String(x.num).padStart(2,'0'):x.num):'';
 const sceneLabel=x=>[scCode(x),x.name].filter(Boolean).join(' ');
 const sceneShown=name=>{const x=findScene(name);return x?sceneLabel(x):name};
 const sceneSort=(a,b)=>{const x=findScene(a),y=findScene(b),n=v=>v&&typeof v.num==='number'?v.num:1e9;return n(x)-n(y)||a.localeCompare(b)};
-function findScene(name,p){const n=String(name||'').trim().toLowerCase();if(!n||!nkLink(p))return null;return nScenes(p).find(x=>x.name.toLowerCase()===n||sceneLabel(x).toLowerCase()===n)||null}
+function findScene(name,p){const n=String(name||'').trim().toLowerCase();if(!n||!nkLink(p))return null;return (nkLink(p).scenes||[]).find(x=>x.name.toLowerCase()===n||sceneLabel(x).toLowerCase()===n)||null}
 function nkOrphans(){const m={};Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s))m[s]=(m[s]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 function nkLib(p){if(!p)return '';const l=nkLink(p);
   if(!l){if(!(NT&&NT.has_token))return '';
@@ -634,9 +644,10 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
   const eps=l.episodes||[],orph=nkOrphans(),when=l.refreshed?new Date(l.refreshed).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
   return `<div class="nkcard"><div class="t">Notion: ${esc(l.name)}</div>
     <div class="g"><span>File code</span><span>${esc(l.file_code||'—')}</span><span>Series</span><span>${esc(l.series||'—')}</span>
-     <span>Episode</span><span>${eps.length?`<select id="nkEp"><option value="">All episodes</option>${eps.map(e=>`<option value="${esc(e.id)}" ${e.id===l.episode?'selected':''}>${e.num!=null?'Ep '+esc(e.num)+' · ':''}${esc(e.title)}</option>`).join('')}</select>`:'—'}</span>
+     <span>Show</span><span>${eps.length?`<select id="nkEp"><option value="">All episodes</option>${eps.map(e=>`<option value="${esc(e.id)}" ${e.id===l.episode?'selected':''}>${esc(epLabel(e))}</option>`).join('')}</select>`:'—'}</span>
+     <span>Episodes</span><span>${eps.length}${(()=>{const n=Object.values(CAT.clips).filter(c=>!epOf(c,p).id).length;return n?` · <span class="epnone">${n} clip${n===1?'':'s'} without one</span>`:''})()}</span>
      <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${l.matched||0} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
-    <div class="pm">Refreshed ${esc(when)}</div>
+    <div class="pm">Show narrows the Clips tab and the scene picker. It doesn't change any clip's episode. Refreshed ${esc(when)}</div>
     <div class="addl" id="nkRefresh">↻ Refresh from Notion</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
    ${orph.length?`<div class="nkorph"><div class="t">Scenes not in Notion <span class="pm">${orph.length}</span></div><div class="pm">Scene names already on clips that don't match a Notion scene. Map them, or leave them as they are.</div>
     <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}`}
@@ -667,6 +678,40 @@ function bindNkPicker(root,cur,onPick){const btn=root.querySelector('[data-nkbtn
     list.querySelectorAll('[data-nkv]').forEach(o=>o.onclick=()=>{dd.hidden=true;onPick(o.dataset.nkv)})};
   btn.onclick=e=>{e.preventDefault();dd.hidden=!dd.hidden;if(!dd.hidden){q.value='';fill();q.focus()}};
   q.oninput=fill;q.onkeydown=e=>{if(e.key==='Escape')dd.hidden=true;if(e.key==='Enter'){const f=list.querySelector('[data-nkv]');if(f)f.click()}}}
+// ---------- episodes and footage folders (v1.16; mirrors export.py clip_episode / folder_of) ----------
+const FOLDER_COLOURS=['#9aa0a6','#7f95a8','#b0a27a','#8f9f86','#b08d7e','#6f6f6f'];
+const sameId=(a,b)=>!!a&&!!b&&a.replace(/-/g,'')===b.replace(/-/g,'');
+function folderOf(c,p){p=p||proj()||{};const src=(c.src_dir||'').replace(/\/+$/,'');let best='';
+  (p.sources||[]).forEach(s=>{const a=s.replace(/\/+$/,'');if((src===a||src.startsWith(a+'/'))&&a.length>best.replace(/\/+$/,'').length)best=s});return best||c.src_dir||''}
+const folderName=f=>(f||'').replace(/\/+$/,'').split('/').pop()||f||'';
+function folderColour(f,p){const srcs=(p||proj()||{}).sources||[],i=srcs.indexOf(f);return FOLDER_COLOURS[i<0?FOLDER_COLOURS.length-1:i%FOLDER_COLOURS.length]}
+const manyFolders=p=>((p||proj()||{}).sources||[]).length>1;
+const fdot=(f,p)=>`<span class="fadot" style="background:${folderColour(f,p)}"></span>`;
+const epById=(id,p)=>((nkLink(p)||{}).episodes||[]).find(e=>sameId(e.id,id))||null;
+const epCode=e=>e&&e.num!=null&&e.num!==''?'EP'+(Number.isInteger(e.num)?String(e.num).padStart(2,'0'):e.num):'';
+function epLabel(e){if(!e)return '';const code=epCode(e),t=(e.title||'').trim();return code&&t.toUpperCase().replace(/ /g,'').startsWith(code)?t:[code,t].filter(Boolean).join(' · ')}
+function epShort(e){if(!e)return '';return epCode(e)||e.title||''}
+function epOf(c,p){p=p||proj();const l=nkLink(p);if(!l)return {id:'',from:''};
+  const h=c.review.episode;if(h&&epById(h,p))return {id:epById(h,p).id,from:'hand'};
+  const x=findScene(eff(c,'scene'),p);if(x&&(x.episodes||[]).length===1&&epById(x.episodes[0],p))return {id:epById(x.episodes[0],p).id,from:'scene',scene:x};
+  const fe=((p||{}).folder_episodes||{})[folderOf(c,p)];if(fe&&epById(fe,p))return {id:epById(fe,p).id,from:'folder'};
+  const sent=(c.notion||{}).episode;if(sent&&epById(sent,p))return {id:epById(sent,p).id,from:'sent'};
+  return {id:'',from:''}}
+function epInner(e){const code=epCode(e),t=(e.title||'').trim();return code&&!t.toUpperCase().replace(/ /g,'').startsWith(code)?`<b>${esc(code)}</b>${esc(t)}`:esc(t||code)}
+function epPickerHtml(curId,edited,mixed){const e=epById(curId);
+  return `<div class="nkpk"><button class="nkbtn ${edited?'me':''}" data-epbtn><span>${mixed?'<span class="pm">Mixed</span>':e?epInner(e):'<span class="pm">No episode</span>'}</span><span class="pm">▾</span></button>
+    <div class="nkdd" hidden>${((nkLink()||{}).episodes||[]).map(x=>`<div data-epv="${esc(x.id)}" class="${sameId(x.id,curId)?'on':''}">${epInner(x)}</div>`).join('')}
+    <div class="sep">Not by hand</div><div data-epv="">Automatic (scene, then folder)</div></div></div>`}
+function bindEpPicker(root,onPick){const btn=root&&root.querySelector('[data-epbtn]'),dd=root&&root.querySelector('.nkdd');if(!btn)return;
+  btn.onclick=e=>{e.preventDefault();dd.hidden=!dd.hidden};
+  dd.querySelectorAll('[data-epv]').forEach(o=>o.onclick=()=>{dd.hidden=true;onPick(o.dataset.epv)})}
+function epNote(c){const r=epOf(c),x=findScene(eff(c,'scene'));
+  if(r.from==='hand'){const auto=epOf({...c,review:{...c.review,episode:''}});
+    return `You chose this.${auto.id&&!sameId(auto.id,r.id)?` Automatic would give ${esc(epShort(epById(auto.id)))}.`:''} <button class="link" id="epAuto">Use automatic</button>`}
+  if(r.from==='scene')return `From the scene <i>${esc(sceneLabel(r.scene))}</i>, which is only in ${esc(epShort(epById(r.id)))}.`;
+  if(r.from==='folder')return `From the folder <i>${esc(folderName(folderOf(c)))}</i>. A scene in one episode, or a choice here, changes it.`;
+  if(r.from==='sent')return 'The episode it was last sent to Notion with. A scene in one episode, its folder, or a choice here, changes it.';
+  return `<span class="epnone">No episode yet: ${x?((x.episodes||[]).length>1?'its scene is in more than one episode':'its scene has no episode'):'it has no Notion scene'}, and its folder has none.</span>`}
 function nkInherit(name){const x=findScene(name);if(!x||!(x.heading||x.time))return '';
   return `<div class="nkinh">From the scene: ${[x.heading,x.time].filter(Boolean).map(v=>`<i>${esc(v)}</i>`).join(' · ')}, used for Environment and Day / Night unless you set them on the clip.</div>`}
 function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=r;renderProjects()}).catch(()=>{})}
@@ -674,12 +719,25 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
   const others=LIB.projects.filter(x=>x.id!==PID&&(!q||x.name.toLowerCase().includes(q)))
     .sort((a,b)=>{if(sort==='az')return a.name.localeCompare(b.name);const t=x=>Date.parse(opened[x.id]||x.created||0)||0;return t(b)-t(a)});
   $('#projects').innerHTML=!LIB.projects.length?'<div class="pm" style="padding:0 10px">No projects yet. Click + New project.</div>':
-    (p?`<div class="plabel open">OPEN PROJECT</div>${projRow(p,true)}<div class="sub">${p.mode?`<div class="small" style="margin-bottom:6px;color:${p.mode==='archive'?'#8fe0d4':'#d6d3cc'}">${p.mode==='archive'?'Linked Media · leaves footage in place':'Managed Media · moves selects to 01_Selects'}</div>`:''}<div class="pm" style="margin-bottom:4px">${p.mode==='shoot'?'Rushes folder':'Footage folders'}</div>${p.sources.map(s=>`<div class="src"><div class="pn" style="font-size:12px">${esc(s.split('/').pop())}</div><div class="pm">${esc(s)}</div></div>`).join('')}
+    (p?`<div class="plabel open">OPEN PROJECT</div>${projRow(p,true)}<div class="sub">${p.mode?`<div class="small" style="margin-bottom:6px;color:${p.mode==='archive'?'#8fe0d4':'#d6d3cc'}">${p.mode==='archive'?'Linked Media · leaves footage in place':'Managed Media · moves selects to 01_Selects'}</div>`:''}<div class="pm" style="margin-bottom:4px">${p.mode==='shoot'?'Rushes folder':'Footage folders'}</div>${p.sources.map(s=>{const cs=Object.values(CAT.clips).filter(c=>folderOf(c,p)===s),fe=(p.folder_episodes||{})[s]||'';
+         return `<div class="src"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div class="pn" style="font-size:12px">${manyFolders(p)?fdot(s,p):''}${esc(folderName(s))}</div><span class="pm" style="white-space:nowrap">${cs.length} clip${cs.length===1?'':'s'} · ${cs.filter(isSel).length} approved</span></div><div class="pm">${esc(s)}</div>
+         ${nkLink(p)?`<div class="fepr"><span class="pm">Episode</span><select data-fep="${esc(s)}"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}" ${sameId(e.id,fe)?'selected':''}>${esc(epLabel(e))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}
+       ${ADDSRC?`<div class="nkpick"><div class="pn" style="font-size:12px">${esc(folderName(ADDSRC))}</div><div class="pm">${esc(ADDSRC)}</div>
+         <div class="fepr" style="margin-top:8px"><span style="font-size:12px">Which episode is it for?</span><select id="addSrcEp"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}">${esc(epLabel(e))}</option>`).join('')}</select></div>
+         <div class="sendrow" style="margin-top:8px;justify-content:flex-end"><button id="addSrcNo">Cancel</button><button class="primary" id="addSrcGo" style="flex:none">Add folder</button></div></div>`:''}
        <div class="addl" id="addSrc">+ Add footage folder</div><div class="addl" id="rescan">↻ Check for new clips</div><div class="addl" id="renProj">✎ Rename project…</div>${nkLib(p)}
        <div class="pm" style="margin:8px 0 4px">Send mode</div><div class="mseg2" id="modeSw"><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed<span>moves selects</span></button><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked<span>leaves in place</span></button></div><div class="addl" id="rmProj" style="color:#e07a7a">✕ Remove project…</div></div>`:'')+
     (LIB.projects.length>1?`<div class="plabel oth">OTHER PROJECTS · ${LIB.projects.length-1}</div>${others.map(x=>projRow(x,false)).join('')||'<div class="pm" style="padding:0 10px">No projects match that search.</div>'}`:'');
+  const addSrc=async(path,ep)=>{const res=await api(`/api/p/${PID}/update`,{add_source:path,...(ep?{add_source_episode:ep}:{})});ADDSRC=null;if(res.error){renderProjects();return toast(esc(res.error))}await refreshAll();startPoll()};
   const a=$('#addSrc');if(a)a.onclick=async e=>{e.stopPropagation();const path=await chooseFolder('Add a footage folder to this project');if(!path)return;
-    const res=await api(`/api/p/${PID}/update`,{add_source:path});if(res.error)return toast(esc(res.error));await refreshAll();startPoll()};
+    if(nkLink()&&(nkLink().episodes||[]).length){ADDSRC=path;renderProjects();return}  // linked: ask which episode first
+    addSrc(path,'')};
+  const ag=$('#addSrcGo');if(ag)ag.onclick=e=>{e.stopPropagation();addSrc(ADDSRC,$('#addSrcEp').value)};
+  const an=$('#addSrcNo');if(an)an.onclick=e=>{e.stopPropagation();ADDSRC=null;renderProjects()};
+  {const se=$('#addSrcEp');if(se)se.onclick=e=>e.stopPropagation()}
+  document.querySelectorAll('[data-fep]').forEach(sl=>{sl.onclick=e=>e.stopPropagation();sl.onchange=async()=>{
+    const r=await api(`/api/p/${PID}/update`,{folder_episode:{folder:sl.dataset.fep,episode:sl.value}});if(r.error)return toast(esc(r.error));await refreshLib();renderAll();
+    toast(sl.value?`Clips from ${esc(folderName(sl.dataset.fep))} without a one-episode scene are now in ${esc(epShort(epById(sl.value)))}.`:`${esc(folderName(sl.dataset.fep))} no longer gives an episode.`)}});
   const rm=$('#rmProj');if(rm)rm.onclick=async e=>{e.stopPropagation();const p=proj();
     if(!confirm(`Remove “${p.name}” from First Assist?\n\nThis removes its catalogue, thumbnails, previews, tags and review decisions from the app. Your footage is NOT touched: nothing in the source or destination folders is moved or deleted.\n\nThe project's data goes to the “_removed projects” folder inside the library, so it can be recovered.`))return;
     const res=await api(`/api/p/${PID}/remove`,{});if(res.error)return toast(esc(res.error));
@@ -774,7 +832,7 @@ const SHOOT_NOTE='<b>Scripted</b> is a planned project, shot to a script or shot
 function shootTypeOf(p){if(['scripted','unscripted','custom'].includes(p.shoot_type))return p.shoot_type;const t=JSON.stringify(p.name_tokens||OPT.default_tokens);
   return Object.keys(OPT.presets||{}).find(k=>JSON.stringify(OPT.presets[k])===t)||'custom'}
 function stSegHtml(cur,id){return `<div class="seg stseg" id="${id}">${['scripted','unscripted','custom'].map(k=>`<button data-st="${k}" class="${cur===k?'on':''}">${{scripted:'Scripted',unscripted:'Unscripted',custom:'Custom'}[k]}</button>`).join('')}</div>`}
-const SAMPLE={project:'PROJ',sc:'SC04',scene:'Bus',person:'Sam',title:'Couple dance',shot:'MS',day:'D01',date:'2026-11-25',clip:'C0017',camera:'A',reel:'A001',role:'A-roll',location:'Harbour'};
+const SAMPLE={project:'PROJ',sc:'SC04',scene:'Bus',person:'Sam',title:'Couple dance',shot:'MS',day:'D01',date:'2026-11-25',clip:'C0017',camera:'A',reel:'A001',role:'A-roll',location:'Harbour',folder:'Card A'};
 const sampleName=(toks,sep,tok)=>toks.map(t=>partOf((tok||SAMPLE)[t],sep)).filter(Boolean).join(sep);
 // the token editor, used in Settings (prefix "st") and New Project (prefix "np")
 function tokEdHtml(pre,toks,sep){const unused=Object.keys(OPT.tokens||{}).filter(t=>!toks.includes(t));
@@ -1019,7 +1077,7 @@ const FPSHUT=new Set(store.get('fs.fpshut',['lens']));
 document.querySelectorAll('#tp-filter .fsec').forEach(sec=>{sec.classList.toggle('shut',FPSHUT.has(sec.dataset.fs));
   sec.querySelector('.fsh').onclick=e=>{if(e.target.closest('.x'))return;const k=sec.dataset.fs;FPSHUT.has(k)?FPSHUT.delete(k):FPSHUT.add(k);store.set('fs.fpshut',[...FPSHUT]);sec.classList.toggle('shut',FPSHUT.has(k))}});
 $('#fReset').onclick=()=>$('#fpReset').onclick();
-$('#fpReset').onclick=()=>{XF='';['#fscene','#fstatus','#frole','#fperson','#fshot','#fmove','#flens'].forEach(id=>$(id).value='');$('#frate').value='0';$('#q').value='';
+$('#fpReset').onclick=()=>{XF='';['#fscene','#fepisode','#ffolder','#fstatus','#frole','#fperson','#fshot','#fmove','#flens'].forEach(id=>$(id).value='');$('#frate').value='0';$('#q').value='';
   ACTIVE.clear();saveActive();GROUPF=null;render()};
 const STATUS_DOT={unreviewed:'#8d8a83',approved:'#3d7fd9',ingested:'#3fae5c',rejected:'#d06060'};
 function renderFilterPanel(){if(!$('#tp-filter')||!$('#tp-filter').classList.contains('on'))return;
@@ -1032,6 +1090,9 @@ function renderFilterPanel(){if(!$('#tp-filter')||!$('#tp-filter').classList.con
   fill('rate','#frate',fromSelect('#frate',(c,v)=>(c.review.rating||0)>=+v,()=>'#e2b23a'));
   fill('role','#frole',fromSelect('#frole',(c,v)=>role(c)===v,v=>v==='B-roll'?'#e8873a':'#46b866'));
   fill('scene','#fscene',fromSelect('#fscene',(c,v)=>eff(c,'scene')===v));
+  {const p=proj();$('#fsecEp').style.display=nkLink(p)?'':'none';$('#fsecFo').style.display=manyFolders(p)?'':'none';
+   if(nkLink(p))fill('episode','#fepisode',fromSelect('#fepisode',(c,v)=>v==='?none'?!epOf(c).id:sameId(epOf(c).id,v),v=>v==='?none'?'#e2b23a':''));
+   if(manyFolders(p))fill('folder','#ffolder',fromSelect('#ffolder',(c,v)=>folderOf(c)===v,v=>folderColour(v)))}
   fill('shot','#fshot',fromSelect('#fshot',(c,v)=>eff(c,'shot_type')===v));
   fill('move','#fmove',fromSelect('#fmove',(c,v)=>v==='?needs'?['yellow','red'].includes(moveState(c).state):move(c)===v,v=>v==='?needs'?'#e2b23a':'#46b866'));
   fill('lens','#flens',fromSelect('#flens',(c,v)=>camLens(c)===v));
@@ -1069,6 +1130,9 @@ const saveActive=()=>store.set('fs.active.'+PID,[...ACTIVE]);
 function opts(list,label,labels){return `<option value="">${label}</option>`+list.map(x=>Array.isArray(x)?`<option value="${esc(x[0])}">${esc(x[1])}</option>`:`<option value="${esc(x)}">${esc(labels&&labels[x]?x+' · '+labels[x]:x)}</option>`).join('')}
 function buildFilters(){const cs=Object.values(CAT.clips);
   const keep=(sel,html)=>{const v=$(sel).value;$(sel).innerHTML=html;if([...$(sel).options].some(o=>o.value===v))$(sel).value=v};
+  {const p=proj(),l=nkLink(p);$('#fepisode').style.display=l?'':'none';$('#ffolder').style.display=manyFolders(p)?'':'none';
+   keep('#fepisode',l?opts([...(l.episodes||[]).map(e=>[e.id,epLabel(e)]),['?none','No episode']],'Any episode'):'<option value=""></option>');
+   keep('#ffolder',opts((p&&p.sources||[]).map(s=>[s,folderName(s)]),'Any folder'))}
   keep('#fscene',opts([...new Set(cs.map(c=>eff(c,'scene')).filter(Boolean))].sort(sceneSort).map(x=>[x,sceneShown(x)]),'All scenes'));
   keep('#flens',opts([...new Set(cs.map(camLens).filter(Boolean))].sort(),'Any camera/lens'));
   keep('#frole',opts(OPT.roles||[],'Any role'));
@@ -1097,8 +1161,12 @@ function render(){
   renderStats();renderTerms();setTimeout(()=>{renderFilterPanel();renderFilm()},0);if($('#dashView').classList.contains('on')&&DPID!==PID&&DSCOPE==='project')renderDash();
   const q=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),f=id=>$(id).value,act=[...ACTIVE];
   const sorters={recorded:(a,b)=>((a.meta.recorded||'')+a.file).localeCompare((b.meta.recorded||'')+b.file),rating:(a,b)=>(b.review.rating||0)-(a.review.rating||0),duration:(a,b)=>b.meta.duration-a.meta.duration,added:(a,b)=>(b.added||'').localeCompare(a.added||'')};
+  const VIEWEP=(nkLink(p)||{}).episode||'';
   LIST=Object.values(CAT.clips).filter(c=>{
-    if(f('#fscene')&&eff(c,'scene')!==f('#fscene'))return false;if(f('#fstatus')&&vstat(c)!==f('#fstatus'))return false;
+    if(f('#fscene')&&eff(c,'scene')!==f('#fscene'))return false;
+    if(VIEWEP&&!sameId(epOf(c).id,VIEWEP))return false;
+    if(f('#fepisode')&&(f('#fepisode')==='?none'?!!epOf(c).id:!sameId(epOf(c).id,f('#fepisode'))))return false;
+    if(f('#ffolder')&&folderOf(c)!==f('#ffolder'))return false;if(f('#fstatus')&&vstat(c)!==f('#fstatus'))return false;
     if(+f('#frate')&&(c.review.rating||0)<+f('#frate'))return false;if(f('#flens')&&camLens(c)!==f('#flens'))return false;
     if(f('#frole')&&role(c)!==f('#frole'))return false;if(f('#fshot')&&eff(c,'shot_type')!==f('#fshot'))return false;
     if(f('#fperson')&&!pids(c).includes(f('#fperson')))return false;if(GROUPF&&!GROUPF.includes(c.id))return false;
@@ -1119,6 +1187,7 @@ function render(){
      <div class="bl">${role(c)?`<span class="role">${esc(role(c))}</span>`:''}${sh?`<span>${esc(sh)}</span>`:''}${hasIO(c)?`<span class="io" title="In and out set by you">In/Out ${(inOut(c)[1]-inOut(c)[0]).toFixed(1)}s</span>`:''}</div>${ioBar(c)}
      <span class="dur">${dot}${c.meta.duration.toFixed(1)}s</span></div>
      <div class="b"><div class="cat${c.review.scene?' me':''}">${esc(sceneShown(eff(c,'scene'))||'No scene yet')}</div><div class="ttl">${esc(eff(c,'title')||c.file)}</div>${pn.length?`<div class="ppl">${pn.map(esc).join(', ')}</div>`:''}<div class="d">${esc(eff(c,'description'))}</div>
+     ${manyFolders()||(nkLink()&&epOf(c).id)?`<div class="cfold" title="${esc(folderOf(c))}">${manyFolders()?fdot(folderOf(c))+esc(folderName(folderOf(c))):''}${manyFolders()&&nkLink()&&epOf(c).id?' · ':''}${nkLink()&&epOf(c).id?esc(epShort(epById(epOf(c).id))):''}</div>`:''}
      <div class="row"><span>${esc((/(C\d{3,4})$/.exec(c.id)||[])[1]||c.file)}${camLens(c)?' · '+esc(camLens(c).replace(/^.* (\d+mm)$/,'$1')):''}</span><span class="stars">${'★'.repeat(c.review.rating||0)}</span></div></div></div>`}).join('')
     ||(total?'<div class="empty">No clips match these filters.</div>':`<div class="empty">${p?'No clips yet. Processing will fill this in.':'Create a project to begin: + New, under Projects.'}</div>`);
   g.scrollTop=st;paintSel();
@@ -1128,7 +1197,7 @@ $('#grid').addEventListener('mouseout',e=>{const card=e.target.closest('.card');
 $('#grid').addEventListener('click',e=>{const card=e.target.closest('.card');if(card)clickClip(card.dataset.id,e)});
 $('#grid').addEventListener('mousedown',e=>{if(e.shiftKey&&e.target.closest('.card'))e.preventDefault()});  // no text highlight on Shift-click
 $('#grid').addEventListener('dblclick',e=>{const card=e.target.closest('.card');if(card){select(card.dataset.id);setTab('viewer')}});
-['#q','#fscene','#fstatus','#frate','#flens','#frole','#fperson','#fshot','#fmove','#fsort'].forEach(s=>$(s).addEventListener('input',render));
+['#q','#fscene','#fepisode','#ffolder','#fstatus','#frate','#flens','#frole','#fperson','#fshot','#fmove','#fsort'].forEach(s=>$(s).addEventListener('input',render));
 const applySize=()=>document.documentElement.style.setProperty('--card',$('#size').value+'px');
 $('#size').oninput=()=>{applySize();store.set('fs.size.'+PID,+$('#size').value)};
 
@@ -1216,7 +1285,9 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   <div class="fl"><span>Shot type</span><span>Angle</span><span>Camera movement</span></div>
   <div class="three">${selx('eshot',OPT.shot_types||[],eff(c,'shot_type'),SHOT_NAMES)}${selx('eangle',OPT.angles||[],eff(c,'angle'))}${selx('emove',OPT.movements||[],c.review.movement||(c.motion||{}).movement)}</div>
   <div id="confBox">${confHtml(c)}</div>
-  ${nkLink()?`<div class="fl"><span>Scene ${c.review.scene?'<em>edited</em>':''}</span>${findScene(eff(c,'scene'))?`<a class="link" href="${esc(findScene(eff(c,'scene')).url)}" target="_blank" rel="noopener">↗ Open scene in Notion</a>`:''}</div><div id="nkScene">${nkPickerHtml(eff(c,'scene'),!!c.review.scene)}</div>${nkInherit(eff(c,'scene'))}`
+  ${manyFolders()||nkLink()?`<div class="fl">Folder</div><div style="font-size:12.5px" title="${esc(folderOf(c))}">${fdot(folderOf(c))}${esc(folderName(folderOf(c)))}</div>`:''}
+  ${nkLink()?`<div class="fl"><span>Scene ${c.review.scene?'<em>edited</em>':''}</span>${findScene(eff(c,'scene'))?`<a class="link" href="${esc(findScene(eff(c,'scene')).url)}" target="_blank" rel="noopener">↗ Open scene in Notion</a>`:''}</div><div id="nkScene">${nkPickerHtml(eff(c,'scene'),!!c.review.scene)}</div>${nkInherit(eff(c,'scene'))}
+  <div class="fl"><span>Episode ${epOf(c).from==='hand'?'<em>edited</em>':''}</span></div><div id="epPick">${epPickerHtml(epOf(c).id,epOf(c).from==='hand')}</div><div class="epsrc">${epNote(c)}</div>`
   :`<div class="fl">Scene ${c.review.scene?'<em>edited</em>':''}</div><input class="full" id="escene" list="sceneList" value="${esc(eff(c,'scene'))}">
   <datalist id="sceneList">${[...new Set(Object.values(CAT.clips).map(x=>eff(x,'scene')).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
   <div class="fl">Title ${c.review.title?'<em>edited</em>':''}</div><input class="full" id="etitle" value="${esc(eff(c,'title'))}" placeholder="2–4 words">
@@ -1246,6 +1317,8 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   $('#emove').onchange=e=>{update({movement:e.target.value||null});$('#confBox').innerHTML=confHtml(cur());wireConf()};
   if($('#escene'))$('#escene').oninput=e=>update({scene:e.target.value},true,true);
   if($('#nkScene'))bindNkPicker($('#nkScene'),eff(c,'scene'),v=>{update({scene:v},false,true);select(SEL)});
+  if($('#epPick'))bindEpPicker($('#epPick'),v=>{update({episode:v},false,true);select(SEL)});
+  if($('#epAuto'))$('#epAuto').onclick=()=>{update({episode:''},false,true);select(SEL)};
   $('#etitle').oninput=e=>update({title:e.target.value},true,true);
   $('#ename').oninput=e=>update({clip_name:e.target.value||null},true,true);
   const an=$('#autoName');if(an)an.onclick=()=>{update({clip_name:null});select(SEL)};
@@ -1574,9 +1647,12 @@ function renderMultiMeta(box,projSec,pmeta){const ids=selIds(),cs=ids.map(id=>CA
   box.innerHTML=projSec+`<div class="mclip" style="display:block"><div class="n">Editing ${ids.length} clips <button class="link" data-clearsel>clear</button></div><div class="mthumbs">${th}${ids.length>10?`<span>+${ids.length-10}</span>`:''}</div>
      <div class="pm">A value you choose or type is saved to all ${ids.length} clips. Fields you leave alone aren't changed.</div></div>
    ${nkLink()?(()=>{const sv=[...new Set(cs.map(c=>eff(c,'scene')))];return `<div class="fl"><span>Scene</span><span>applies to all ${ids.length}</span></div><div id="nkMScene">${nkPickerHtml(sv.length===1?sv[0]:'',false,sv.length>1)}</div>`})():''}
+   ${nkLink()?(()=>{const ev=[...new Set(cs.map(c=>epOf(c).id))];return `<div class="fl"><span>Episode</span><span>applies to all ${ids.length}</span></div><div id="epMPick">${epPickerHtml(ev.length===1?ev[0]:'',false,ev.length>1)}</div>`})():''}
    ${MGROUPS.map(([g,fs])=>`<div class="fsec ${MSHUT.has(g)?'shut':''}" data-mg="${esc(g)}"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">${esc(g)}</span></div>
      <div class="fsb" style="padding-left:6px">${fs.map(f=>field(f,k++)).join('')}</div></div>`).join('')}`;
   box.querySelector('[data-clearsel]').onclick=clearSel;
+  if($('#epMPick'))bindEpPicker($('#epMPick'),async v=>{const r=await api(`/api/p/${PID}/episode-set`,{episode:v,targets:ids});if(r.error)return toast(esc(r.error));
+    cs.forEach(c=>{c.review.episode=v});render();renderMetaPanel();toast(v?`Episode set to ${esc(epShort(epById(v)))} on ${r.clips} clips.`:`Episode back to automatic on ${r.clips} clips.`)});
   if($('#nkMScene'))bindNkPicker($('#nkMScene'),'',async v=>{const r=await api(`/api/p/${PID}/scene-set`,{scene:v,targets:ids});if(r.error)return toast(esc(r.error));
     cs.forEach(c=>{c.review.scene=v});render();renderMetaPanel();toast(v?`Scene set to “${esc(v)}” on ${r.clips} clips.`:`Scene cleared on ${r.clips} clips.`)});
   box.querySelectorAll('[data-mm]').forEach(i=>i.onchange=async()=>{const f=i.dataset.mm,v=i.value.trim(),row=i.closest('.mf');

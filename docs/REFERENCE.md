@@ -151,6 +151,20 @@ A fifth tab after People, for **This project** or **All projects**.
 - **Top keywords, Scenes, Most seen people, AI describer, Shot on, Shot types.** Claude cost is recorded per clip from v1.10 onwards.
 - **All projects** adds a table of every project; click a row to open it.
 
+## Episodes and footage folders (v1.16)
+
+- **One project = one Notion Production**, holding all its episodes. Each clip has its **own episode**, worked out in this order (first match wins):
+  1. **Set by hand**: the Episode picker under Scene in the clip panel (orange outline and "edited"), also when editing several clips together. **Automatic** clears it.
+  2. **From its Notion scene**, when that scene is in exactly one episode.
+  3. **From its footage folder**, when the folder has an episode (Library panel).
+  4. **The episode it was last sent to Notion with** (so clips sent before v1.16 keep theirs until one of the above gives them one).
+  5. Otherwise **no episode**: shown in amber in the clip panel, the Episode filter ("No episode"), the Notion card and the Dashboard.
+  A line under the picker says where the value came from.
+- The Notion card's episode choice is now **Show** (All episodes by default): it narrows the Clips tab and the scene picker, and changes no clip's episode. A clip's scene is still matched against all the production's scenes, so it keeps its SC# whatever is shown.
+- **Send**: each Production Assets record gets its own clip's episode (empty if none); Resolve gets that clip's Episode # and Episode Name (a value typed on the clip still wins). Every episode with sent clips gets its first clip (timeline order) as its **Still** when that's empty.
+- **Footage folders**: the Library panel lists each folder with its name, path, clip and approved counts, and (linked projects) an **Episode** picker. **+ Add footage folder** asks which episode the folder is for when the project is linked. A clip's folder is the one it was found in, remembered after Managed Media moves it to 01_Selects. With more than one folder, each gets a colour dot (grey, steel, sand, sage, clay, stone, in the order added), shown on clip cards, in the clip panel (name, full path on hover), in the **Folder** filter (with counts) and the Library panel. **Folder** is also a clip-name token.
+- **Dashboard** (one project): **By episode** and **By folder**, each with clips, approved and sent.
+
 ## Notion link (v1.14)
 
 Optional. Notion plans, First Assist logs the footage, Resolve cuts. A project that isn't linked works exactly as before, and people without a Notion token never see any of this.

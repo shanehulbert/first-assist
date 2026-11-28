@@ -66,6 +66,24 @@ reloads itself when the app is back (the status poll also shows that page if the
   in Python, `engOf()` in the front end. Model choice and keys stay app-wide in Settings › AI describer.
 - New Project: Linked Media first and the default.
 
+## Episodes and footage folders (v1.16)
+
+- **One First Assist project = one Notion Production**, all its episodes. Each clip has its own episode,
+  `export.clip_episode()` (mirrored by `epOf()` in index.html), first match wins: `review.episode` (by hand; "" =
+  automatic) → its Notion scene when that scene is in exactly one episode → its folder's episode
+  (`project["folder_episodes"]`, folder path → episode ID) → the episode it was last sent to Notion with
+  (`clip["notion"]["episode"]`) → none. `effective()` gives `episode`, `episode_from`, `folder`.
+- The Notion card's episode (`link["episode"]`) is only a view filter, **Show**: it narrows the Clips tab and the scene
+  picker (`notion_scenes()`); a clip's scene is always matched against **all** scenes (`notion_scenes(every=True)`,
+  `findScene` in the front end). New links start on All episodes. It never affects Send.
+- Send: each Production Assets record gets its clip's own episode; Resolve gets the clip's Episode # / Episode Name
+  (`episode_meta`), no longer the project's. Each episode with sent clips gets its first clip as its Still when empty.
+- A clip's folder is the `project["sources"]` entry containing its `src_dir` (`folder_of()`); `src_dir` survives
+  Managed Media moves. Folder dots (`FOLDER_COLOURS`: greys and muted tones, never purple, orange or status colours)
+  and the Folder filter show only with more than one folder. Folder clip-name token: `folder`.
+- Dashboard (one project): By episode and By folder (clips, approved, sent).
+- Unlinked projects have no episodes; with one folder they look exactly as before.
+
 ## Data model
 
 - `library/library.json`: projects, vocabulary, people, settings, blocked keywords.

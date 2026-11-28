@@ -17,6 +17,7 @@ TOKENS = {  # token -> label shown in the app
     "project": "Project", "person": "Person", "title": "Title", "scene": "Scene", "shot": "Shot", "day": "Day",
     "date": "Date", "clip": "Clip", "camera": "Camera", "reel": "Reel", "role": "Role", "location": "Location",
     "sc": "SC#",  # the Notion scene number (SC04); empty unless the project is linked to Notion
+    "folder": "Folder",  # the name of the footage folder the clip came from
 }
 # Shoot type presets for clip names (New Project and Settings). Custom = the project's own tokens.
 PRESETS = {"scripted": ["sc", "scene", "shot", "clip"], "unscripted": ["day", "clip", "shot", "title"]}
@@ -82,11 +83,78 @@ def context(project, clips, people=None, settings=None):
 
 
 # ---------- Notion link (optional): scenes and project details come from the linked Production ----------
-def notion_scenes(project):
-    """The linked Production's scenes, narrowed to the chosen episode (scenes with no episode stay in)."""
+def notion_scenes(project, every=False):
+    """The linked Production's scenes, narrowed to the episode shown in the project's Notion card ("Show", a view
+    filter; scenes with no episode stay in). every=True gives them all: a clip's scene is always matched against all."""
     link = (project or {}).get("notion") or {}
-    ep = link.get("episode")
+    ep = None if every else link.get("episode")
     return [x for x in link.get("scenes") or [] if not ep or not x.get("episodes") or ep in x["episodes"]]
+
+
+def _same_id(a, b):
+    return bool(a) and bool(b) and a.replace("-", "") == b.replace("-", "")
+
+
+def notion_episode(project, ep_id):
+    """The linked Production's episode with this ID ({id, title, num}), or None."""
+    return next((e for e in ((project or {}).get("notion") or {}).get("episodes") or [] if _same_id(e["id"], ep_id)), None)
+
+
+def ep_code(ep):
+    n = (ep or {}).get("num")
+    return "" if n in (None, "") else (f"EP{n:02d}" if isinstance(n, int) else f"EP{n}")
+
+
+def ep_label(ep):
+    """"EP02 · The Bus Day"; just the title when it already starts with the code ("EP01 - The Push Day")."""
+    if not ep:
+        return ""
+    code, title = ep_code(ep), (ep.get("title") or "").strip()
+    return title if code and title.upper().replace(" ", "").startswith(code) else " · ".join(x for x in (code, title) if x)
+
+
+# ---------- footage folders: the source folder each clip was found in ----------
+FOLDER_COLOURS = ["#9aa0a6", "#7f95a8", "#b0a27a", "#8f9f86", "#b08d7e", "#6f6f6f"]  # grey, steel, sand, sage, clay, stone
+
+
+def folder_of(project, clip):
+    """The project footage folder (an entry of project["sources"]) a clip came from. Managed Media selects moved to
+    01_Selects keep src_dir, so they still answer with their original folder. Falls back to src_dir itself."""
+    src = os.path.abspath(clip.get("src_dir") or "")
+    best = ""
+    for s in (project or {}).get("sources") or []:
+        a = os.path.abspath(s)
+        if (src == a or src.startswith(a.rstrip(os.sep) + os.sep)) and len(a) > len(best):
+            best = s
+    return best or clip.get("src_dir") or ""
+
+
+def folder_colour(project, folder):
+    srcs = (project or {}).get("sources") or []
+    return FOLDER_COLOURS[srcs.index(folder) % len(FOLDER_COLOURS)] if folder in srcs else FOLDER_COLOURS[-1]
+
+
+def clip_episode(project, clip, scene):
+    """A clip's episode and where it came from, first match wins: set by hand ("hand"), its Notion scene when the scene
+    is in exactly one episode ("scene"), its footage folder's episode ("folder"), else the episode it was last sent to
+    Notion with ("sent"). Returns (episode id or "", source or "")."""
+    link = (project or {}).get("notion") or {}
+    if not link:
+        return "", ""
+    ok = lambda i: notion_episode(project, i)
+    hand = (clip.get("review") or {}).get("episode")
+    if hand and ok(hand):
+        return ok(hand)["id"], "hand"
+    x = find_scene(project, scene)
+    if x and len(x.get("episodes") or []) == 1 and ok(x["episodes"][0]):
+        return ok(x["episodes"][0])["id"], "scene"
+    fe = ((project or {}).get("folder_episodes") or {}).get(folder_of(project, clip))
+    if fe and ok(fe):
+        return ok(fe)["id"], "folder"
+    sent = (clip.get("notion") or {}).get("episode")
+    if sent and ok(sent):
+        return ok(sent)["id"], "sent"
+    return "", ""
 
 
 def sc_code(scene):
@@ -105,7 +173,7 @@ def find_scene(project, name):
     n = str(name or "").strip().lower()
     if not n or not (project or {}).get("notion"):
         return None
-    for x in notion_scenes(project):
+    for x in notion_scenes(project, every=True):
         if n in (x["name"].lower(), scene_label(x).lower()):
             return x
     return None
@@ -167,11 +235,14 @@ def effective(clip, ctx=None):
          "in": i, "out": o, "role": role, "rating": rv.get("rating", 0), "status": status, "notes": rv.get("notes", "")}
     cnum = re.search(r"(C\d{3,4})$", clip["id"])  # camera clip number (Blackmagic/ARRI style), else the file name
     link = ctx["project"].get("notion") or {}
+    e["folder"] = folder_of(ctx["project"], clip)
+    e["episode"], e["episode_from"] = clip_episode(ctx["project"], clip, e["scene"])
     xs = find_scene(ctx["project"], e["scene"])  # a Notion scene: SC# carries the code, Scene the plain name (no SC04_SC04-Bus)
     tok = {"project": link.get("file_code") or ctx["project"].get("name", ""), "sc": sc_code(xs), "person": people[0] if people else "",
            "title": e["title"] or e["scene"], "scene": xs["name"] if xs else e["scene"],
            "shot": e["shot_type"], "day": e["day"], "date": date, "clip": cnum.group(1) if cnum else clip["id"],
-           "camera": m.get("camera_id", ""), "reel": m.get("reel", ""), "role": role, "location": loc}
+           "camera": m.get("camera_id", ""), "reel": m.get("reel", ""), "role": role, "location": loc,
+           "folder": os.path.basename(e["folder"].rstrip(os.sep))}
     sep = ctx["sep"]
     auto = sep.join(p for p in (_part(tok.get(t, ""), sep) for t in ctx["tokens"]) if p)
     e["clip_name"] = _clean(rv.get("clip_name")) or auto
@@ -254,10 +325,10 @@ def project_meta(project):
     out.update({k: v for k, v in (project.get("meta") or {}).items() if str(v).strip()})
     link = project.get("notion") or {}
     if link:  # linked to Notion: Notion's values win for these fields
-        ep = next((e for e in link.get("episodes") or [] if e["id"] == link.get("episode")), None)
-        out.update({k: v for k, v in (("Production Name", link.get("name")), ("Program Name", link.get("series")),
-                                      ("Episode #", ep and ep.get("num")), ("Episode Name", ep and ep.get("title")))
+        out.update({k: v for k, v in (("Production Name", link.get("name")), ("Program Name", link.get("series")))
                     if v not in (None, "")})
+        for k in ("Episode #", "Episode Name"):  # each clip has its own episode (clip_meta), not the project's
+            out.pop(k, None)
         out = {k: str(v) for k, v in out.items()}
     return out
 
@@ -311,11 +382,20 @@ def camera_summary(c):
                                   m.get("iso") and f'ISO {m["iso"]}', m.get("aperture"), sh) if x)
 
 
+def episode_meta(project, ep_id):
+    """Resolve's Episode # and Episode Name for a clip's own episode (linked projects)."""
+    ep = notion_episode(project, ep_id)
+    return {k: str(v) for k, v in (("Episode #", ep and ep.get("num")), ("Episode Name", ep and ep.get("title")))
+            if v not in (None, "")}
+
+
 def used_meta_fields(approved, ctx=None):
     proj = (ctx or {}).get("project")
     pm = project_meta(proj)
-    for c in approved:  # fields inherited from a Notion scene
-        pm.update(scene_meta(proj, c["review"].get("scene") or (c.get("ai") or {}).get("scene")))
+    for c in approved:  # fields inherited from a Notion scene, and from the clip's own episode
+        sc = c["review"].get("scene") or (c.get("ai") or {}).get("scene")
+        pm.update(scene_meta(proj, sc))
+        pm.update(episode_meta(proj, clip_episode(proj, c, sc)[0]))
     cams = set()
     for c in approved:
         cams.update(camera_values(c))
@@ -329,7 +409,7 @@ def metadata_values(c, e, used, ctx=None):
     comment = " - ".join(x for x in [f'Rating {e["rating"]}/5' if e["rating"] else "",
                                      e["angle"] and f'{e["angle"]} angle', e["notes"]] if x)
     proj = (ctx or {}).get("project")
-    meta = {**project_meta(proj), **scene_meta(proj, e["scene"]),
+    meta = {**project_meta(proj), **scene_meta(proj, e["scene"]), **episode_meta(proj, e.get("episode")),
             **{k: v for k, v in (c["review"].get("meta") or {}).items() if str(v).strip()}}
     vals = [scene_for_resolve(proj, e["scene"]), e["shot_type"], e["shot_type"], e["day"], ", ".join(e["people"]), e["description"],
             ", ".join(kw), comment, e["rating"] or "", e["angle"], e["movement"]]

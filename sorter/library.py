@@ -255,6 +255,14 @@ def update_project(pid, **kw):
                 p[k] = v
                 if k == "name_tokens" and "shoot_type" not in kw:
                     p["shoot_type"] = "custom"  # tokens edited by hand
+            elif k == "folder_episode" and isinstance(v, dict) and v.get("folder") in p["sources"]:
+                fe = p.setdefault("folder_episodes", {})  # footage folder -> Notion episode ID (rule 3 of a clip's episode)
+                if v.get("episode"):
+                    fe[v["folder"]] = v["episode"]
+                else:
+                    fe.pop(v["folder"], None)
+            elif k == "add_source_episode" and kw.get("add_source") and v:
+                p.setdefault("folder_episodes", {})[kw["add_source"]] = v
             elif k == "shoot_type" and v in ("scripted", "unscripted", "custom"):
                 p[k] = v
             elif k == "ai_engine":
@@ -1138,7 +1146,7 @@ def set_notion(pid, link):
                 link["episode"] = old.get("episode", "")
             ep_ids = {e["id"] for e in link.get("episodes") or []}
             if link.get("episode") not in ep_ids:
-                link["episode"] = link["episodes"][0]["id"] if len(link.get("episodes") or []) == 1 else ""
+                link["episode"] = ""  # "Show": a view filter, All episodes by default (v1.16)
             people = {x["name"].strip().lower() for x in lib.get("people") or [] if x.get("name")}
             link["matched"] = sum(1 for c in link.get("characters") or [] if c["name"].strip().lower() in people)
             p["notion"] = link

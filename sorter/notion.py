@@ -490,7 +490,7 @@ def asset_properties(clip, e, project, meta, creating):
     props = {
         P_ASSET["title"]: {"title": [{"text": {"content": e["clip_name"][:2000]}}]},
         P_ASSET["production"]: {"relation": [{"id": link["production"]}]},
-        P_ASSET["episode"]: {"relation": [{"id": link["episode"]}] if link.get("episode") else []},
+        P_ASSET["episode"]: {"relation": [{"id": e["episode"]}] if e.get("episode") else []},  # the clip's own episode
         P_ASSET["scene"]: {"relation": [{"id": x["id"]}] if x else []},
         P_ASSET["abbrev"]: _txt(x["name"] if x else e["scene"]),
         P_ASSET["clip"]: {"number": int(num.group(1)) if num else None},
@@ -538,7 +538,7 @@ def send_clips(pid, progress=None):
     chars = _Characters()
     fmt = _http("GET", f"data_sources/{_ds('assets')}")["properties"].get(P_ASSET["format"]) or {}
     formats = {o["name"].lower() for o in (fmt.get("select") or {}).get("options", [])}
-    created, updated, failed, no_scene, results, scene_pics = 0, 0, [], [], {}, {}
+    created, updated, failed, no_scene, results, scene_pics, ep_pics = 0, 0, [], [], {}, {}, {}
     for i, c in enumerate(sel):
         if progress:
             progress(i, len(sel))
@@ -579,13 +579,15 @@ def send_clips(pid, progress=None):
                     kids = _http("GET", f"blocks/{pg['id']}/children?page_size=5").get("results") or []
                     mine["notes_block"] = kids[0]["id"] if kids else None
             mine.update({"page": pg["id"], "url": pg.get("url", ""), "still": th or mine.get("still"), "notes": notes,
-                         "sent": datetime.now().isoformat(timespec="seconds")})
+                         "episode": e.get("episode") or "", "sent": datetime.now().isoformat(timespec="seconds")})
             results[c["id"]] = mine
             x = export.find_scene(p, e["scene"]) if e["scene"] else None
             if e["scene"] and not x:
                 no_scene.append(c["file"])
             if x and th:
                 scene_pics.setdefault(x["id"], []).append(c)
+            if e.get("episode") and th:
+                ep_pics.setdefault(e["episode"], []).append(c)
         except NotionError as err:
             failed.append({"id": c["id"], "file": c["file"], "message": err.friendly})
     with L.LOCK:  # remember each clip's record, for Open in Notion and the next send
@@ -604,7 +606,7 @@ def send_clips(pid, progress=None):
             "Last sent": {"date": {"start": date.today().isoformat()}}}})
     except NotionError:
         nums_ok = False
-    stills, scenes_linked = _set_stills(pid, p, link, allc, scene_pics)
+    stills, scenes_linked = _set_stills(pid, p, link, allc, scene_pics, ep_pics)
     if progress:
         progress(len(sel), len(sel))
     return {"created": created, "stills": stills, "scenes_linked": scenes_linked, "updated": updated, "failed": failed, "characters_added": chars.created,
@@ -612,10 +614,10 @@ def send_clips(pid, progress=None):
             "when": datetime.now().isoformat(timespec="seconds"), "url": link.get("url", "")}
 
 
-def _set_stills(pid, p, link, allc, scene_pics):
-    """Fill the Still (the picture Notion's galleries show) on the Production, the project's Episode and each Scene with
-    sent clips, only when it's empty: the project's picture from First Assist; the episode's first sent clip in
-    timeline order (else the project's picture); the scene's first clip in timeline order. A Still
+def _set_stills(pid, p, link, allc, scene_pics, ep_pics=None):
+    """Fill the Still (the picture Notion's galleries show) on the Production, and on each Episode and Scene with sent
+    clips, only when it's empty: the project's picture from First Assist; the episode's or scene's first sent clip in
+    timeline order. A Still
     set in Notion is never replaced. Also links each of the production's scenes that is linked only through an
     episode to the Production itself (adds to the relation, never removes). Returns (stills added, scenes linked)."""
     import export
@@ -623,14 +625,10 @@ def _set_stills(pid, p, link, allc, scene_pics):
     stills, linked = 0, 0
     prod_id = link["production"]
     jobs = {prod_id: L.picture_file(p, allc)}
-    ep_id = link.get("episode")  # the episode chosen in the project's Notion card; none with "All episodes"
-    if ep_id:
-        ep_clips = [c for cl in scene_pics.values() for c in cl]  # sent clips on this episode's scenes
-        if ep_clips:
-            c = export.timeline_order(p, ep_clips)[0]
-            jobs[ep_id] = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
-        else:
-            jobs[ep_id] = L.picture_file(p, allc)
+    ep_ids = set((ep_pics or {}).keys())  # each clip's own episode (v1.16)
+    for eid, cl in (ep_pics or {}).items():
+        c = export.timeline_order(p, cl)[0]
+        jobs[eid] = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
     for sid, cl in scene_pics.items():
         c = export.timeline_order(p, cl)[0]
         jobs[sid] = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
@@ -640,7 +638,7 @@ def _set_stills(pid, p, link, allc, scene_pics):
         try:
             pr = _http("GET", f"pages/{page_id}").get("properties", {})
             upd = {}
-            if page_id not in (prod_id, ep_id):  # scenes only: the Episode gets nothing but its Still
+            if page_id != prod_id and page_id not in ep_ids:  # scenes only: an Episode gets nothing but its Still
                 rel = [r["id"] for r in (pr.get(P_SCENE["production"]) or {}).get("relation", [])]
                 if prod_id.replace("-", "") not in [r.replace("-", "") for r in rel]:
                     upd[P_SCENE["production"]] = {"relation": [{"id": r} for r in rel] + [{"id": prod_id}]}
