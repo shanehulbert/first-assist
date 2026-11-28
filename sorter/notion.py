@@ -613,8 +613,9 @@ def send_clips(pid, progress=None):
 
 
 def _set_stills(pid, p, link, allc, scene_pics):
-    """Fill the Still (the picture Notion's galleries show) on the Production and on each Scene with sent clips, only
-    when it's empty: the project's picture from First Assist, and the scene's first clip in timeline order. A Still
+    """Fill the Still (the picture Notion's galleries show) on the Production, the project's Episode and each Scene with
+    sent clips, only when it's empty: the project's picture from First Assist; the episode's first sent clip in
+    timeline order (else the project's picture); the scene's first clip in timeline order. A Still
     set in Notion is never replaced. Also links each of the production's scenes that is linked only through an
     episode to the Production itself (adds to the relation, never removes). Returns (stills added, scenes linked)."""
     import export
@@ -622,6 +623,14 @@ def _set_stills(pid, p, link, allc, scene_pics):
     stills, linked = 0, 0
     prod_id = link["production"]
     jobs = {prod_id: L.picture_file(p, allc)}
+    ep_id = link.get("episode")  # the episode chosen in the project's Notion card; none with "All episodes"
+    if ep_id:
+        ep_clips = [c for cl in scene_pics.values() for c in cl]  # sent clips on this episode's scenes
+        if ep_clips:
+            c = export.timeline_order(p, ep_clips)[0]
+            jobs[ep_id] = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
+        else:
+            jobs[ep_id] = L.picture_file(p, allc)
     for sid, cl in scene_pics.items():
         c = export.timeline_order(p, cl)[0]
         jobs[sid] = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
@@ -631,7 +640,7 @@ def _set_stills(pid, p, link, allc, scene_pics):
         try:
             pr = _http("GET", f"pages/{page_id}").get("properties", {})
             upd = {}
-            if page_id != prod_id:
+            if page_id not in (prod_id, ep_id):  # scenes only: the Episode gets nothing but its Still
                 rel = [r["id"] for r in (pr.get(P_SCENE["production"]) or {}).get("relation", [])]
                 if prod_id.replace("-", "") not in [r.replace("-", "") for r in rel]:
                     upd[P_SCENE["production"]] = {"relation": [{"id": r} for r in rel] + [{"id": prod_id}]}
