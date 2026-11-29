@@ -12,8 +12,9 @@
 :root{--appr:#3d7fd9;--ing:#3fae5c;--bg:#141414;--side:#0b0b0c;--panel:#1d1d1d;--panel2:#242424;--line:#2e2e2e;--text:#e8e6e1;--muted:#8d8a83;--accent:#e8e6e1;--proj:#e8e6e1;--me:#e8873a;--brand:#9333ea;--wordmark:#a855f7;--ppl:#46b866;--set:#4f8fe0;--ok:#5fb37a;--bad:#d06060;--sel:#3a6ea5;--card:210px;--green:#46b866;--yellow:#e2b23a;--red:#d8343f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;height:100vh;overflow:hidden}
-.app{display:grid;grid-template-columns:360px minmax(0,1fr) 400px;height:100vh}
-body.wide .app{grid-template-columns:360px minmax(0,1fr)}body.wide .right{display:none}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:64px 300px minmax(0,1fr) 400px;height:100vh}
+body.wide .app{grid-template-columns:64px 300px minmax(0,1fr)}body.wide .right{display:none}
 .view{display:none;flex-direction:column;min-height:0;flex:1}.view.on{display:flex}
 input,select,textarea,button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid #363636;border-radius:6px;padding:6px 9px}
 input:focus,select:focus,textarea:focus{outline:1px solid var(--set);border-color:var(--set)}
@@ -25,14 +26,14 @@ a{color:#7fb0e6;text-decoration:none}a:hover{text-decoration:underline}
 kbd{font-size:9px;border:1px solid currentColor;border-radius:3px;padding:0 3px;margin-left:4px;opacity:.65}
 .muted{color:var(--muted)}.small{font-size:11px}.full{width:100%}
 /* ---------- sidebar ---------- */
-.side{background:var(--side);border-right:1px solid #222;padding:18px 14px 30px;overflow:auto}
+.side{background:var(--side);border-right:1px solid #222;padding:0;overflow:hidden;display:flex;flex-direction:column;min-width:0}.sbody{flex:1;overflow:auto;padding:0 14px 30px}.shead{height:64px;box-sizing:border-box;padding:12px 14px 0;border-bottom:1px solid #222;flex:none}.shead .wm{color:var(--wordmark);font-weight:700;font-size:17px;line-height:1.1}.shead .wmsub{margin-top:4px;line-height:1.35}.stitle{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 0;font-size:15px;font-weight:700}.stitle .link{font-size:12px;font-weight:600}.bnav{background:#0b0b0c;border-right:1px solid #222;display:flex;flex-direction:column;gap:2px;padding:0 0 8px;overflow:hidden}.bmark{height:64px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--brand);margin-bottom:6px}.bsec{background:transparent;border:none;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;color:#a19d95;font-size:10px;font-weight:600;letter-spacing:-.01em;width:100%}.bsec:hover{color:#fff;background:#151517}.bgap{flex:1}.bquit{color:#e57373}.bsec[data-sec=library].on{background:#2a1740;color:#d8b4fe}.bsec[data-sec=ai].on{background:#1e1f3f;color:#c7cbfb}.bsec[data-sec=filter].on{background:#2b2614;color:#f0d27a}.bsec[data-sec=people].on{background:#14301f;color:#9fe0b3}.bsec[data-sec=meta].on{background:#3a1a2b;color:#f5b3d0}.bsec[data-sec=vocab].on{background:#0f2a38;color:#a5dcf7}.bsec[data-sec=send].on{background:#10302c;color:#8fe0d4}.bsec[data-sec=settings].on{background:#26262a;color:#d6d3cc}
 .wm{font-weight:800;font-size:25px;line-height:1.05;letter-spacing:-.5px;color:var(--wordmark);display:inline-block}
 .brand{display:flex;align-items:center;gap:9px}.brand img{width:26px;height:26px;flex:none;display:block}
 .wmsub{font-size:10.5px;color:#77746e;margin-top:3px;letter-spacing:.2px}
 .tagline{color:#a19d95;font-size:12px;margin:8px 0 6px}
-.ttabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:14px -14px 0;border-top:1px solid #222;border-bottom:1px solid #222;position:sticky;top:-18px;background:var(--side);z-index:3}
+.ttabs{display:none;margin:10px -14px 0;border-top:1px solid #222;border-bottom:1px solid #222;position:sticky;top:0;background:var(--side);z-index:3}.ttabs.on{display:grid}
 .ttabs button{background:transparent;border:none;border-bottom:3px solid transparent;border-radius:0;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#b8b5ae}
-.ttabs button svg{stroke:#8d8a83}.ttabs button.on{background:#17171a;color:#fff}.ttabs button:hover{color:#fff}
+.ttabs button svg{stroke:#8d8a83}.ttabs button.on{background:#17171a;color:#fff}.ptabs[data-sec=settings] button.on{border-color:#a9a59d}.ptabs[data-sec=settings] button.on svg{stroke:#a9a59d}.ptabs[data-sec=send] button.on{border-color:#3fb6a8}.ptabs[data-sec=send] button.on svg{stroke:#3fb6a8}.ptabs[data-sec=vocab] button.on{border-color:#38bdf8}.ptabs[data-sec=vocab] button.on svg{stroke:#38bdf8}.ptabs[data-sec=meta] button.on{border-color:#e879a8}.ptabs[data-sec=meta] button.on svg{stroke:#e879a8}.ptabs[data-sec=people] button.on{border-color:#46b866}.ptabs[data-sec=people] button.on svg{stroke:#46b866}.ptabs[data-sec=filter] button.on{border-color:#e2b23a}.ptabs[data-sec=filter] button.on svg{stroke:#e2b23a}.ptabs[data-sec=ai] button.on{border-color:#818cf8}.ptabs[data-sec=ai] button.on svg{stroke:#818cf8}.ptabs[data-sec=library] button.on{border-color:#a855f7}.ptabs[data-sec=library] button.on svg{stroke:#a855f7}.ttabs button:hover{color:#fff}
 .ttabs button.on[data-tp=library]{border-color:var(--proj)}.ttabs button.on[data-tp=library] svg{stroke:var(--proj)}
 .ttabs button.on[data-tp=filter]{border-color:#e2b23a}.ttabs button.on[data-tp=filter] svg{stroke:#e2b23a}
 .ttabs button.on[data-tp=ai]{border-color:#a58cf0}.ttabs button.on[data-tp=ai] svg{stroke:#a58cf0}
@@ -45,7 +46,7 @@ kbd{font-size:9px;border:1px solid currentColor;border-radius:3px;padding:0 3px;
 .stopped{max-width:520px;margin:18vh auto 0;padding:0 24px;line-height:1.6;color:var(--muted)}.stopped h2{color:var(--text);margin:14px 0 6px;font-size:22px}.stopped img{width:56px;height:56px}
 .tband{margin:0 -14px 10px;padding:9px 18px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
 .tband .act{font-size:12px;font-weight:600;cursor:pointer}
-.tband.lib{background:#26262a;color:#e8e6e1}.tband.meta{background:#341a2a;color:#f0b3d6}.tband.flt{background:#2b2614;color:#f0d27a}.tband.ai{background:#231c38;color:#cbbcf7}.tband.snd{background:#10302c;color:#8fe0d4}.tband.set{background:#142538;color:#9cc2f0}
+.tband.lib{background:#2a1740;color:#d8b4fe}.tband.meta{background:#3a1a2b;color:#f5b3d0}.tband.flt{background:#2b2614;color:#f0d27a}.tband.ai{background:#1e1f3f;color:#c7cbfb}.tband.snd{background:#10302c;color:#8fe0d4}.tband.set{background:#26262a;color:#d6d3cc}.tband.ppl{background:#14301f;color:#9fe0b3}.tband.voc{background:#0f2a38;color:#a5dcf7}.tband .pm{font-size:11px;font-weight:500}
 .tband.lib .act{background:var(--proj);color:#1b1408;border-radius:6px;padding:3px 10px}
 .fsec{border-bottom:1px solid #1f1f1f}.fsh{display:flex;align-items:center;gap:7px;padding:8px 2px;cursor:pointer;user-select:none}
 .fsh .t{font-size:13px;font-weight:700}.fsh .n{font-size:11px;color:var(--muted)}.fsh .ch{color:#c9c6bf;transition:transform .15s;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center}.fsh .x{margin-left:auto;font-size:11.5px;color:#7fb0ef;cursor:pointer}
@@ -67,7 +68,7 @@ kbd{font-size:9px;border:1px solid currentColor;border-radius:3px;padding:0 3px;
 .npdet .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin-top:6px}.npdet .grid label{font-size:11px;margin:0 0 1px}.npdet .grid input{width:100%;box-sizing:border-box;font-size:12.5px;padding:4px 7px}
 .mf.filled label{color:#f0b3d6}.fsh select.mcp{margin-left:auto;font-size:11px;padding:2px 4px;max-width:110px}
 .mmap{font-size:11.5px;color:#b8b5ae;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}.mmap b{color:#e8e6e1;font-weight:600}
-body.viewer .app{grid-template-columns:360px minmax(0,1fr)}body.viewer .right{display:none}
+body.viewer .app{grid-template-columns:64px 300px minmax(0,1fr)}body.viewer .right{display:none}
 .vwhead{display:flex;align-items:center;gap:12px;padding:10px 18px 8px;flex-wrap:wrap}.vwhead h2{margin:0;font-size:20px}.vwhead .sp{flex:1}
 #vwMain{flex:1;min-height:0;overflow:hidden;padding:0 18px 8px;display:flex}
 body.viewer #detail{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;flex:1;min-height:0}
@@ -125,10 +126,10 @@ body.viewer #detail #status{display:flex;margin:8px 0}body.viewer #detail #statu
 .title .st.done{color:#7fd49a}.title .st.err{color:#f08a8a}
 .title{font-size:19px;font-weight:700;display:flex;align-items:baseline;gap:12px}.tact{margin-left:auto;display:flex;gap:6px}.tact button{font-size:12px;font-weight:600;padding:5px 11px}.tact .ai{background:#2b2140;border-color:#6b4fb3;color:#e6dcff}
 .sw{display:flex;align-items:center;gap:9px;margin:8px 0;cursor:pointer;font-size:12px}.sw .tr{width:32px;height:18px;border-radius:9px;background:#444;position:relative;flex:none;transition:.15s}.sw .tr::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#ddd;transition:.15s}.sw.on .tr{background:var(--sel)}.sw.on .tr::after{left:16px}.title .st{font-size:12px;font-weight:400;color:#b8b5ae}
-.stats{display:flex;gap:10px;margin-top:10px}.stat{flex:.85;background:var(--panel);border-radius:8px;padding:8px 10px;min-width:0}.stat.wide{flex:1.35}
+.stats{display:flex;gap:8px;margin-top:8px}.stat{flex:1;background:var(--panel);border-radius:8px;padding:6px 9px;min-width:0}.stat.wide{flex:1}.stat .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbars{display:flex;flex-direction:column;gap:4px;margin:6px 0 2px;max-width:640px}.pbars:empty{display:none}.pbr{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:11.5px;color:#b8b5ae}.pbr .pt{height:4px;background:#2a2a2a;border-radius:2px;overflow:hidden}.pbr .pt i{display:block;height:100%;width:0;border-radius:2px;transition:width .5s}.pbr.ind .pt i{width:28%;animation:pslide 1.3s linear infinite}.pbr .pn{text-align:right;font-variant-numeric:tabular-nums}.epbar{display:flex;align-items:center;gap:6px;padding:8px 18px;border-bottom:1px solid #262626;flex-wrap:wrap}.epbar .eplbl{font-size:10.5px;font-weight:700;letter-spacing:1px;color:#77746e;margin-right:2px}.epbar .epchips{display:flex;gap:4px;flex-wrap:wrap}.epchip{font-size:12px;padding:3px 10px;border-radius:14px;background:#1d1d1d;border:1px solid #333;color:#c9c6bf}.epchip.on{background:#e8e6e1;color:#1b1408;border-color:#e8e6e1}.epchip.none{color:#e2b23a}.epchip.none.on{color:#1b1408;background:#e2b23a;border-color:#e2b23a}.epbar #q{flex:1 1 200px;min-width:140px;margin-left:8px}.epbar .sp{display:none}.epbar #fsort{max-width:170px}.epbar .size input{width:70px}.mback{display:none;padding:10px 18px;border-bottom:1px solid #262626;gap:10px;align-items:baseline}body.manage .mback{display:flex}body.manage .tabs{display:none}.sidekw{margin-top:4px}.l2{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-bottom:1px solid #222}.l2 span:last-child{color:#b8b5ae;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vtidy td{font-size:12px}
 .sl{font-size:11px;color:var(--muted)}.sv{font-size:21px;font-weight:700}.sv span{font-size:13px;color:var(--muted);font-weight:500}.sv.ok{color:#7fb2f0}.sv.ing{color:#6fd38a}.sv.bad{color:#d97777}
 .sm{font-size:11px;color:var(--muted);line-height:1.3}.bar{height:4px;background:#333;border-radius:2px;margin-top:7px}.bar i{display:block;height:4px;background:var(--accent);border-radius:2px;transition:width .4s}
-.terms{display:flex;align-items:center;gap:6px;padding:9px 18px;border-bottom:1px solid #262626;flex-wrap:wrap}
+.terms{display:flex;align-items:center;gap:6px;padding:9px 18px;border-bottom:1px solid #262626;flex-wrap:wrap}.side .terms{padding:0;border:0}
 .shl{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-right:4px}
 .chip{font-size:12px;padding:3px 10px;border-radius:14px;background:#222;border:1px solid #363636;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
 .chip b{background:#333;border-radius:10px;padding:0 7px;font-size:11px;font-weight:600}.chip.on{background:var(--sel);border-color:#5a8ec5;padding-right:6px}.chip.on b{background:#244a72}
@@ -163,7 +164,7 @@ body.viewer #detail #status{display:flex;margin:8px 0}body.viewer #detail #statu
 .row{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:3px}.stars{color:var(--me)}
 .empty{color:var(--muted);padding:40px;text-align:center;grid-column:1/-1}
 /* ---------- right ---------- */
-.right{background:#1a1a1a;border-left:1px solid var(--line);overflow:hidden;padding:12px 14px 0;display:flex;flex-direction:column}
+.right{background:#1a1a1a;border-left:1px solid var(--line);overflow:hidden;padding:12px 20px 0;display:flex;flex-direction:column}
 .detail{display:flex;flex-direction:column;min-height:0;flex:1}.dfixed{flex-shrink:0;padding-bottom:8px;border-bottom:1px solid #2c2c2c}.dscroll{flex:1;overflow:auto;padding:2px 2px 24px;min-height:0}
 .send{background:#222;border:1px solid #333;border-radius:10px;padding:10px 12px;margin-bottom:10px;flex-shrink:0}
 .sendrow{display:flex;gap:8px;align-items:center}.sendrow .primary{flex:1}.slinks{font-size:11px;color:var(--muted);margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.slinks .p{color:#cfccc5;overflow-wrap:anywhere}
@@ -180,7 +181,7 @@ body.viewer #detail #status{display:flex;margin:8px 0}body.viewer #detail #statu
 .tc{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 2px}.tc .big{font:600 17px/1 ui-monospace,Menlo,monospace;letter-spacing:.5px}
 .speed{font:11px ui-monospace,Menlo,monospace;color:var(--accent)}
 .range{position:relative;height:8px;background:#2a2a2a;border-radius:4px;margin:6px 0;cursor:pointer}
-.range .r{position:absolute;top:0;bottom:0;background:#e0a84a99;border-radius:4px}.range .ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.range .r{position:absolute;top:0;bottom:0;background:#9333eacc;border-radius:4px}.range .ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
 .strip{display:flex;gap:3px;margin:6px 0}.strip img{flex:1;min-width:0;aspect-ratio:16/9;object-fit:cover;cursor:pointer;border-radius:3px;opacity:.85}.strip img:hover{opacity:1}
 .btns{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:6px 0}.btns button{font-size:12px;padding:4px 8px}.jklb{display:inline-flex;gap:0;margin:0 3px}.jklb button{border-radius:0;margin-left:-1px;min-width:38px}.jklb button:first-child{border-radius:6px 0 0 6px;margin-left:0}.jklb button:last-child{border-radius:0 6px 6px 0}
 .tio{font:12px ui-monospace,Menlo,monospace;color:var(--muted);margin-bottom:8px}
@@ -281,62 +282,131 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 </head>
 <body>
 <div class="app">
+ <nav class="bnav" aria-label="Binder sections">
+  <div class="bmark"><svg width="34" height="34" viewBox="0 0 64 64" role="img" aria-label="First Assist"><path d="M15 22H31M15 32H26M15 42H21" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M38 18 L51 32 L38 46" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <button class="bsec" data-sec="library" title="Library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Library</span></button>
+  <button class="bsec" data-sec="ai" title="AI"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI</span></button>
+  <button class="bsec" data-sec="filter" title="Filter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e2b23a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span>Filter</span></button>
+  <button class="bsec" data-sec="people" title="People"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46b866" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M17 4a4 4 0 010 8M22 21c0-3-1.5-5.5-4-6.5"/></svg><span>People</span></button>
+  <button class="bsec" data-sec="meta" title="Metadata"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e879a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Metadata</span></button>
+  <button class="bsec" data-sec="vocab" title="Vocabulary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Vocabulary</span></button>
+  <button class="bsec" data-sec="send" title="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3fb6a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg><span>Send</span></button>
+  <div class="bgap"></div>
+  <button class="bsec" data-sec="settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9a59d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span>Settings</span></button>
+  <button class="bsec bquit" id="quitRail" title="Quit First Assist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e57373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Quit</span></button>
+ </nav>
  <aside class="side">
-  <div class="brand"><img src="/icons/tile.svg" alt=""><div class="wm">First Assist</div></div>
-  <div class="wmsub">AI logging and selects for DaVinci Resolve · v1.16</div>
-  <nav class="ttabs" aria-label="Tool panels"><button data-tp="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Library</button><button data-tp="filter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filter</button><button data-tp="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z"/></svg>AI</button><button data-tp="meta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg>Metadata</button><button data-tp="send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>Send</button><button data-tp="settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button></nav>
-
-  <div class="tp" id="tp-library">
-   <div class="tband lib">Library<span class="act" id="newProj">+ New project</span></div>
+  <div class="shead"><div class="wm">First Assist</div><div class="wmsub">Video logging with AI assistance for Notion &amp; DaVinci Resolve · v1.17</div></div>
+  <div class="sbody">
+  <div class="stitle"><span id="secName"></span><button class="link" id="secManage"></button></div>
+  <nav class="ttabs ptabs" data-sec="library" aria-label="Library panels" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-pan="project"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/></svg>Project</button><button data-pan="source"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Source</button><button data-pan="notion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Notion</button><button data-pan="details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Details</button></nav>
+  <nav class="ttabs ptabs" data-sec="ai" aria-label="AI panels" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-pan="describe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Describe</button><button data-pan="scenes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v5M16 5v5"/></svg>Scenes</button></nav>
+  <nav class="ttabs ptabs" data-sec="filter" aria-label="Filter panels" style="grid-template-columns:repeat(1,minmax(0,1fr))"><button data-pan="filter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filter</button></nav>
+  <nav class="ttabs ptabs" data-sec="people" aria-label="People panels" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-pan="inclip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>In clip</button><button data-pan="faces"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8 15c2 2 6 2 8 0"/></svg>Faces</button><button data-pan="recognition"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Recognition</button></nav>
+  <nav class="ttabs ptabs" data-sec="meta" aria-label="Metadata panels" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-pan="fields"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg>Clip fields</button><button data-pan="scene"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v5"/></svg>Scene</button><button data-pan="auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Automatic</button><button data-pan="move"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M15 8l4 4-4 4M9 8l-4 4 4 4"/></svg>Movement</button></nav>
+  <nav class="ttabs ptabs" data-sec="vocab" aria-label="Vocabulary panels" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-pan="keywords"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Keywords</button><button data-pan="pinned"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M5 17h14l-2-5V4H7v8z"/></svg>Pinned</button><button data-pan="tidy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Tidy</button></nav>
+  <nav class="ttabs ptabs" data-sec="send" aria-label="Send panels" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-pan="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>Send</button><button data-pan="timeline"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18M9 6v12"/></svg>Timeline</button><button data-pan="history"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button></nav>
+  <nav class="ttabs ptabs" data-sec="settings" aria-label="Settings panels" style="grid-template-columns:repeat(5,minmax(0,1fr))"><button data-pan="ai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button><button data-pan="faces"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Faces</button><button data-pan="notion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Notion</button><button data-pan="defaults"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg>Defaults</button><button data-pan="app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9z"/></svg>App</button></nav>
+  <div class="tp sec-lib" id="bp-library-project" data-sec="library" data-pan="project">
+   <div class="tband lib">Projects<span class="act" id="newProj">+ New project</span></div>
    <div class="psearch"><input id="projQ" placeholder="Search projects"><select id="projSort" title="Sort projects"><option value="recent">Recent</option><option value="az">A–Z</option></select></div>
    <div id="projects"></div>
   </div>
-
-  <div class="tp" id="tp-filter">
+  <div class="tp sec-lib" id="bp-library-source" data-sec="library" data-pan="source">
+   <div class="tband lib">Source</div><div id="srcName"></div><div id="srcMode"></div><div id="srcNaming"></div><div id="srcFolders"></div>
+  </div>
+  <div class="tp sec-lib" id="bp-library-notion" data-sec="library" data-pan="notion">
+   <div class="tband lib">Notion</div><div id="nkPanel"></div>
+  </div>
+  <div class="tp sec-lib" id="bp-library-details" data-sec="library" data-pan="details">
+   <div class="tband lib">Project details</div><div id="detBasic"></div><div id="detMeta"></div>
+  </div>
+  <div class="tp sec-ai" id="bp-ai-describe" data-sec="ai" data-pan="describe">
+   <div class="tband ai">AI describer</div><div id="aiProj"></div><div class="aiact"><button class="big" data-proxy="aiOpen">✦ Describe with AI…</button><div class="pm" style="margin-top:6px">Choose which clips next. The estimated cost (Claude) or time (Local) shows before anything starts.</div></div><div id="aiDesc"></div>
+  </div>
+  <div class="tp sec-ai" id="bp-ai-scenes" data-sec="ai" data-pan="scenes">
+   <div class="tband ai">Scenes</div><div class="aiact"><button data-proxy="aiTidy">Tidy scenes</button></div><div class="pm">Merges similar scene names across the whole project. Notion scenes are kept as they are.</div>
+  </div>
+  <div class="tp sec-flt" id="bp-filter-filter" data-sec="filter" data-pan="filter">
    <div class="tband flt">Filter<span class="act" id="fpReset">Reset all</span></div>
    <div class="fsec" data-fs="status"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Status</span><span class="n" id="fn-status"></span></div><div class="fsb" id="fs-status"></div></div><div class="fsec" data-fs="rate"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Rating</span><span class="n" id="fn-rate"></span></div><div class="fsb" id="fs-rate"></div></div><div class="fsec" data-fs="role"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Role</span><span class="n" id="fn-role"></span></div><div class="fsb" id="fs-role"></div></div><div class="fsec" data-fs="scene"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Scene</span><span class="n" id="fn-scene"></span></div><div class="fsb" id="fs-scene"></div></div><div class="fsec" data-fs="episode" id="fsecEp"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Episode</span><span class="n" id="fn-episode"></span></div><div class="fsb" id="fs-episode"></div></div><div class="fsec" data-fs="folder" id="fsecFo"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Folder</span><span class="n" id="fn-folder"></span></div><div class="fsb" id="fs-folder"></div></div><div class="fsec" data-fs="shot"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Shot type</span><span class="n" id="fn-shot"></span></div><div class="fsb" id="fs-shot"></div></div><div class="fsec" data-fs="move"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Camera movement</span><span class="n" id="fn-move"></span></div><div class="fsb" id="fs-move"></div></div>
    <div class="fsec" data-fs="people"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">People</span><span class="n" id="fn-people"></span><span class="x" id="openPeople">View all</span></div><div class="fsb"><div id="pplSide"></div><div class="addl g" id="addPersonSide">+ Add person</div></div></div>
    <div class="fsec" data-fs="kw"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Keywords</span><span class="n" id="fn-kw"></span></div><div class="fsb" id="fs-kw"></div></div><div class="fsec" data-fs="lens"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Camera / lens</span><span class="n" id="fn-lens"></span></div><div class="fsb" id="fs-lens"></div></div>
+  
   </div>
-
-  <div class="tp" id="tp-ai">
-   <div class="tband ai">AI</div>
-   <div class="aiact"><button class="big" data-proxy="aiOpen">✦ Describe with AI…</button><div class="row"><button data-proxy="aiTidy">Tidy scenes</button><button data-proxy="fcScan">Find people</button></div></div>
-   <div id="aiPanel"></div>
+  <div class="tp sec-ppl" id="bp-people-inclip" data-sec="people" data-pan="inclip">
+   <div class="tband ppl">People in this clip</div><div id="pplClipBox"><div class="pm">Select a clip.</div></div>
   </div>
-
-  <div class="tp" id="tp-meta">
-   <div class="tband meta">Metadata</div>
-   <div id="metaPanel"></div>
+  <div class="tp sec-ppl" id="bp-people-faces" data-sec="people" data-pan="faces">
+   <div class="tband ppl">Faces to name</div><div id="pFaces"></div>
   </div>
-
-  <div class="tp" id="tp-send">
-   <div class="tband snd">Send to Resolve</div>
+  <div class="tp sec-ppl" id="bp-people-recognition" data-sec="people" data-pan="recognition">
+   <div class="tband ppl">Recognition</div><div class="aiact"><button data-proxy="fcScan">Find people</button></div><div id="pRec"></div>
+  </div>
+  <div class="tp sec-meta" id="bp-meta-fields" data-sec="meta" data-pan="fields">
+   <div class="tband meta">Resolve fields</div><div id="metaPanel"></div>
+  </div>
+  <div class="tp sec-meta" id="bp-meta-scene" data-sec="meta" data-pan="scene">
+   <div class="tband meta">Scene and slug</div><div id="metaScene"></div>
+  </div>
+  <div class="tp sec-meta" id="bp-meta-auto" data-sec="meta" data-pan="auto">
+   <div class="tband meta">Filled in automatically</div><div class="mmap"><b>Clip Name</b><span>clip name tokens (Library › Source)</span><b>Scene, Description, Keywords</b><span>from the clip panel</span><b>Shot, Shot Type</b><span>shot type</span><b>Angle, Move</b><span>angle, camera movement (green or confirmed)</span><b>Shoot Day</b><span>D01, D02… from recording dates</span><b>Rating</b><span>stars</span><b>People</b><span>confirmed or green people</span><b>Comments</b><span>rating, angle and notes</span><b>Clip Color</b><span>A-roll green, B-roll apricot (Resolve script)</span></div>
+   <div class="pm" style="margin-top:6px">These go to Resolve on Send. You don't need to fill them in. Camera details such as codec, ISO, lens and timecode are read by Resolve from the files themselves.</div>
+  </div>
+  <div class="tp sec-meta" id="bp-meta-move" data-sec="meta" data-pan="move">
+   <div class="tband meta">Camera movement</div><div id="metaMove"></div>
+  </div>
+  <div class="tp sec-voc" id="bp-vocab-keywords" data-sec="vocab" data-pan="keywords">
+   <div class="tband voc">Keywords on this clip</div><div id="kwClipBox"><div class="pm">Select a clip.</div></div>
+  </div>
+  <div class="tp sec-voc" id="bp-vocab-pinned" data-sec="vocab" data-pan="pinned">
+   <div class="tband voc">Pinned keywords</div><div class="pm" style="margin-bottom:8px">Click a pinned keyword to show only the clips that have it. Pin more in Manage all.</div><div class="terms" id="terms"></div>
+  </div>
+  <div class="tp sec-voc" id="bp-vocab-tidy" data-sec="vocab" data-pan="tidy">
+   <div class="tband voc">Not in the vocabulary</div><div id="vTidy"></div>
+  </div>
+  <div class="tp sec-snd" id="bp-send-send" data-sec="send" data-pan="send">
+   <div class="tband snd">Send</div>
    <div class="send" id="send"></div>
    <div class="blk"><h5>In Resolve</h5><ol class="steps"><li>Select your media bin</li><li>Workspace › Scripts › First Assist - Apply Last Send</li><li>Done: clips, names, marks, colours, metadata and timeline</li></ol></div>
-   <div id="sendSettings"></div>
   </div>
-
-  <div class="tp" id="tp-settings">
-   <div class="tband set">Settings</div>
-   <div id="settings"></div>
-   <div id="notionPanel"></div>
+  <div class="tp sec-snd" id="bp-send-timeline" data-sec="send" data-pan="timeline">
+   <div class="tband snd">Draft timeline</div><div id="sendSettings"></div>
   </div>
-  <div class="quitbox"><button id="quitBtn">Quit First Assist</button><div class="pm">Stops the app on this Mac. Open it again from the Dock.</div></div>
+  <div class="tp sec-snd" id="bp-send-history" data-sec="send" data-pan="history">
+   <div class="tband snd">History</div><div id="sendHist"></div>
+  </div>
+  <div class="tp sec-set" id="bp-settings-ai" data-sec="settings" data-pan="ai">
+   <div class="tband set">AI engines<span class="pm">all projects</span></div><div id="aiBox"><div class="pm">Checking…</div></div>
+  </div>
+  <div class="tp sec-set" id="bp-settings-faces" data-sec="settings" data-pan="faces">
+   <div class="tband set">People recognition<span class="pm">all projects</span></div><div id="fcSet"></div>
+  </div>
+  <div class="tp sec-set" id="bp-settings-notion" data-sec="settings" data-pan="notion">
+   <div class="tband set">Notion connection</div><div id="notionPanel"></div>
+  </div>
+  <div class="tp sec-set" id="bp-settings-defaults" data-sec="settings" data-pan="defaults">
+   <div class="tband set">Defaults<span class="pm">all projects</span></div><div id="aiDefBox"></div><div id="setThr"></div>
+  </div>
+  <div class="tp sec-set" id="bp-settings-app" data-sec="settings" data-pan="app">
+   <div class="tband set">First Assist</div><div id="appInfo"></div>
+   <div class="quitbox"><button id="quitBtn">Quit First Assist</button><div class="pm">Stops the app on this Mac. Open it again from the Dock.</div></div>
+  </div>
+  </div>
  </aside>
 
  <section class="main">
-  <div class="tabs"><div class="tab on" data-tab="clips">Clips</div><div class="tab" data-tab="viewer">Viewer</div><div class="tab" data-tab="vocab">Vocabulary</div><div class="tab" data-tab="people">People</div><div class="tab" data-tab="dash">Dashboard</div></div>
+  <div class="tabs"><div class="tab on" data-tab="clips">Clips</div><div class="tab" data-tab="viewer">Viewer</div><div class="tab" data-tab="dash">Dashboard</div></div>
+  <div class="mback" id="mback"><button class="link" id="mbackBtn">← Back to clips</button><span class="pm" id="mbackTx"></span></div>
   <div class="view on" id="clipsView">
    <div class="top">
-    <div class="title"><span id="ptitle">No project selected</span><span id="pmeta" style="font-size:12px;font-weight:400;color:#a09c94"></span><span class="st" id="pstatus"></span><span class="tact" id="tact"></span></div>
-    <div class="pprog" id="pprog"><i></i></div>
+    <div class="title"><span id="ptitle">No project selected</span><span id="pmeta" style="font-size:12px;font-weight:400;color:#a09c94"></span><span class="st" id="pstatus"></span><span class="tact" id="tact" hidden></span></div>
+    <div class="pbars" id="pbars"></div>
     <div class="stats" id="stats"></div>
    </div>
+   <div class="epbar" id="epbar"><span class="eplbl" id="eplbl">EPISODE</span><span class="epchips" id="epchips"></span><input id="q" placeholder="Search names, people, descriptions, keywords…"><span class="sp"></span><select id="fsort"><option value="recorded">Sort: date recorded</option><option value="rating">Sort: rating</option><option value="duration">Sort: duration</option><option value="added">Sort: date added (newest)</option></select><label class="size" title="Thumbnail size"><span style="font-size:9px">■</span><input type="range" id="size" min="140" max="380" step="10" value="210"><span style="font-size:15px">■</span></label></div>
    <div class="xfchip" id="xfChip" style="display:none"></div>
-   <div class="terms" id="terms"></div>
-   <div class="tools">
-    <input id="q" placeholder="Search names, people, descriptions, keywords…">
+   <div class="tools" hidden>
     <select id="fscene"></select>
     <select id="fepisode"></select>
     <select id="ffolder"></select>
@@ -348,8 +418,6 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
     <select id="fmove"></select>
     <select id="flens"></select>
     <button id="fReset" title="Clear the search and every filter">Reset all</button>
-    <select id="fsort"><option value="recorded">Sort: date recorded</option><option value="rating">Sort: rating</option><option value="duration">Sort: duration</option><option value="added">Sort: date added (newest)</option></select>
-    <label class="size" title="Thumbnail size"><span style="font-size:9px">■</span><input type="range" id="size" min="140" max="380" step="10" value="210"><span style="font-size:15px">■</span></label>
    </div>
    <div class="showing" id="showing"></div>
    <div class="grid" id="grid"></div>
@@ -394,7 +462,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
  <label>Shoot type</label><div id="npType"></div>
  <label>AI describer for this project</label>
  <div class="aiseg" id="npAI" style="max-width:320px"></div>
- <div class="help">Starts on your usual choice from Settings › AI describer, where Local's model and Claude's key are set up. You can change it later in this project's Settings.</div>
+ <div class="help">Starts on your default from Settings › Defaults. Local's model and Claude's key are in Settings › AI. You can change it later in AI › Describe.</div>
  </details>
  <details class="npdet" id="npDet"><summary>Project details <span>(optional) · copied to every clip's Resolve metadata</span></summary>
   <div class="grid"></div></details>
@@ -500,12 +568,14 @@ function fitAreas(){document.querySelectorAll('textarea.grow').forEach(grow)}
 window.addEventListener('resize',()=>requestAnimationFrame(fitAreas));
 if(window.ResizeObserver){let lastW=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==lastW){lastW=w;requestAnimationFrame(fitAreas)}}).observe(document.getElementById('detail'))}
 function setTab(t){const wasViewer=document.body.classList.contains('viewer');
-  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash');document.body.classList.toggle('viewer',t==='viewer');
+  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
+  $('#mbackTx').textContent=t==='people'?'People › Manage all':t==='vocab'?'Vocabulary › Manage all':'';
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
   ['clips','viewer','vocab','people','dash'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));store.set('fs.tab',t);if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
   const d=$('#detail');
   if(t==='viewer'){if(d.parentNode!==$('#vwMain'))$('#vwMain').appendChild(d);if(!SEL&&LIST.length)select(LIST[0].id);else if(SEL)select(SEL);renderFilm()}
-  else if(wasViewer){$('aside.right').appendChild(d);if(SEL)select(SEL)}}
+  else if(wasViewer){$('aside.right').appendChild(d);if(SEL)select(SEL)}
+  const mg=$('#secManage');if(mg)mg.textContent=(t==='people'&&SEC==='people')||(t==='vocab'&&SEC==='vocab')?'← Back to clips':'Manage all'}
 
 // ---------- dashboard ----------
 // instant tooltip for anything with data-tip (the browser's own tooltips are slow and easy to miss)
@@ -583,7 +653,7 @@ async function renderDash(){const box=$('#dashView');if(!box.classList.contains(
   box.querySelectorAll('#dScope button').forEach(b=>b.onclick=()=>{DSCOPE=b.dataset.s;store.set('fs.dscope',DSCOPE);DASH=null;renderDash()});
   box.querySelectorAll('#dDay button').forEach(b=>b.onclick=()=>{DDAY=b.dataset.d;store.set('fs.dday',DDAY);renderDash()});
   box.querySelectorAll('[data-open]').forEach(r=>r.onclick=async()=>{DSCOPE='project';store.set('fs.dscope','project');DASH=null;await openProject(r.dataset.open);renderDash()});
-  const dShow=k=>{if(k==='faces')return setTab('people');
+  const dShow=k=>{if(k==='faces')return openManage('people');
     ['#fscene','#fstatus','#frate','#flens','#frole','#fshot','#fperson','#fmove'].forEach(q=>{if($(q))$(q).value=''});$('#q').value='';XF='';
     if(k==='review')$('#fstatus').value='unreviewed';if(k==='movement'){$('#fstatus').value='approved';$('#fmove').value='?needs'}if(k==='nodesc')XF='nodesc';if(k==='unsent')XF='unsent';
     setTab('clips');render()};
@@ -599,7 +669,7 @@ async function loadLib(){
   await refreshLib();
   if(!PID&&LIB.projects.length){const saved=store.get('fs.pid',null);await openProject(LIB.projects.some(p=>p.id===saved)?saved:LIB.projects[0].id)}
   else if(!LIB.projects.length){render();renderSide()}
-  setTab(store.get('fs.tab','clips'))}
+  {const t=store.get('fs.tab','clips');setTab(['clips','viewer','dash'].includes(t)?t:'clips')}}
 async function refreshLib(){LIB=await api('/api/library');OPT=LIB.options;SET=LIB.settings;
   $('#peopleList').innerHTML=LIB.people.map(p=>`<option value="${esc(p.name)}">`).join('');renderSide()}
 function renderSide(){renderProjects();renderPeopleSide();renderSettings()}
@@ -644,10 +714,9 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
   const eps=l.episodes||[],orph=nkOrphans(),when=l.refreshed?new Date(l.refreshed).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
   return `<div class="nkcard"><div class="t">Notion: ${esc(l.name)}</div>
     <div class="g"><span>File code</span><span>${esc(l.file_code||'—')}</span><span>Series</span><span>${esc(l.series||'—')}</span>
-     <span>Show</span><span>${eps.length?`<select id="nkEp"><option value="">All episodes</option>${eps.map(e=>`<option value="${esc(e.id)}" ${e.id===l.episode?'selected':''}>${esc(epLabel(e))}</option>`).join('')}</select>`:'—'}</span>
      <span>Episodes</span><span>${eps.length}${(()=>{const n=Object.values(CAT.clips).filter(c=>!epOf(c,p).id).length;return n?` · <span class="epnone">${n} clip${n===1?'':'s'} without one</span>`:''})()}</span>
      <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${l.matched||0} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
-    <div class="pm">Show narrows the Clips tab and the scene picker. It doesn't change any clip's episode. Refreshed ${esc(when)}</div>
+    <div class="pm">Last refreshed ${esc(when)}. Choose which episode you see with the Episode bar above the clips.</div>
     <div class="addl" id="nkRefresh">↻ Refresh from Notion</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
    ${orph.length?`<div class="nkorph"><div class="t">Scenes not in Notion <span class="pm">${orph.length}</span></div><div class="pm">Scene names already on clips that don't match a Notion scene. Map them, or leave them as they are.</div>
     <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}`}
@@ -719,15 +788,20 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
   const others=LIB.projects.filter(x=>x.id!==PID&&(!q||x.name.toLowerCase().includes(q)))
     .sort((a,b)=>{if(sort==='az')return a.name.localeCompare(b.name);const t=x=>Date.parse(opened[x.id]||x.created||0)||0;return t(b)-t(a)});
   $('#projects').innerHTML=!LIB.projects.length?'<div class="pm" style="padding:0 10px">No projects yet. Click + New project.</div>':
-    (p?`<div class="plabel open">OPEN PROJECT</div>${projRow(p,true)}<div class="sub">${p.mode?`<div class="small" style="margin-bottom:6px;color:${p.mode==='archive'?'#8fe0d4':'#d6d3cc'}">${p.mode==='archive'?'Linked Media · leaves footage in place':'Managed Media · moves selects to 01_Selects'}</div>`:''}<div class="pm" style="margin-bottom:4px">${p.mode==='shoot'?'Rushes folder':'Footage folders'}</div>${p.sources.map(s=>{const cs=Object.values(CAT.clips).filter(c=>folderOf(c,p)===s),fe=(p.folder_episodes||{})[s]||'';
+    (p?`<div class="plabel open">OPEN PROJECT</div>${projRow(p,true)}`:'')+
+    (LIB.projects.length>1?`<div class="plabel oth">OTHER PROJECTS · ${LIB.projects.length-1}</div>${others.map(x=>projRow(x,false)).join('')||'<div class="pm" style="padding:0 10px">No projects match that search.</div>'}`:'');
+  const none='<div class="pm">Open or create a project first.</div>';
+  $('#srcMode').innerHTML=!p?'':`<div class="blk"><h5>Footage</h5><div class="mseg2" id="modeSw"><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked Media<span>leaves in place</span></button><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed Media<span>moves selects</span></button></div>
+     <div class="pm" style="margin-top:4px">${p.mode==='archive'?'Linked Media leaves footage where it is.':'Managed Media moves selects to 01_Selects.'}</div></div>`;
+  $('#srcFolders').innerHTML=!p?none:`<div class="blk"><h5>${p.mode==='shoot'?'Rushes folder':'Footage folders'} <span class="pm">${p.sources.length}</span></h5>${p.sources.map(s=>{const cs=Object.values(CAT.clips).filter(c=>folderOf(c,p)===s),fe=(p.folder_episodes||{})[s]||'';
          return `<div class="src"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div class="pn" style="font-size:12px">${manyFolders(p)?fdot(s,p):''}${esc(folderName(s))}</div><span class="pm" style="white-space:nowrap">${cs.length} clip${cs.length===1?'':'s'} · ${cs.filter(isSel).length} approved</span></div><div class="pm">${esc(s)}</div>
          ${nkLink(p)?`<div class="fepr"><span class="pm">Episode</span><select data-fep="${esc(s)}"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}" ${sameId(e.id,fe)?'selected':''}>${esc(epLabel(e))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}
        ${ADDSRC?`<div class="nkpick"><div class="pn" style="font-size:12px">${esc(folderName(ADDSRC))}</div><div class="pm">${esc(ADDSRC)}</div>
          <div class="fepr" style="margin-top:8px"><span style="font-size:12px">Which episode is it for?</span><select id="addSrcEp"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}">${esc(epLabel(e))}</option>`).join('')}</select></div>
          <div class="sendrow" style="margin-top:8px;justify-content:flex-end"><button id="addSrcNo">Cancel</button><button class="primary" id="addSrcGo" style="flex:none">Add folder</button></div></div>`:''}
-       <div class="addl" id="addSrc">+ Add footage folder</div><div class="addl" id="rescan">↻ Check for new clips</div><div class="addl" id="renProj">✎ Rename project…</div>${nkLib(p)}
-       <div class="pm" style="margin:8px 0 4px">Send mode</div><div class="mseg2" id="modeSw"><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed<span>moves selects</span></button><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked<span>leaves in place</span></button></div><div class="addl" id="rmProj" style="color:#e07a7a">✕ Remove project…</div></div>`:'')+
-    (LIB.projects.length>1?`<div class="plabel oth">OTHER PROJECTS · ${LIB.projects.length-1}</div>${others.map(x=>projRow(x,false)).join('')||'<div class="pm" style="padding:0 10px">No projects match that search.</div>'}`:'');
+       <div class="addl" id="addSrc">+ Add footage folder</div><div class="addl" id="rescan">↻ Check for new clips</div><div class="addl" id="renProj">✎ Rename project…</div>
+       <div class="addl" id="rmProj" style="color:#e07a7a">✕ Remove project…</div></div>`;
+  $('#nkPanel').innerHTML=!p?none:(nkLib(p)||'<div class="pm">Not linked. To link projects to Notion, connect it first in Settings › Notion.</div>')+(nkLink(p)?'<div class="pm" style="margin-top:8px">This panel links the project. The Notion connection itself (token, databases) is in Settings › Notion.</div>':'');
   const addSrc=async(path,ep)=>{const res=await api(`/api/p/${PID}/update`,{add_source:path,...(ep?{add_source_episode:ep}:{})});ADDSRC=null;if(res.error){renderProjects();return toast(esc(res.error))}await refreshAll();startPoll()};
   const a=$('#addSrc');if(a)a.onclick=async e=>{e.stopPropagation();const path=await chooseFolder('Add a footage folder to this project');if(!path)return;
     if(nkLink()&&(nkLink().episodes||[]).length){ADDSRC=path;renderProjects();return}  // linked: ask which episode first
@@ -762,24 +836,28 @@ function renderPeopleSide(){const cs=Object.values(CAT.clips),count=id=>cs.filte
     `<div class="pm" style="padding:2px 4px">${LIB.people.length?'No one tagged in this project yet.':'No people yet.'} Add people to clips in the clip panel, or crop a face from a frame.</div>`;
   document.querySelectorAll('#pplSide .ppl-i').forEach(el=>el.onclick=()=>{$('#fperson').value=el.dataset.p;setTab('clips');render()});
 }
-$('#openPeople').onclick=()=>setTab('people');
+$('#openPeople').onclick=()=>openManage('people');
 $('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!n)return;const r=await api('/api/people',{action:'add',name:n});if(r.error)return toast(esc(r.error));await refreshLib();buildFilters();if($('#peopleView').classList.contains('on'))renderPeoplePage()};
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
-  await loadCat();renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';startPoll();
+  {const l=nkLink();$('#fepisode').value='';await loadCat();if(l&&l.episode&&[...$('#fepisode').options].some(o=>o.value===l.episode)){$('#fepisode').value=l.episode;render()}}
+  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';startPoll();showSec(store.get(secKey(),SEC));
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
   buildFilters();render();renderSend()}
 async function refreshAll(){await refreshLib();await loadCat();renderSide();renderSend()}
 let wasRun=false,doneT=null;
-function setProgress(s){const bar=$('#pprog'),st=$('#pstatus');
-  if(!s){bar.className='pprog';st.innerHTML='';return}
-  if(s.state==='running'){const ai=/^Describing/.test(s.stage||''),pct=s.total?Math.round(100*s.done/s.total):null;
-    bar.className='pprog on'+(pct==null?' ind':'');bar.querySelector('i').style.width=pct==null?'':pct+'%';
-    st.className='st';st.innerHTML=esc(`${s.stage}${s.total?` ${s.done} of ${s.total}`:''}…`)+(ai&&s.cost?` <span class="muted">US$${(+s.cost).toFixed(3)} so far</span>`:'')+(s.failed?` (${s.failed} ${ai?'failed':"couldn't be read"})`:'')+(ai?' <button class="link" id="aiStop">Stop</button>':'');
+// one thin bar per running job, in the colour of the section doing it (v1.17)
+const JOBCOL=[[/^Describing|^Tidying/,'#818cf8','AI describing'],[/people/i,'#46b866','Finding people'],[/Notion/,'#3fb6a8','Sending to Notion'],[/^Reading|^Updating clip|^Looking up|movement/i,'#e879a8',null],[/preview|^Scanning/i,'#a855f7',null]];
+function jobOf(stage){const j=JOBCOL.find(x=>x[0].test(stage||''));return {col:j?j[1]:'#a855f7',label:(j&&j[2])||stage||'Working'}}
+function setProgress(s){const bars=$('#pbars'),st=$('#pstatus');
+  if(!s){bars.innerHTML='';st.innerHTML='';return}
+  if(s.state==='running'){const ai=/^Describing/.test(s.stage||''),pct=s.total?Math.round(100*s.done/s.total):null,j=jobOf(s.stage);
+    bars.innerHTML=`<div class="pbr ${pct==null?'ind':''}" title="${esc(s.stage||'')}"><span>${esc(ai?j.label:(s.stage||j.label))}</span><span class="pt"><i style="background:${j.col};${pct==null?'':'width:'+pct+'%'}"></i></span><span class="pn">${s.total?`${s.done}/${s.total}`:''}</span></div>`;
+    st.className='st';st.innerHTML=(ai&&s.cost?` <span class="muted">US$${(+s.cost).toFixed(3)} so far</span>`:'')+(s.failed?` (${s.failed} ${ai?'failed':"couldn't be read"})`:'')+(ai?' <button class="link" id="aiStop">Stop</button>':'');
     const stp=$('#aiStop');if(stp)stp.onclick=()=>{api(`/api/p/${PID}/describe/cancel`,{});toast('Stopping after the clips in progress…')};return}
-  bar.className='pprog';
+  bars.innerHTML='';
   if(s.state==='error'){st.className='st err';st.innerHTML=esc('Problem: '+(s.message||'something went wrong'))+' <button class="link" id="stX">dismiss</button>';$('#stX').onclick=()=>setProgress(null);return}
   st.className='st done';st.innerHTML='✓ '+esc(s.message||'Done');clearTimeout(doneT);doneT=setTimeout(()=>{if(!wasRun)setProgress(null)},8000)}
 let STOPPED=false;
@@ -886,30 +964,30 @@ $('#npCreate').onclick=async()=>{const meta={};document.querySelectorAll('[data-
   await refreshLib();openProject(r.id)};
 
 // ---------- settings ----------
-function renderAIPanel(){
-  $('#aiPanel').innerHTML=`
-   <div class="blk"><h5>AI describer</h5>
-    <div class="aiseg" id="aiDef">${['off','local','claude'].map(e=>`<button data-e="${e}" class="${(SET.ai_engine||'off')===e?'on':''}">${{off:'Off',local:'Local',claude:'Claude'}[e]}</button>`).join('')}</div>
-    <div id="aiBox"><div class="pm">Checking…</div></div>
-    ${(SET.ai_engine||'off')!=='off'?`<label class="pm" style="margin-top:10px;display:block">Image size sent to AI</label>
+function renderAIPanel(){const on=engOf(proj())!=='off';
+  $('#aiDesc').innerHTML=`<div class="blk"><h5>How clips are described <span class="pm">all projects</span></h5>
+    ${on?`<div class="sw ${SET.ai_auto?'on':''}" id="aiAuto"><span class="tr"></span><span>Automatic: describe new footage as it's processed${SET.ai_auto?' (on)':' (off)'}</span></div>
+    <label class="pm" style="margin-top:10px;display:block">Image size sent to AI</label>
     <div class="aiseg" id="aiPx">${[768,1024,1536].map(v=>`<button data-v="${v}" class="${(+SET.ai_px||768)===v?'on':''}">${v} px</button>`).join('')}</div>
-    <div class="pm">Long edge of each frame. Bigger shows more detail but is slower on Local and costs more on Claude. Above 960 px the frames are read from the original footage, so its drive needs to be connected (otherwise the preview is used).</div>`:''}
-    ${(SET.ai_engine||'off')!=='off'?`<div class="sw ${SET.ai_auto?'on':''}" id="aiAuto"><span class="tr"></span><span>Automatic: describe new footage as it's processed${SET.ai_auto?' (on)':' (off)'}</span></div>`:''}
-    <div class="pm">Your usual choice: new projects start with it, and projects without their own choice use it. Set up Local's model or Claude's key here. Then use <b>✦ Describe with AI</b> above, or at the top of the clips. Your own edits are never overwritten.</div>
-   </div>
-   <div class="blk"><h5>People recognition</h5>
+    <div class="pm">Long edge of each frame. Bigger shows more detail but is slower on Local and costs more on Claude. Above 960 px the frames are read from the original footage, so its drive needs to be connected (otherwise the preview is used).</div>`
+    :'<div class="pm">The AI describer is off for this project. Choose Local or Claude above.</div>'}
+    <div class="pm" style="margin-top:6px">Your own edits are never overwritten.</div></div>`;
+  $('#aiDefBox').innerHTML=`<div class="blk"><h5>AI describer for new projects</h5>
+    <div class="aiseg" id="aiDef">${['off','local','claude'].map(e=>`<button data-e="${e}" class="${(SET.ai_engine||'off')===e?'on':''}">${{off:'Off',local:'Local',claude:'Claude'}[e]}</button>`).join('')}</div>
+    <div class="pm">Your usual choice: new projects start with it, and projects without their own choice use it. Each project can change it in AI › Describe.</div></div>`;
+  $('#fcSet').innerHTML=`<div class="blk">
     <div class="sw ${SET.faces_on?'on':''}" id="fcOn"><span class="tr"></span><span>Find and tag people in new footage${SET.faces_on?' (on)':' (off)'}</span></div>
     <div id="fcBox"></div>
-    <div class="pm">Runs on this Mac only. Known people are tagged with a confidence light; unknown faces wait in the People tab for a name or Reject.</div>
+    <div class="pm">Runs on this Mac only. Known people are tagged with a confidence light; unknown faces wait in People › Faces for a name or Reject. The green and red levels are in Settings › Defaults.</div>
    </div>`;
-  document.querySelectorAll('#aiDef button').forEach(b=>b.onclick=async()=>{SET=(await api('/api/settings',{ai_engine:b.dataset.e})).settings;renderAIPanel();renderTact(proj())});
+  document.querySelectorAll('#aiDef button').forEach(b=>b.onclick=async()=>{SET=(await api('/api/settings',{ai_engine:b.dataset.e})).settings;renderAIPanel();renderTact(proj());renderSettings()});
   document.querySelectorAll('#aiPx button').forEach(b=>b.onclick=async()=>{SET=(await api('/api/settings',{ai_px:+b.dataset.v})).settings;renderAIPanel()});
   const au=$('#aiAuto');if(au)au.onclick=async()=>{const on=!SET.ai_auto;SET=(await api('/api/settings',{ai_auto:on})).settings;renderAIPanel();
     if(on&&PID){const n=Object.values(CAT.clips).filter(c=>!(c.ai&&c.ai.description)).length;
       if(n&&confirm(`Automatic describing will run on new footage from now on.\n\n${n} clip${n===1?'':'s'} in this project don't have a description yet. Describe them now?`)){
         const r=await api(`/api/p/${PID}/describe`,{scope:'untagged'});if(r.error)toast(esc(r.error));else{toast(`Describing ${r.count} clips…`);startPoll()}}}};
   fillAI();fillFaces();
-  $('#fcOn').onclick=async()=>{const on=!SET.faces_on;SET=(await api('/api/settings',{faces_on:on})).settings;renderAIPanel();renderTact(proj());
+  $('#fcOn').onclick=async()=>{const on=!SET.faces_on;SET=(await api('/api/settings',{faces_on:on})).settings;renderAIPanel();renderTact(proj());renderPeoplePanels();
     if(on&&PID&&FC&&FC.models){const n=Object.values(CAT.clips).filter(c=>!c.faces).length;
       if(n&&confirm(`${n} clip${n===1?'':'s'} in this project haven't been checked for people yet. Look for people now?`)){const r=await api(`/api/p/${PID}/faces/scan`,{});if(r.error)toast(esc(r.error));else{toast('Looking for people…');startPoll()}}}};
 }
@@ -939,46 +1017,48 @@ async function renderNotion(){const box=$('#notionPanel');if(!box)return;try{NT=
   box.querySelectorAll('[data-ntid]').forEach(i=>i.onchange=async()=>{NT=await api('/api/notion/ids',{ids:{[i.dataset.ntid]:i.value}});delete NTRES[i.dataset.ntid];renderNotion()});
   const ck=$('#ntCheck');if(ck)ck.onclick=async()=>{ck.disabled=true;ck.textContent='Checking…';const r=await api('/api/notion/check',{});NTRES=r.results||{};renderNotion()};
 }
-function renderSettings(){const p=proj();renderAIPanel();renderNotion();if(!p){$('#settings').innerHTML='<div class="pm">Create a project to see its settings.</div>';$('#sendSettings').innerHTML='';return}
+function renderSettings(){const p=proj();renderAIPanel();renderNotion();renderThr();renderDetMeta();
+  if(!p){['#srcName','#srcNaming','#detBasic','#aiProj'].forEach(q=>$(q).innerHTML='');$('#srcName').innerHTML='<div class="pm">Create a project to see its settings.</div>';$('#sendSettings').innerHTML='';return}
   const toks=p.name_tokens||OPT.default_tokens,sep=p.name_sep??OPT.default_sep;
   const ex=(SEL&&CAT.clips[SEL])||Object.values(CAT.clips).find(c=>c.review.status==='approved')||Object.values(CAT.clips)[0];
-  $('#settings').innerHTML=`
-   <div class="blk"><h5>Project details</h5>
-    <label>Project name</label><input data-pf="name" value="${esc(p.name)}">
-    <label>Client / commissioned by</label><input data-pf="client" value="${esc(p.client||'')}" placeholder="optional">
-    <label>Location (used when a clip has no GPS)</label><input data-pf="location" value="${esc(p.location||'')}" placeholder="optional">
-   </div>
-   <div class="blk"><h5>Clip names in Resolve</h5>
+  $('#srcName').innerHTML=`<div class="blk"><label>Project name</label><input data-pf="name" value="${esc(p.name)}"></div>`;
+  $('#srcNaming').innerHTML=`<div class="blk"><h5>Shoot type (clip names in Resolve)</h5>
     ${stSegHtml(shootTypeOf(p),'stSt')}
     <div style="margin-top:8px">${tokEdHtml('st',toks,sep)}</div>
     <div class="example">${ex?esc(autoName(ex)):'(no clips yet)'}</div>
     <div class="pm" style="margin-top:4px">Picking Scripted or Unscripted replaces the tokens with that preset. Dragging, adding or removing a token switches this to Custom. Empty tokens drop out. ${ex?'Example: '+esc(ex.id.slice(-4)):''}</div>
-   </div>
-   <div class="blk"><h5>AI describer for this project</h5>
+   </div>`;
+  $('#detBasic').innerHTML=`<div class="blk">
+    <label>Client / commissioned by</label><input data-pf="client" value="${esc(p.client||'')}" placeholder="optional">
+    <label>Location (used when a clip has no GPS)</label><input data-pf="location" value="${esc(p.location||'')}" placeholder="optional">
+   </div>`;
+  $('#aiProj').innerHTML=`<div class="blk"><h5>Engine for this project</h5>
     <div class="aiseg" id="pAI">${['off','local','claude'].map(e=>`<button data-e="${e}" class="${engOf(p)===e?'on':''}">${{off:'Off',local:'Local',claude:'Claude'}[e]}</button>`).join('')}</div>
-    <div class="pm">${p.ai_engine?'Chosen for this project.':'Following your usual choice in Settings › AI describer.'} Local's model and Claude's key are set up there.</div>
-   </div>
-   <div class="blk"><h5>Camera movement confidence</h5>
-    <div class="thr"><div><label><span class="dot green"></span> Green from %</label><input type="number" id="cg" min="1" max="100" value="${SET.conf_green}"></div>
-    <div><label><span class="dot red"></span> Red below %</label><input type="number" id="cr" min="0" max="99" value="${SET.conf_red}"></div></div>
-    <div class="pm" style="margin-top:4px">Only green or confirmed movement is sent to Resolve. Applies to all projects.</div>
+    <div class="pm">${p.ai_engine?'Chosen for this project.':'Following your default in Settings › Defaults.'} Local's model and Claude's key are in Settings › AI.</div>
    </div>`;
   $('#sendSettings').innerHTML=`   <div class="blk"><h5>Draft timeline template</h5>
     <label class="pm">Template bin</label><input id="tlBin" value="${esc(SET.tl_bin||'')}" placeholder="00_Timelines/00.01_Working">
     <label class="pm" style="margin-top:6px;display:block">Template timeline name</label><input id="tlTpl" value="${esc(SET.tl_template||'')}" placeholder="First timeline in that bin">
     <div class="pm" style="margin-top:4px">The Resolve script duplicates this timeline and puts the approved clips on V1, in that bin. With no template found it makes a plain timeline. Applies to all projects.</div>
    </div>`;
-  document.querySelectorAll('[data-pf]').forEach(i=>i.onchange=async()=>{await api(`/api/p/${PID}/update`,{[i.dataset.pf]:i.value});await refreshLib();render();if(SEL)select(SEL)});
+  document.querySelectorAll('#srcName [data-pf],#detBasic [data-pf]').forEach(i=>i.onchange=async()=>{await api(`/api/p/${PID}/update`,{[i.dataset.pf]:i.value});await refreshLib();render();if(SEL)select(SEL)});
   const upd=async d=>{await api(`/api/p/${PID}/update`,d);await refreshLib();render();if(SEL)select(SEL)};
   bindTokEd('st',toks,t=>upd({name_tokens:t,shoot_type:'custom'}),v=>upd({name_sep:v}));
   document.querySelectorAll('#stSt [data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;
     upd(k==='custom'?{shoot_type:'custom'}:{shoot_type:k,name_tokens:[...OPT.presets[k]]})});
   document.querySelectorAll('#pAI button').forEach(b=>b.onclick=()=>upd({ai_engine:b.dataset.e}));
-  const saveThr=async()=>{const g=+$('#cg').value,r=+$('#cr').value;if(r>=g)return toast('Red has to be below green.');SET=(await api('/api/settings',{conf_green:g,conf_red:r})).settings;render();if(SEL)select(SEL)};
-  $('#cg').onchange=saveThr;$('#cr').onchange=saveThr;
   const saveTl=async()=>{SET=(await api('/api/settings',{tl_bin:$('#tlBin').value,tl_template:$('#tlTpl').value})).settings;toast('Saved. Used from the next Send.')};
   $('#tlBin').onchange=saveTl;$('#tlTpl').onchange=saveTl;
 }
+// confidence lights: one pair of thresholds, used for camera movement and for people recognition (Settings › Defaults)
+function renderThr(){const box=$('#setThr');if(!box||box.contains(document.activeElement))return;
+  box.innerHTML=`<div class="blk"><h5>Confidence lights</h5>
+    <div class="thr"><div><label><span class="dot green"></span> Green from %</label><input type="number" id="cg" min="1" max="100" value="${SET.conf_green}"></div>
+    <div><label><span class="dot red"></span> Red below %</label><input type="number" id="cr" min="0" max="99" value="${SET.conf_red}"></div></div>
+    <div class="pm" style="margin-top:4px">Used for camera movement and for people recognition. Only green or confirmed movement (and people) is sent to Resolve. Applies to all projects.</div>
+   </div>`;
+  const saveThr=async()=>{const g=+$('#cg').value,r=+$('#cr').value;if(r>=g)return toast('Red has to be below green.');SET=(await api('/api/settings',{conf_green:g,conf_red:r})).settings;render();if(SEL)select(SEL)};
+  $('#cg').onchange=saveThr;$('#cr').onchange=saveThr}
 
 // ---------- AI describer ----------
 let AI=null;
@@ -989,7 +1069,7 @@ async function fillAI(){AI=await api('/api/ai');const box=$('#aiBox');if(!box)re
       :`<div class="aist bad">Ollama is running but has no vision model yet. In Terminal: <code>ollama pull qwen2.5vl:7b</code>, then click <button class="link" id="aiRe">check again</button>.</div>`)
      :`<div class="aist bad">Ollama isn't running. Install it from ollama.com, open it, then <button class="link" id="aiRe">check again</button>.</div>`}
     ${o.running&&cur&&!vis.some(m=>m.name===cur)?`<div class="aist bad">“${esc(cur)}” isn't installed any more.</div>`:''}
-    ${o.running&&cur&&vis.some(m=>m.name===cur)?`<div class="pm">${(o.loaded||[]).includes(cur)?'Loaded and ready.':'Loading the model in the background…'}</div>`:''}
+    ${o.running&&cur&&vis.some(m=>m.name===cur)?`<div class="pm">${(o.loaded||[]).includes(cur)?'Loaded and ready.':eng==='local'?'Loading the model in the background…':'Loads when a project uses Local.'}</div>`:''}
     ${o.running?`<label class="pm" style="margin-top:8px;display:block">Keep the model loaded for</label>
     <select id="aiKeep">${[5,15,30,60].map(m=>`<option value="${m}" ${(+SET.ollama_keep||30)===m?'selected':''}>${m} minutes after the last clip</option>`).join('')}</select>
     <label class="pm" style="margin-top:10px;display:block">Recommended vision models</label>
@@ -1001,7 +1081,7 @@ async function fillAI(){AI=await api('/api/ai');const box=$('#aiBox');if(!box)re
     ${AI.key_from_env?'<div class="aist ok">Using the ANTHROPIC_API_KEY environment variable.</div>':AI.has_key?
       `<div class="aist ok">Key saved on this Mac ✓ <button class="link" id="aiTest">Test</button> · <button class="link" id="aiClr">Remove</button></div>`:
       `<div class="keyrow"><input id="aiKey" type="password" placeholder="sk-ant-…" autocomplete="off"><button id="aiSave">Save</button></div><div class="pm">Create one at platform.claude.com › API keys. It's stored only on this Mac.</div>`}`;
-  box.innerHTML=eng==='off'?'<div class="pm">Turned off. Choose Local or Claude to describe clips.</div>':eng==='local'?local:claude;
+  box.innerHTML=`<div class="blk"><h5>Claude</h5>${claude}</div><div class="blk"><h5>Local (Ollama)</h5>${local}</div>`;
   const lm=$('#aiLM');if(lm)lm.onchange=async e=>{SET=(await api('/api/settings',{ollama_model:e.target.value})).settings;toast('Local model saved.');renderTact(proj());fillAI()};
   const cm=$('#aiCM');if(cm)cm.onchange=async e=>{SET=(await api('/api/settings',{claude_model:e.target.value})).settings};
   const re=$('#aiRe');if(re)re.onclick=()=>fillAI();
@@ -1017,23 +1097,23 @@ const engOf=p=>((p&&['off','local','claude'].includes(p.ai_engine))?p.ai_engine:
 function aiReady(){const e=engOf(proj());return e==='claude'||(e==='local'&&SET.ollama_model)}
 function aiLabel(){return engOf(proj())==='claude'?(((AI&&AI.claude_models[SET.claude_model||'claude-haiku-5-5'])||{}).label||'Claude').replace(/ \(.*/,''):'Local · '+(SET.ollama_model||'no model chosen')}
 function renderTact(p){const t=$('#tact');if(!t)return;if(!p){t.innerHTML='';return}
-  t.innerHTML=`<button class="ai" id="aiOpen" title="${aiReady()?esc('Uses '+aiLabel()):'Set up the AI describer in Settings first'}">✦ Describe with AI</button><button id="aiTidy" title="Merge similar scene names across the whole project">Tidy scenes</button>${SET.faces_on?'<button id="fcScan" title="Look for faces in clips that haven\'t been checked yet, and tag known people">Find people</button>':''}`;
+  t.innerHTML=`<button class="ai" id="aiOpen" title="${aiReady()?esc('Uses '+aiLabel()):'Set up the AI describer in AI › Describe first'}">✦ Describe with AI</button><button id="aiTidy" title="Merge similar scene names across the whole project">Tidy scenes</button>${SET.faces_on?'<button id="fcScan" title="Look for faces in clips that haven\'t been checked yet, and tag known people">Find people</button>':''}`;
   const fs=$('#fcScan');if(fs)fs.onclick=async()=>{const r=await api(`/api/p/${PID}/faces/scan`,{});if(r.error)return toast(esc(r.error),6000);toast('Looking for people…');startPoll()};
   $('#aiOpen').onclick=openAI;
-  $('#aiTidy').onclick=async()=>{if(!aiReady())return toast('Set up the AI describer under Settings first: choose Local or Claude.');
+  $('#aiTidy').onclick=async()=>{if(!aiReady())return toast('Choose Local or Claude in AI › Describe first.');
     const r=await api(`/api/p/${PID}/describe/tidy`,{});if(r.error)return toast(esc(r.error));toast('Tidying scene names across the project…');startPoll()}}
 async function openAI(){if(!PID)return;
-  if(!aiReady()){toast(engOf(proj())==='local'?'Choose a local model under Settings › AI describer first.':'Set up the AI describer under Settings first: choose Local or Claude.',6000);return}
+  if(!aiReady()){toast(engOf(proj())==='local'?'Choose a local model in Settings › AI first.':'Choose Local or Claude in AI › Describe first.',6000);return}
   if(!AI)AI=await api('/api/ai');$('#aiErr').textContent='';$('#aimodal').classList.add('on');aiRefresh()}
 function aiScope(){const v=document.querySelector('input[name=aiscope]:checked').value;return v==='shown'?{scope:'ids',ids:LIST.map(c=>c.id)}:{scope:v}}
-async function aiRefresh(){const aiEngine=engOf(proj());$('#aiEng').innerHTML=`Using <b>${esc(aiLabel())}</b> <span class="muted">(change in this project's Settings)</span>`;
+async function aiRefresh(){const aiEngine=engOf(proj());$('#aiEng').innerHTML=`Using <b>${esc(aiLabel())}</b> <span class="muted">(change in AI › Describe)</span>`;
   const r=await api(`/api/p/${PID}/describe/estimate`,{...aiScope(),model:SET.claude_model});
   $('#aiEst').innerHTML=`${r.count} clip${r.count===1?'':'s'}. `+(aiEngine==='claude'?`Estimated cost about <b>US$${r.cost<0.01?r.cost.toFixed(3):r.cost.toFixed(2)}</b> with ${esc((AI&&AI.claude_models[SET.claude_model||'claude-haiku-5-5']||{}).label||'Claude')}.`:`Free, on this Mac${SET.ollama_model?' with '+esc(SET.ollama_model):''}. Allow roughly 10 to 60 seconds a clip.`)+` <span class="muted">Frames sent at ${r.px||768} px.</span>`;
   $('#aiGo').disabled=!r.count}
 document.querySelectorAll('input[name=aiscope]').forEach(i=>i.onchange=aiRefresh);
 $('#aiCancel').onclick=()=>$('#aimodal').classList.remove('on');
 $('#aiGo').onclick=async()=>{const r=await api(`/api/p/${PID}/describe`,{...aiScope()});if(r.error){$('#aiErr').textContent=r.error;return}
-  $('#aimodal').classList.remove('on');toast(`Describing ${r.count} clip${r.count===1?'':'s'}. Progress shows next to the project title.`);startPoll()};
+  $('#aimodal').classList.remove('on');toast(`Describing ${r.count} clip${r.count===1?'':'s'}. Progress shows under the project name.`);startPoll()};
 
 // ---------- people recognition ----------
 let FC=null,GROUPF=null,FGN=0;
@@ -1051,36 +1131,56 @@ async function facesSection(){FGN=0;if(!PID||!SET.faces_on)return '';const r=awa
    <div class="fgrid">${gs.map(g=>`<div class="fgroup" data-g="${esc(g.id)}"><div class="fcrops">${g.crops.map(c=>`<img src="${mp(c)}" alt="">`).join('')}</div>
      <div class="pm">In ${g.clips.length} clip${g.clips.length===1?'':'s'} <button class="link" data-show="${esc(g.id)}">show</button></div>
      <div class="frow"><input list="peopleList" placeholder="Name…" data-name="${esc(g.id)}"><button class="primary" data-save="${esc(g.id)}">Save</button><button data-rej="${esc(g.id)}">Reject</button></div></div>`).join('')}</div></div>`}
-function bindFaces(){const pv=$('#peopleView');
+const facesAgain=()=>{if($('#peopleView').classList.contains('on'))renderPeoplePage();renderPeoplePanels()};
+function bindFaces(pv=$('#peopleView')){
   const save=async gid=>{const v=pv.querySelector(`[data-name="${CSS.escape(gid)}"]`).value.trim();if(!v)return toast('Type a name first.');
     const known=LIB.people.find(p=>p.name.toLowerCase()===v.toLowerCase());
     const r=await api(`/api/p/${PID}/faces/name`,known?{group:gid,person:known.id}:{group:gid,name:v});if(r.error)return toast(esc(r.error));
-    toast(`Tagged ${esc(v)}.`);await refreshLib();await loadCat();renderPeoplePage()};
+    toast(`Tagged ${esc(v)}.`);await refreshLib();await loadCat();facesAgain()};
   pv.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>save(b.dataset.save));
   pv.querySelectorAll('[data-name]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')save(i.dataset.name)});
   pv.querySelectorAll('[data-rej]').forEach(b=>b.onclick=async()=>{const r=await api(`/api/p/${PID}/faces/reject`,{group:b.dataset.rej});if(r.error)return toast(esc(r.error));
-    toast('Rejected. That face will be ignored from now on.');await loadCat();renderPeoplePage()});
+    toast('Rejected. That face will be ignored from now on.');await loadCat();facesAgain()});
   pv.querySelectorAll('[data-show]').forEach(b=>b.onclick=async()=>{const r=await api(`/api/p/${PID}/faces/groups`,{});const g=(r.groups||[]).find(x=>x.id===b.dataset.show);if(!g)return;
     GROUPF=g.clips;setTab('clips');render();select(g.clips[0])})}
 
-// ---------- tool panels ----------
-function showTP(k){if(!document.getElementById('tp-'+k))k='library';store.set('fs.tp',k);
-  document.querySelectorAll('.ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.tp===k));
-  document.querySelectorAll('.tp').forEach(x=>x.classList.toggle('on',x.id==='tp-'+k));if(k==='filter')renderFilterPanel();if(k==='meta'&&typeof renderMetaPanel==='function')renderMetaPanel()}
-document.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>showTP(b.dataset.tp));
+// ---------- Binder Sections (v1.17): section bar on the far left, panel tabs in the section column ----------
+const SECNAME={library:'Library',ai:'AI',filter:'Filter',people:'People',meta:'Metadata',vocab:'Vocabulary',send:'Send',settings:'Settings'};
+const SECPANS=k=>[...document.querySelectorAll(`.ptabs[data-sec="${k}"] button`)].map(b=>b.dataset.pan);
+const OLDTP={library:'library',filter:'filter',ai:'ai',meta:'meta',send:'send',settings:'settings'};
+let SEC='library';
+const secKey=()=>'fs.sec.'+(PID||'none'),panKey=k=>'fs.pan.'+(PID||'none')+'.'+k;
+function showSec(k,pan){if(!SECNAME[k])k='library';SEC=k;store.set(secKey(),k);
+  const pans=SECPANS(k);pan=pan&&pans.includes(pan)?pan:store.get(panKey(k),pans[0]);if(!pans.includes(pan))pan=pans[0];store.set(panKey(k),pan);
+  document.querySelectorAll('.bsec[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===k));
+  document.querySelectorAll('.ptabs').forEach(n=>{n.classList.toggle('on',n.dataset.sec===k);n.querySelectorAll('button').forEach(b=>b.classList.toggle('on',n.dataset.sec===k&&b.dataset.pan===pan))});
+  document.querySelectorAll('.side .tp').forEach(x=>x.classList.toggle('on',x.id===`bp-${k}-${pan}`));
+  $('#secName').textContent=SECNAME[k];
+  const mg=$('#secManage'),man=document.body.classList.contains('manage');
+  mg.style.display=k==='people'||k==='vocab'?'':'none';mg.textContent=man&&$(`#${k==='people'?'people':'vocab'}View`).classList.contains('on')?'← Back to clips':'Manage all';
+  if(k==='filter')renderFilterPanel();if(k==='meta'&&typeof renderMetaPanel==='function')renderMetaPanel();
+  if(k==='people')renderPeoplePanels();if(k==='vocab')renderVocabPanels();if(k==='send')renderSendHist();if(k==='settings'&&pan==='app')renderAppInfo()}
+// the old tool-tab names still work (other code opens a panel by name)
+function showTP(k){const map={library:['library'],filter:['filter'],ai:['ai','describe'],meta:['meta','fields'],send:['send','send'],settings:['settings']};const m=map[k]||['library'];showSec(m[0],m[1])}
+document.querySelectorAll('.bsec[data-sec]').forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
+document.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>showSec(b.closest('.ptabs').dataset.sec,b.dataset.pan));
+$('#quitRail').onclick=()=>$('#quitBtn').click();
+function openManage(k){showSec(k);setTab(k==='people'?'people':'vocab')}
+$('#secManage').onclick=()=>{const k=SEC,v=k==='people'?'people':'vocab';if(document.body.classList.contains('manage')&&$('#'+v+'View').classList.contains('on'))setTab('clips');else openManage(k)};
+$('#mbackBtn').onclick=()=>setTab('clips');
 document.querySelectorAll('[data-proxy]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.proxy);
-  if(t)t.click();else toast(b.dataset.proxy==='fcScan'?'Turn on People recognition below first.':'Open a project first.')});
-setTimeout(()=>showTP(store.get('fs.tp','library'))); // after the whole script has run: the Metadata panel needs PFIELDS, defined further down
+  if(t)t.click();else toast(b.dataset.proxy==='fcScan'?'Turn on People recognition in Settings › Faces first.':'Open a project first.')});
+setTimeout(()=>showSec(store.get(secKey(),OLDTP[store.get('fs.tp','library')]||'library'))); // after the whole script has run: the Metadata panel needs PFIELDS, defined further down
 
 // ---------- filter panel (linked to the filter dropdowns above the clips) ----------
 const FPSHUT=new Set(store.get('fs.fpshut',['lens']));
-document.querySelectorAll('#tp-filter .fsec').forEach(sec=>{sec.classList.toggle('shut',FPSHUT.has(sec.dataset.fs));
+document.querySelectorAll('#bp-filter-filter .fsec').forEach(sec=>{sec.classList.toggle('shut',FPSHUT.has(sec.dataset.fs));
   sec.querySelector('.fsh').onclick=e=>{if(e.target.closest('.x'))return;const k=sec.dataset.fs;FPSHUT.has(k)?FPSHUT.delete(k):FPSHUT.add(k);store.set('fs.fpshut',[...FPSHUT]);sec.classList.toggle('shut',FPSHUT.has(k))}});
 $('#fReset').onclick=()=>$('#fpReset').onclick();
 $('#fpReset').onclick=()=>{XF='';['#fscene','#fepisode','#ffolder','#fstatus','#frole','#fperson','#fshot','#fmove','#flens'].forEach(id=>$(id).value='');$('#frate').value='0';$('#q').value='';
   ACTIVE.clear();saveActive();GROUPF=null;render()};
 const STATUS_DOT={unreviewed:'#8d8a83',approved:'#3d7fd9',ingested:'#3fae5c',rejected:'#d06060'};
-function renderFilterPanel(){if(!$('#tp-filter')||!$('#tp-filter').classList.contains('on'))return;
+function renderFilterPanel(){if(!$('#bp-filter-filter')||!$('#bp-filter-filter').classList.contains('on'))return;
   const cs=Object.values(CAT.clips),cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
   const fromSelect=(selId,count,dot,label)=>[...$(selId).options].filter(o=>o.value!==''&&o.value!=='0').map(o=>({v:o.value,l:label?label(o):o.textContent,n:cs.filter(c=>count(c,o.value)).length,dot:dot?dot(o.value):''}));
   const fill=(key,selId,items,note)=>{const cur=$(selId).value;
@@ -1096,14 +1196,14 @@ function renderFilterPanel(){if(!$('#tp-filter')||!$('#tp-filter').classList.con
   fill('shot','#fshot',fromSelect('#fshot',(c,v)=>eff(c,'shot_type')===v));
   fill('move','#fmove',fromSelect('#fmove',(c,v)=>v==='?needs'?['yellow','red'].includes(moveState(c).state):move(c)===v,v=>v==='?needs'?'#e2b23a':'#46b866'));
   fill('lens','#flens',fromSelect('#flens',(c,v)=>camLens(c)===v));
-  document.querySelectorAll('#tp-filter .frow').forEach(r=>r.onclick=()=>{const sel=$(r.dataset.sel),off=r.dataset.sel==='#frate'?'0':'';sel.value=sel.value===r.dataset.v?off:r.dataset.v;render()});
+  document.querySelectorAll('#bp-filter-filter .frow').forEach(r=>r.onclick=()=>{const sel=$(r.dataset.sel),off=r.dataset.sel==='#frate'?'0':'';const v=sel.value===r.dataset.v?off:r.dataset.v;if(r.dataset.sel==='#fepisode')return setEpView(v);sel.value=v;render()});
   // people
   $('#fn-people').textContent=(()=>{const n=new Set(cs.flatMap(pids)).size;return n?`${n} tagged`:''})();
   // keywords used in this project, most used first
   const cm=canon(),cnt={};cs.forEach(c=>new Set(kws(c).map(k=>cm[k.toLowerCase()]||k)).forEach(k=>cnt[k]=(cnt[k]||0)+1));
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,40);
   const on=t=>[...ACTIVE].some(a=>a.toLowerCase()===t.toLowerCase());
-  $('#fs-kw').innerHTML=top.length?`<div class="fkw">${top.map(([k,n])=>`<span class="${on(k)?'on':''}" data-kw="${esc(k)}">${esc(k)}<i>${n}</i></span>`).join('')}</div>${Object.keys(cnt).length>40?`<div class="pm" style="margin-top:6px">Top 40 of ${Object.keys(cnt).length}. See all in the Vocabulary tab.</div>`:''}`:'<div class="pm">No keywords yet.</div>';
+  $('#fs-kw').innerHTML=top.length?`<div class="fkw">${top.map(([k,n])=>`<span class="${on(k)?'on':''}" data-kw="${esc(k)}">${esc(k)}<i>${n}</i></span>`).join('')}</div>${Object.keys(cnt).length>40?`<div class="pm" style="margin-top:6px">Top 40 of ${Object.keys(cnt).length}. See all in Vocabulary › Manage all.</div>`:''}`:'<div class="pm">No keywords yet.</div>';
   $('#fn-kw').textContent=ACTIVE.size?`· ${ACTIVE.size} on (match ${MATCH})`:'';
   document.querySelectorAll('#fs-kw [data-kw]').forEach(x=>x.onclick=()=>{const k=x.dataset.kw,hit=[...ACTIVE].find(a=>a.toLowerCase()===k.toLowerCase());hit?ACTIVE.delete(hit):ACTIVE.add(k);saveActive();render()});
 }
@@ -1144,27 +1244,32 @@ function buildFilters(){const cs=Object.values(CAT.clips);
 function renderStats(){const cs=Object.values(CAT.clips),ap=cs.filter(c=>vstat(c)==='approved'),ing=cs.filter(c=>vstat(c)==='ingested'),SW=sentWord()==='sent';
   const ready=cs.filter(c=>c.thumbs&&c.thumbs.length&&c.proxy).length,pct=cs.length?ready/cs.length*100:0,unrev=cs.filter(c=>c.review.status==='unreviewed').length;
   const stat=(l,v,s,cls='',w='')=>`<div class="stat ${w}"><div class="sl">${l}</div><div class="sv ${cls}">${v}</div><div class="sm">${s}</div></div>`;
-  $('#stats').innerHTML=stat('Clips',cs.length,'Total runtime '+hms(cs.reduce((a,c)=>a+c.meta.duration,0)),'','wide')+
+  $('#stats').innerHTML=stat('Clips',cs.length,hms(cs.reduce((a,c)=>a+c.meta.duration,0)),'','wide')+
    `<div class="stat"><div class="sl">Processed</div><div class="sv">${ready}<span>/${cs.length}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`+
-   stat('Approved',ap.length,'Approved runtime '+hms(apRuntime(ap)),'ok','wide')+
-   stat(SW?'Sent':'Ingested',ing.length,ing.length?(SW?'Sent':'Ingested')+' runtime '+hms(apRuntime(ing)):(SW?'none sent yet':'none moved yet'),'ing','wide')+
+   stat('Approved',ap.length,hms(apRuntime(ap)),'ok','wide')+
+   stat(SW?'Sent':'Ingested',ing.length,ing.length?hms(apRuntime(ing)):'none yet','ing','wide')+
    stat('Rejected',cs.filter(c=>c.review.status==='rejected').length,'&nbsp;','bad')+
-   stat('Unreviewed',unrev,cs.length&&!unrev?'All reviewed':'&nbsp;')+
+   stat('Unreviewed',unrev,cs.length&&!unrev?'all done':'&nbsp;')+
    (()=>{const ids=new Set(cs.flatMap(pids)),tagged=cs.filter(c=>pids(c).length).length;
-     return `<div class="stat" style="cursor:pointer" id="pplStat" title="Open the People tab"><div class="sl">People</div><div class="sv" style="color:#6fd38a">${ids.size}</div><div class="sm">${tagged?`on ${tagged} clip${tagged===1?'':'s'}`:'none tagged yet'}</div></div>`})();
-  const ps=$('#pplStat');if(ps)ps.onclick=()=>setTab('people');
+     return `<div class="stat" style="cursor:pointer" id="pplStat" title="Open People › Manage all"><div class="sl">People</div><div class="sv" style="color:#6fd38a">${ids.size}</div><div class="sm">${tagged?`on ${tagged} clip${tagged===1?'':'s'}`:'none tagged yet'}</div></div>`})();
+  const ps=$('#pplStat');if(ps)ps.onclick=()=>openManage('people');
 }
+// Episode bar: All, each episode, No episode. Choosing an episode also narrows the scene picker (it was the Notion card's "Show").
+function renderEpBar(){const p=proj(),l=nkLink(p),eps=(l&&l.episodes)||[];$('#eplbl').style.display=$('#epchips').style.display=eps.length?'':'none';if(!eps.length){$('#epchips').innerHTML='';return}
+  const v=$('#fepisode').value,cs=Object.values(CAT.clips),none=cs.filter(c=>!epOf(c).id).length;
+  $('#epchips').innerHTML=`<button class="epchip ${!v?'on':''}" data-ep="">All</button>`+eps.map(e=>`<button class="epchip ${sameId(v,e.id)?'on':''}" data-ep="${esc(e.id)}" title="${esc(epLabel(e))}">${esc(epShort(e))}</button>`).join('')+(none?`<button class="epchip none ${v==='?none'?'on':''}" data-ep="?none">No episode <span class="pm">${none}</span></button>`:'');
+  $('#epchips').querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>setEpView(b.dataset.ep===v?'':b.dataset.ep))}
+async function setEpView(v){$('#fepisode').value=v;const l=nkLink(),want=v==='?none'?'':v;render();
+  if(l&&(l.episode||'')!==want){l.episode=want;const r=await api(`/api/p/${PID}/notion/episode`,{episode:want});if(r&&r.error)toast(esc(r.error))}}
 let XF='';const XFL={nodesc:'clips without a description',unsent:'selects not yet sent'};
 function render(){
   {const x=$('#xfChip');if(x){x.style.display=XF?'':'none';x.innerHTML=XF?`Showing only ${XFL[XF]} <button id="xfClear">× Show all</button>`:'';const b=$('#xfClear');if(b)b.onclick=()=>{XF='';render()}}}
   const p=proj();$('#ptitle').textContent=p?p.name:'No project selected';{const ls=p?(p.sends||[]).filter(x=>!x.undone).slice(-1)[0]:null;$('#pmeta').innerHTML=p?`${p.mode?`<span class="mtag ${p.mode}">${p.mode==='shoot'?'Managed':'Linked'}</span>`:''} <span style="margin-left:8px">${ls?'Last sent '+dDate(ls.batch.slice(0,10)):'Not sent to Resolve yet'}</span>`:''}renderTact(p);
-  renderStats();renderTerms();setTimeout(()=>{renderFilterPanel();renderFilm()},0);if($('#dashView').classList.contains('on')&&DPID!==PID&&DSCOPE==='project')renderDash();
+  renderStats();renderTerms();renderEpBar();setTimeout(()=>{renderFilterPanel();renderFilm()},0);if($('#dashView').classList.contains('on')&&DPID!==PID&&DSCOPE==='project')renderDash();
   const q=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),f=id=>$(id).value,act=[...ACTIVE];
   const sorters={recorded:(a,b)=>((a.meta.recorded||'')+a.file).localeCompare((b.meta.recorded||'')+b.file),rating:(a,b)=>(b.review.rating||0)-(a.review.rating||0),duration:(a,b)=>b.meta.duration-a.meta.duration,added:(a,b)=>(b.added||'').localeCompare(a.added||'')};
-  const VIEWEP=(nkLink(p)||{}).episode||'';
   LIST=Object.values(CAT.clips).filter(c=>{
     if(f('#fscene')&&eff(c,'scene')!==f('#fscene'))return false;
-    if(VIEWEP&&!sameId(epOf(c).id,VIEWEP))return false;
     if(f('#fepisode')&&(f('#fepisode')==='?none'?!!epOf(c).id:!sameId(epOf(c).id,f('#fepisode'))))return false;
     if(f('#ffolder')&&folderOf(c)!==f('#ffolder'))return false;if(f('#fstatus')&&vstat(c)!==f('#fstatus'))return false;
     if(+f('#frate')&&(c.review.rating||0)<+f('#frate'))return false;if(f('#flens')&&camLens(c)!==f('#flens'))return false;
@@ -1224,7 +1329,7 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
    <div class="slinks">${arch?'<span>Clips stay where they are.</span>':`<span>Selects: <span class="p">${p.destination?short(p.destination):'<span style="color:#f0c987">no destination yet</span>'}</span></span><button class="link" id="chDest">${p.destination?'Change':'Choose…'}</button>`}
     <span>Resolve files: <span class="p">${rdir?short(rdir):'inside the app library'}</span></span>
     <button class="link" id="testExp" title="Write the Resolve files without moving any clips">Test export</button>
-    ${last?`<span>Last sent ${when} (${last.moved.length}${last.undone?', undone':''})</span><button class="link" id="showF">Show in Finder</button>${canUndo?'<button class="link" id="undo">Undo</button>':''}`:''}</div>`;
+    ${last?`<span>Last sent ${when} (${last.moved.length}${last.undone?', undone':''})</span><button class="link" id="showF">Show in Finder</button>`:''}</div>`;
   const sn=$('#showNeed');if(sn)sn.onclick=()=>{$('#fstatus').value='approved';$('#fmove').value='?needs';render()};
   if($('#chDest'))$('#chDest').onclick=async()=>{const path=await chooseFolder('Choose the destination folder',p.destination);if(!path)return;await api(`/api/p/${PID}/update`,{destination:path});await refreshAll()};
   $('#swRes').onclick=()=>{store.set('fs.sendR.'+p.id,!SR);renderSend()};
@@ -1240,9 +1345,10 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
   $('#testExp').onclick=async()=>{const r=await api(`/api/p/${PID}/test-export`,{});if(r.error)return toast(esc(r.error));
     const sh=await api('/api/reveal',{path:r.files.metadata});toast(sh.ok?'Test export written and shown in Finder. Nothing was moved.':'Test export written to:<br><code>'+esc(r.folder)+'</code>',8000)};
   const sf=$('#showF');if(sf)sf.onclick=async()=>{const r=await api('/api/reveal',{path:last.files.folder});if(!r.ok)toast(esc(last.files.folder),8000)};
-  const u=$('#undo');if(u)u.onclick=async()=>{if(!confirm('Move the clips from the last send back to their source folder?'))return;const r=await api(`/api/p/${PID}/undo`,{});
-    await refreshAll();toast(r.error?esc(r.error):`Returned ${r.returned} clip${r.returned===1?'':'s'} to the source folder.`)};
+  renderSendHist();
 }
+async function undoLastSend(){{if(!confirm('Move the clips from the last send back to their source folder?'))return;const r=await api(`/api/p/${PID}/undo`,{});
+    await refreshAll();renderSendHist();toast(r.error?esc(r.error):`Returned ${r.returned} clip${r.returned===1?'':'s'} to the source folder.`)}}
 
 // ---------- detail ----------
 const selx=(id,list,val,labels)=>`<select id="${id}"><option value="">—</option>${list.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(labels&&labels[x]?x+' · '+labels[x]:x)}</option>`).join('')}</select>`;
@@ -1323,7 +1429,7 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   $('#ename').oninput=e=>update({clip_name:e.target.value||null},true,true);
   const an=$('#autoName');if(an)an.onclick=()=>{update({clip_name:null});select(SEL)};
   $('#edesc').oninput=e=>{grow(e.target);update({description:e.target.value},true)};
-  $('#aiOne').onclick=async()=>{const eng=engOf(proj());if(!['local','claude'].includes(eng))return toast('Choose Local or Claude in Settings › AI describer first.');
+  $('#aiOne').onclick=async()=>{const eng=engOf(proj());if(!['local','claude'].includes(eng))return toast('Choose Local or Claude in AI › Describe first.');
     const r=await api(`/api/p/${PID}/describe`,{scope:'ids',ids:[SEL],engine:eng});if(r.error)return toast(esc(r.error));toast('Describing this clip…');startPoll()};
   $('#enotes').oninput=e=>{grow(e.target);update({notes:e.target.value},true)};
   requestAnimationFrame(fitAreas);
@@ -1331,27 +1437,79 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
 }
 function wireConf(){const cm=$('#confirmMove');if(cm)cm.onclick=()=>{update({movement:(cur().motion||{}).movement});$('#emove').value=cur().review.movement;$('#confBox').innerHTML=confHtml(cur());wireConf()};
   const un=$('#unconfirm');if(un)un.onclick=()=>{update({movement:null});$('#emove').value=(cur().motion||{}).movement||'';$('#confBox').innerHTML=confHtml(cur());wireConf()}}
-function renderKws(){const c=CAT.clips[SEL],list=kws(c);
-  $('#kws').innerHTML=list.map((t,i)=>{const nv=!inVocab(t);return `<span class="tag ${nv?'nv':''}" data-k="${esc(t)}" ${nv?'title="Not in the Controlled Vocabulary. Click to add it."':''}>${esc(t)}<i data-i="${i}" title="Remove">×</i></span>`}).join('')+'<input id="kwIn" list="vocabList" placeholder="+ add keyword">';
-  $('#kws').querySelectorAll('i').forEach(x=>x.onclick=e=>{e.stopPropagation();update({keywords:list.filter((_,i)=>i!==+x.dataset.i)});renderKws()});
-  $('#kws').querySelectorAll('.tag.nv').forEach(t=>t.onclick=async()=>{if(confirm(`Add “${t.dataset.k}” to the Controlled Vocabulary?`)){await vocab({action:'add',term:t.dataset.k});renderKws();buildFilters()}});
-  const ki=$('#kwIn');ki.onkeydown=async e=>{if((e.key==='Enter'||e.key===',')&&ki.value.trim()){e.preventDefault();let k=ki.value.trim();const cm=canon();
+function renderKws(){const c=CAT.clips[SEL];if(!c)return;const list=kws(c);
+  const html=list.map((t,i)=>{const nv=!inVocab(t);return `<span class="tag ${nv?'nv':''}" data-k="${esc(t)}" ${nv?'title="Not in the Controlled Vocabulary. Click to add it."':''}>${esc(t)}<i data-i="${i}" title="Remove">×</i></span>`}).join('')+'<input id="kwIn" list="vocabList" placeholder="+ add keyword">';
+  if($('#kws'))$('#kws').innerHTML=html;
+  const side=$('#kwClipBox');if(side)side.innerHTML=`<div class="pm" style="margin-bottom:6px">${esc(clipName(c))}${c.review.keywords!=null?' · <em style="color:var(--me);font-style:normal">edited</em>':''} · dashed = not in the vocabulary</div><div class="tags sidekw">${html.replace('id="kwIn"','id="kwIn2"')}</div>`;
+  [[$('#kws'),'#kwIn'],[side,'#kwIn2']].forEach(([box,inp])=>{if(!box||!box.querySelector(inp))return;
+  box.querySelectorAll('i[data-i]').forEach(x=>x.onclick=e=>{e.stopPropagation();update({keywords:list.filter((_,i)=>i!==+x.dataset.i)});renderKws()});
+  box.querySelectorAll('.tag.nv').forEach(t=>t.onclick=async()=>{if(confirm(`Add “${t.dataset.k}” to the Controlled Vocabulary?`)){await vocab({action:'add',term:t.dataset.k});renderKws();buildFilters()}});
+  const ki=box.querySelector(inp);ki.onkeydown=async e=>{if((e.key==='Enter'||e.key===',')&&ki.value.trim()){e.preventDefault();let k=ki.value.trim();const cm=canon();
     if(cm[k.toLowerCase()])k=cm[k.toLowerCase()];
     else if(confirm(`“${k}” isn't in the Controlled Vocabulary. Add it to the vocabulary too?\n\n(OK = add to vocabulary, Cancel = use it on this clip only)`)){await vocab({action:'add',term:k});buildFilters()}
-    update({keywords:[...list,k]});renderKws();$('#kwIn').focus()}};
+    update({keywords:[...list,k]});renderKws();$(inp).focus()}}});
 }
 async function personId(name){name=name.trim();if(!name)return null;let p=LIB.people.find(x=>x.name.toLowerCase()===name.toLowerCase());
   if(!p){const r=await api('/api/people',{action:'add',name});if(r.error){toast(esc(r.error));return null}await refreshLib();p=r.person}return p.id}
-function renderPpl(){const c=CAT.clips[SEL],ids=c.review.people||[],all=peopleOf(c);
-  $('#ppl').innerHTML=all.map(x=>{const p=person(x.id),ai=x.conf!=null;
+function renderPpl(){const c=CAT.clips[SEL];if(!c)return;const ids=c.review.people||[],all=peopleOf(c);
+  const html=all.map(x=>{const p=person(x.id),ai=x.conf!=null;
     return `<span class="tag person" title="${ai?esc(`Found by people recognition: ${x.conf}% match${x.conf>=SET.conf_green?'':' (not sent to Resolve until confirmed)'}`):'Confirmed'}">${faceHtml(p)}${ai?`<span class="dot ${confState(x.conf)}" style="margin:0 4px 0 2px"></span>`:''}${esc(p.name)}${ai?`<b class="pok" data-ok="${esc(x.id)}" title="Confirm">✓</b>`:''}<i data-rm="${esc(x.id)}" title="Not in this clip">×</i></span>`}).join('')+'<input id="pIn" list="peopleList" placeholder="+ add person" title="Type or pick a name, then press Return"><span class="pm" id="pHint" style="font-size:11px;margin-left:2px">then press Return ⏎</span>';
-  $('#ppl').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{const id=x.dataset.rm,gone=c.review.people_removed||[];
-    update({people:ids.filter(i=>i!==id),people_removed:((c.ai&&c.ai.people)||[]).some(a=>a.id===id)?[...new Set([...gone,id])]:gone});renderPpl();renderPeopleSide();buildFilters()});
-  $('#ppl').querySelectorAll('[data-ok]').forEach(x=>x.onclick=async()=>{const r=await api(`/api/p/${PID}/faces/confirm`,{clip:SEL,person:x.dataset.ok});if(r.error)return toast(esc(r.error));
+  if($('#ppl'))$('#ppl').innerHTML=html;
+  const side=$('#pplClipBox');if(side)side.innerHTML=`<div class="pm" style="margin-bottom:6px">${esc(clipName(c))} · people are shared across all projects</div><div class="tags">${html.replace('id="pIn"','id="pIn2"').replace('id="pHint"','')}</div>`;
+  const again=()=>{renderPpl();renderPeopleSide();buildFilters()};
+  [[$('#ppl'),'#pIn'],[side,'#pIn2']].forEach(([box,inp])=>{if(!box||!box.querySelector(inp))return;
+  box.querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{const id=x.dataset.rm,gone=c.review.people_removed||[];
+    update({people:ids.filter(i=>i!==id),people_removed:((c.ai&&c.ai.people)||[]).some(a=>a.id===id)?[...new Set([...gone,id])]:gone});again()});
+  box.querySelectorAll('[data-ok]').forEach(x=>x.onclick=async()=>{const r=await api(`/api/p/${PID}/faces/confirm`,{clip:SEL,person:x.dataset.ok});if(r.error)return toast(esc(r.error));
     Object.assign(c.review,r.review);renderPpl();renderPeopleSide();render()});
-  const pi=$('#pIn');pi.onkeydown=async e=>{if(e.key==='Enter'&&pi.value.trim()){e.preventDefault();const id=await personId(pi.value);if(!id)return;
-    if(!ids.includes(id))update({people:[...ids,id]});renderPpl();renderPeopleSide();buildFilters();$('#pIn').focus()}};
+  const pi=box.querySelector(inp);pi.onkeydown=async e=>{if(e.key==='Enter'&&pi.value.trim()){e.preventDefault();const id=await personId(pi.value);if(!id)return;
+    if(!ids.includes(id))update({people:[...ids,id]});again();$(inp).focus()}}});
 }
+// ---- People section: Faces to name, Recognition (v1.17) ----
+async function renderPeoplePanels(){if(SEC!=='people')return;const c=CAT.clips[SEL];if(!c&&$('#pplClipBox'))$('#pplClipBox').innerHTML='<div class="pm">Select a clip to see who is in it.</div>';
+  const cs=Object.values(CAT.clips),checked=cs.filter(c=>c.faces).length;
+  $('#pRec').innerHTML=`<div class="blk"><div class="l2"><span>People recognition</span><span>${SET.faces_on?'on':'off'} · <button class="link" id="pRecSet">Settings › Faces</button></span></div>
+    <div class="l2"><span>Clips checked for people</span><span>${checked} of ${cs.length}</span></div>
+    <div class="l2"><span>Faces waiting for a name</span><span>${FGN}</span></div>
+    <div class="pm" style="margin-top:6px">Find people looks at clips that haven't been checked yet, and tags people you've already named.</div></div>`;
+  $('#pRecSet').onclick=()=>showSec('settings','faces');
+  const html=await facesSection();const box=$('#pFaces');if(!box)return;
+  box.innerHTML=html||`<div class="pm">${SET.faces_on?'No unnamed faces in this project.':'People recognition is off (Settings › Faces).'}</div>`;bindFaces(box);
+  $('#pRec').querySelectorAll('.l2 span:last-child')[2].textContent=FGN}
+
+// ---- Vocabulary section: Tidy (keywords in use that aren't in the vocabulary, this project first) ----
+async function renderVocabPanels(){if(SEC!=='vocab')return;if(!CAT.clips[SEL]&&$('#kwClipBox'))$('#kwClipBox').innerHTML='<div class="pm">Select a clip to see its keywords.</div>';
+  const box=$('#vTidy');if(!box)return;USAGE=await api('/api/vocab/usage');const cm=canon();
+  const orphans=Object.values(USAGE).filter(u=>!cm[u.keyword.toLowerCase()]).sort((a,b)=>(b.projects[PID]||0)-(a.projects[PID]||0)||b.total-a.total);
+  box.innerHTML=`<div class="pm" style="margin-bottom:8px">Usually from the AI describer or typed on a clip. <b>Add</b> the good ones, <b>map</b> a variation onto an existing keyword (it becomes a synonym and every clip is updated), or <b>Remove</b> ones you don't want: they're taken off every clip and the AI won't add them again.</div>
+   <datalist id="vocabTerms2">${[...LIB.vocab].sort((a,b)=>a.term.localeCompare(b.term)).map(v=>`<option value="${esc(v.term)}">`).join('')}</datalist>
+   ${orphans.map(u=>`<div class="src" data-orphan="${esc(u.keyword)}"><div style="display:flex;justify-content:space-between;gap:6px"><b style="font-size:12.5px">${esc(u.keyword)}</b><span class="pm">${u.projects[PID]||0} here · ${u.total} in all</span></div>
+     <div class="sendrow" style="margin-top:6px;flex-wrap:wrap"><button class="small" data-o="add">Add</button><input class="small" data-o="map" list="vocabTerms2" placeholder="Map to…" style="flex:1;min-width:90px;font-size:11px;padding:3px 7px"><button class="small" data-o="block" style="color:#e07a7a">Remove</button></div></div>`).join('')||'<div class="pm">Everything in use is in the Controlled Vocabulary.</div>'}`;
+  box.querySelectorAll('[data-orphan]').forEach(tr=>{const k=tr.dataset.orphan;
+    tr.querySelector('[data-o="add"]').onclick=async()=>{await vocab({action:'add',term:k});buildFilters();renderVocabPanels()};
+    tr.querySelector('[data-o="block"]').onclick=async()=>{const u=USAGE[k.toLowerCase()]||{total:0};
+      if(!confirm(`Remove “${k}”?\n\nIt will be taken off ${u.total} clip${u.total===1?'':'s'} in all projects, and the AI describer won't add it again. You can restore it later under Removed keywords (Manage all).`))return;
+      await vocab({action:'block',term:k});await refreshLib();await loadCat();renderVocabPanels()};
+    const mi=tr.querySelector('[data-o="map"]');const doMap=async()=>{const v=mi.value.trim();if(!v)return;
+      const t=LIB.vocab.find(x=>x.term.toLowerCase()===v.toLowerCase());if(!t){toast(`“${esc(v)}” isn't in the Controlled Vocabulary. Pick one from the list.`);return}
+      await vocab({action:'merge',term:k,into:t.term});toast(`“${esc(k)}” is now a synonym of “${esc(t.term)}”.`);await loadCat();renderVocabPanels()};
+    mi.onchange=doMap;mi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doMap()}}})}
+
+// ---- Send › History: every send, with Undo for the last one that moved clips ----
+function renderSendHist(){const box=$('#sendHist');if(!box)return;const p=proj();if(!p){box.innerHTML='<div class="pm">Open a project first.</div>';return}
+  const sends=[...(p.sends||[])].reverse(),canUndo=(p.sends||[]).some(s=>s.moved.length&&!s.undone);
+  const when=s=>new Date(s.batch.replace(/^(\d{4}-\d\d-\d\d)_(\d\d)(\d\d)(\d\d)$/,'$1T$2:$3:$4')).toLocaleString([],{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  box.innerHTML=(sends.length?sends.map((s,i)=>`<div class="l2"><span>${esc(when(s))}${i===0?' <span class="pm">· last</span>':''}</span><span>${s.moved.length?`${s.moved.length} clip${s.moved.length===1?'':'s'} moved`:'Resolve files written'}${s.undone?' · undone':''}</span></div>`).join(''):'<div class="pm">Nothing sent to Resolve yet.</div>')
+    +(canUndo?`<div class="sendrow" style="margin-top:8px"><button id="hUndo">Undo last send</button></div>`:'')
+    +`<div class="pm" style="margin-top:6px">Undo moves the clips of the last send back to their source folder (Managed Media only).</div>`;
+  const u=$('#hUndo');if(u)u.onclick=undoLastSend}
+
+// ---- Settings › App ----
+async function renderAppInfo(){const box=$('#appInfo');if(!box)return;let v={};try{v=await api('/api/version')}catch(e){}
+  const t=v.tools||{},tl=Object.entries(t).map(([k,x])=>`${esc(k)} ${x?'✓':'✗'}`).join(' · ');
+  box.innerHTML=`<div class="blk"><div class="l2"><span>Version</span><span>v${esc(v.release||'')}</span></div>${v.library?`<div class="l2"><span>Library folder</span><span title="${esc(v.library)}">${esc(v.library.replace(/^\/Users\/[^/]+/,'~'))}</span></div>`:''}
+    <div class="l2"><span>Tools</span><span>${tl||'—'}</span></div>
+    <div class="pm" style="margin-top:6px">To check the whole setup (ffmpeg, ExifTool, Ollama, OpenCV), double-click <b>Check Setup.command</b> in the First Assist folder.</div></div>`}
 // ---- face cropping ----
 let crop=null;
 function startCrop(){const v=$('#v');if(!v.videoWidth)return toast('Wait for the video to load first.');v.pause();stopJ();
@@ -1594,18 +1752,33 @@ const MCHOICE={'Day / Night':['MORNING','MIDDAY','AFTERNOON','EVENING','NIGHT','
 const mchoices=(f,v)=>v&&!MCHOICE[f].includes(v)?[...MCHOICE[f],v]:MCHOICE[f];
 const MOLD={'Day / Night':['Day','Night','Dawn','Dusk'],'Environment':['Interior','Exterior']};
 const MSUGGEST={'Genre':['Documentary','Event','Exhibition','Interview','Performance','Promo','Social','Travel']};
+const SCENEF=['Environment','Day / Night','Location'];
+function renderMoveP(){const box=$('#metaMove');if(!box)return;const cs=Object.values(CAT.clips),st=cs.map(moveState),n=s=>st.filter(x=>x.state===s).length,need=n('yellow')+n('red');
+  box.innerHTML=`<div class="pm" style="margin-bottom:6px">Measured automatically for every clip. The light shows how sure First Assist is.</div>
+   <div class="l2"><span><span class="dot green"></span> Green: sent to Resolve</span><span>${SET.conf_green}% and up · ${n('green')}</span></div>
+   <div class="l2"><span><span class="dot yellow"></span> Yellow: worth a look</span><span>${SET.conf_red}–${SET.conf_green-1}% · ${n('yellow')}</span></div>
+   <div class="l2"><span><span class="dot red"></span> Red: needs you</span><span>below ${SET.conf_red}% · ${n('red')}</span></div>
+   <div class="l2"><span>Confirmed by you</span><span>${n('done')}</span></div>
+   <div class="l2"><span><b>To confirm in this project</b></span><span>${need}</span></div>
+   ${need?`<div class="sendrow" style="margin-top:8px"><button id="mvShow">Show the ${need} clip${need===1?'':'s'}</button></div>`:''}
+   <div class="pm" style="margin-top:6px">The levels are shared by all projects (and by people recognition): <button class="link" id="mvSet">Settings › Defaults</button>.</div>`;
+  const s=$('#mvShow');if(s)s.onclick=()=>{$('#fmove').value='?needs';setTab('clips');render()};$('#mvSet').onclick=()=>showSec('settings','defaults')}
+// Library › Details: the project details every clip inherits (moved from the Metadata panel)
+function renderDetMeta(){const box=$('#detMeta');if(!box)return;const P=proj();if(!P){box.innerHTML='';return}if(box.contains(document.activeElement))return;
+  const pmeta=projMeta(P),pown=P.meta||{};
+  box.innerHTML=`<div class="pm" style="margin:4px 0 6px">Every clip inherits these. A value typed on a clip (Metadata › Clip fields) wins for that clip.${nkLink(P)?' Fields marked “from Notion” come from the production and are locked here: change them in Notion, then Refresh in Library › Notion.':''}</div><div class="mproj">
+     ${PFIELDS.map((f,i)=>NKFIELDS.includes(f)&&nkLink(P)&&projMeta(P)[f]&&!nkOwn(P,f)?`<div class="mf filled" title="From Notion"><label>${esc(f)} <span class="pm">from Notion</span></label><input value="${esc(pmeta[f])}" readonly tabindex="-1" style="opacity:.75"></div>`:`<div class="mf ${pmeta[f]?'filled':''}"><label>${esc(f)}</label><input data-pf="${esc(f)}" value="${esc(pown[f]||'')}" placeholder="${f==='Production Name'?esc(P.name):''}" list="pdl${i}"><datalist id="pdl${i}">${(MSUGGEST[f]||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>`).join('')}</div>`;
+  bindProjMeta(box)}
 const MSHUT=new Set(store.get('fs.mshut',['Crew','Second unit','Notes','auto']));
 function metaTargets(scope){const all=Object.values(CAT.clips);return (scope==='approved'?all.filter(isSel):scope==='shown'?LIST:all).map(c=>c.id)}
 async function copyMeta(values,scope){const ids=metaTargets(scope),n=Object.keys(values).length;if(!n)return toast('Nothing filled in to copy yet.');
   const label={all:'all',approved:'the approved',shown:'the shown'}[scope];
   if(!confirm(`Copy ${n} field${n===1?'':'s'} to ${label} ${ids.length} clip${ids.length===1?'':'s'}?\n\n${Object.entries(values).map(([k,v])=>`${k}: ${v}`).join('\n')}\n\nFields left empty here aren't changed on the other clips.`))return;
   const r=await api(`/api/p/${PID}/meta-copy`,{values,targets:ids});if(r.error)return toast(esc(r.error));await loadCat();toast(`Copied to ${r.clips} clips.`);renderMetaPanel()}
-function renderMetaPanel(){const box=$('#metaPanel');if(!box||!$('#tp-meta').classList.contains('on'))return;const c=CAT.clips[SEL],P=proj();
+function renderMetaPanel(){const box=$('#metaPanel');if(!box||SEC!=='meta')return;const c=CAT.clips[SEL],P=proj();renderMoveP();renderDetMeta();
+  $('#metaScene').innerHTML=multi()?'<div class="pm">Editing several clips: set Environment, Day / Night and Location for all of them in Clip fields.</div>':'<div class="pm">Select a clip.</div>';
   const pmeta=projMeta(P),pown=(P&&P.meta)||{},pn=PFIELDS.filter(f=>pmeta[f]).length;
-  const projSec=P?`<div class="mproj"><div class="fsec ${MSHUT.has('project')?'shut':''} ${pn?'has':''}" data-mg="project" style="border:0"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Project details</span><span class="n">${pn?pn+' filled':''}</span></div>
-     <div class="sub2">Every clip gets these. A value typed on a clip below wins for that clip.</div>
-     <div class="fsb" style="padding-left:6px">${nkLink(P)?'<div class="sub2">Linked to Notion: the fields marked “from Notion” come from the production and can be changed there (then Refresh in the Library panel).</div>':''}
-     ${PFIELDS.map((f,i)=>NKFIELDS.includes(f)&&nkLink(P)&&projMeta(P)[f]&&!nkOwn(P,f)?`<div class="mf filled" title="From Notion"><label>${esc(f)} <span class="pm">from Notion</span></label><input value="${esc(pmeta[f])}" readonly tabindex="-1" style="opacity:.75"></div>`:`<div class="mf ${pmeta[f]?'filled':''}"><label>${esc(f)}</label><input data-pf="${esc(f)}" value="${esc(pown[f]||'')}" placeholder="${f==='Production Name'?esc(P.name):''}" list="pdl${i}"><datalist id="pdl${i}">${(MSUGGEST[f]||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>`).join('')}</div></div></div>`:'';
+  const projSec='';
   if(multi())return renderMultiMeta(box,projSec,pmeta);
   if(!c){box.innerHTML=projSec+'<div class="pm">Select a clip to fill in its own Resolve metadata. Fill it in once, then copy it to all, approved or shown clips.</div>';bindProjMeta(box);bindMetaSections(box);return}
   const meta=c.review.meta||{},filled=Object.keys(meta).filter(k=>meta[k]),all=Object.values(CAT.clips);
@@ -1618,18 +1791,24 @@ function renderMetaPanel(){const box=$('#metaPanel');if(!box||!$('#tp-meta').cla
   let k=0;const t=c.thumbs[Math.floor(c.thumbs.length/2)];
   box.innerHTML=projSec+`<div class="mclip">${t?`<img src="${mp(t.src)}" alt="">`:''}<div><div class="n">${esc(clipName(c))}</div><div class="pm">${filled.length} Resolve field${filled.length===1?'':'s'} filled</div></div></div>
    <div class="mcopy">Copy all filled fields to <button data-cp="all">All (${all.length})</button><button data-cp="approved">Approved (${all.filter(isSel).length})</button><button data-cp="shown">Shown (${LIST.length})</button></div>
-   ${MGROUPS.map(([g,fs])=>{const n=fs.filter(f=>meta[f]||pmeta[f]).length;return `<div class="fsec ${MSHUT.has(g)?'shut':''} ${n?'has':''}" data-mg="${esc(g)}"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">${esc(g)}</span><span class="n">${n?n+' filled':''}</span>
+   ${MGROUPS.map(([g,fs0])=>{const fs=fs0.filter(f=>!SCENEF.includes(f)),n=fs.filter(f=>meta[f]||pmeta[f]).length;return `<div class="fsec ${MSHUT.has(g)?'shut':''} ${n?'has':''}" data-mg="${esc(g)}"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">${esc(g)}</span><span class="n">${n?n+' filled':''}</span>
      <select class="mcp" data-cg="${esc(g)}" title="Copy this section's filled fields to other clips"><option value="">Copy to…</option><option value="all">All clips</option><option value="approved">Approved</option><option value="shown">Shown</option></select></div>
-     <div class="fsb" style="padding-left:6px">${fs.map(f=>field(f,k++)).join('')}</div></div>`}).join('')}
-   <div class="fsec ${MSHUT.has('auto')?'shut':''}" data-mg="auto"><div class="fsh"><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="t">Filled in automatically</span></div>
-     <div class="fsb"><div class="mmap"><b>Clip Name</b><span>clip name tokens (Settings)</span><b>Scene, Description, Keywords</b><span>from the clip panel</span><b>Shot, Shot Type</b><span>shot type</span><b>Angle, Move</b><span>angle, camera movement (green or confirmed)</span><b>Shoot Day</b><span>D1, D2… from recording dates</span><b>Rating</b><span>stars</span><b>People</b><span>confirmed or green people</span><b>Comments</b><span>rating, angle and notes</span><b>Clip Color</b><span>A-roll green, B-roll apricot (Resolve script)</span></div>
-     <div class="pm" style="margin-top:6px">Camera details such as codec, ISO, lens and timecode are read by Resolve from the files themselves.</div></div></div>`;
-  const save=()=>{const m={};box.querySelectorAll('[data-mf]').forEach(i=>{if(i.value.trim())m[i.dataset.mf]=i.value.trim()});update({meta:m});
+     <div class="fsb" style="padding-left:6px">${fs.map(f=>field(f,k++)).join('')}</div></div>`}).join('')}`;
+  const save=()=>{const m={...(cur().review.meta||{})};document.querySelectorAll('#metaPanel [data-mf],#metaScene [data-mf]').forEach(i=>{if(i.value.trim())m[i.dataset.mf]=i.value.trim();else delete m[i.dataset.mf]});update({meta:m});
     box.querySelector('.mclip .pm').textContent=`${Object.keys(m).length} Resolve field${Object.keys(m).length===1?'':'s'} filled`;
     box.querySelectorAll('.mf').forEach(r=>{const i=r.querySelector('[data-mf]');if(!i)return;const v=!!i.value.trim();r.classList.toggle('filled',v);r.classList.toggle('inh',!v&&!!pmeta[i.dataset.mf])});
     box.querySelectorAll('.fsec[data-mg]').forEach(sec=>{const g=MGROUPS.find(x=>x[0]===sec.dataset.mg);if(!g)return;const n=g[1].filter(f=>m[f]||pmeta[f]).length;
       sec.classList.toggle('has',!!n);const ne=sec.querySelector('.fsh .n');if(ne)ne.textContent=n?n+' filled':''})};
-  box.querySelectorAll('[data-mf]').forEach(i=>i.onchange=save);
+  {const x=findScene(eff(c,'scene')),sh=$('#metaScene'),gps=(c.location||{}).name||'';
+   const sf=(f,lbl,from)=>field(f,k++).replace(`<label>${esc(f)}</label>`,`<label>${esc(lbl)}</label>`).replace('<option value=""></option>',`<option value="">${from?esc(from)+' · from scene':''}</option>`);
+   sh.innerHTML=`<div class="mclip" style="display:block"><div class="pm">Selected clip · ${esc(clipName(c))}</div>${x?`<div class="n" style="margin-top:4px"><b>${esc(scCode(x))}</b> ${esc(x.name)} ${x.url?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener" style="font-size:11.5px;margin-left:6px">↗ Notion</a>`:''}</div>
+     ${x.heading||x.time?`<div style="font-size:12.5px;margin-top:3px">${esc([x.heading,x.time].filter(Boolean).join(' – '))}</div><div class="pm">Slug line from the Notion scene</div>`:'<div class="pm">The Notion scene has no slug line yet.</div>'}`
+     :`<div class="n" style="margin-top:4px">${eff(c,'scene')?esc(eff(c,'scene'))+(nkLink()?' <span class="pm">(not in Notion)</span>':''):'<span class="pm">No scene yet. Choose one in the clip panel.</span>'}</div>`}</div>
+    <div class="blk"><h5>Slug on this clip</h5>${sf('Environment','Environment (Slug: Heading)',x&&x.heading)}${sf('Day / Night','Day / Night (Slug: Time)',x&&x.time)}${sf('Location','Location (Slug: Location)','')}
+     <div class="pm">${x&&(x.heading||x.time)?'Empty fields use the scene. Set one here to override it for this clip.':'Set these for this clip.'}</div></div>
+    <div class="blk"><h5>GPS place</h5><div style="font-size:12.5px">${gps?esc(gps):'<span class="pm">None</span>'}</div><div class="pm">From the camera. Used for Location when the clip has none.</div></div>
+    <div class="pm">These go to Resolve (Environment, Day / Night, Location) and to the Notion record.</div>`}
+  document.querySelectorAll('#metaPanel [data-mf],#metaScene [data-mf]').forEach(i=>i.onchange=save);
   box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copyMeta(Object.fromEntries(Object.entries(cur().review.meta||{}).filter(([,v])=>v)),b.dataset.cp));
   box.querySelectorAll('select.mcp').forEach(sl=>{sl.onclick=e=>e.stopPropagation();sl.onchange=()=>{const sc=sl.value;sl.value='';if(!sc)return;const fs=(MGROUPS.find(g=>g[0]===sl.dataset.cg)||[0,[]])[1],m=cur().review.meta||{};
     copyMeta(Object.fromEntries(fs.filter(f=>m[f]).map(f=>[f,m[f]])),sc)}});
@@ -1665,7 +1844,7 @@ function renderMultiMeta(box,projSec,pmeta){const ids=selIds(),cs=ids.map(id=>CA
 function bindMetaSections(box){box.querySelectorAll('.fsec[data-mg]').forEach(sec=>sec.querySelector('.fsh').onclick=e=>{if(e.target.closest('select'))return;const g=sec.dataset.mg;MSHUT.has(g)?MSHUT.delete(g):MSHUT.add(g);store.set('fs.mshut',[...MSHUT]);sec.classList.toggle('shut',MSHUT.has(g))})}
 function bindProjMeta(box){box.querySelectorAll('[data-pf]').forEach(i=>i.onchange=async()=>{const m={},P0=proj()||{};NKFIELDS.forEach(f=>{if((P0.meta||{})[f])m[f]=P0.meta[f]}); // keep typed values hidden behind Notion's
   box.querySelectorAll('[data-pf]').forEach(x=>{if(x.value.trim())m[x.dataset.pf]=x.value.trim()});
-  const r=await api(`/api/p/${PID}/update`,{meta:m});if(r.error)return toast(esc(r.error));await refreshLib();renderMetaPanel()})}
+  const r=await api(`/api/p/${PID}/update`,{meta:m});if(r.error)return toast(esc(r.error));await refreshLib();renderDetMeta();renderMetaPanel()})}
 
 // ---------- after a clip is selected ----------
 const _selectBase=select;

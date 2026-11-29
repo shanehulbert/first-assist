@@ -108,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(os.path.join(HERE, "static", "icons", m.group(1)))
         if p == "/api/version":
             from ingest import tools
-            return self.send_json({"app": "first-assist", "version": 5, "release": RELEASE, "tools": tools()})
+            return self.send_json({"app": "first-assist", "version": 5, "release": RELEASE, "tools": tools(), "library": str(L.LIB)})
         if p == "/api/library":
             lib = L.load_lib()
             for pr in lib["projects"]:
@@ -469,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-RELEASE = "1.16"
+RELEASE = "1.17"
 SERVER = None            # set in main(), so Quit can stop it
 BUSY = [0]               # POST requests in progress (Send and friends move files inside one)
 BUSY_LOCK = threading.Lock()

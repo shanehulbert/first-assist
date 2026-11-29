@@ -48,7 +48,7 @@ fallback port), else starts `/usr/bin/python3 sorter/server.py --port 8765 --no-
 `library/first-assist.log`), waits up to 15 s and opens the URL. **On Apple silicon it starts Python with
 `arch -arm64`** (from Finder/the Dock the script can run under Rosetta, and the arm64 OpenCV/NumPy then fail to load;
 `LSRequiresNativeExecution` is set too). `FA_APP_PORT` / `FA_APP_LIBRARY` exist only to build test copies.
-**Quit** (foot of the sidebar) asks once, and again if a project's status is running; it POSTs `/api/quit` (refused
+**Quit** (foot of the section bar, and Settings › App) asks once, and again if a project's status is running; it POSTs `/api/quit` (refused
 if the Origin isn't localhost). The server shuts down after replying, then **waits for every POST still in progress**
 (`BUSY` counter: Send, Undo, Move back and New project move files inside one request) before exiting, so a move is
 never cut off half-way. Background threads (scan, previews, AI, faces) just stop. The page shows “has stopped” and
@@ -73,7 +73,7 @@ reloads itself when the app is back (the status poll also shows that page if the
   automatic) → its Notion scene when that scene is in exactly one episode → its folder's episode
   (`project["folder_episodes"]`, folder path → episode ID) → the episode it was last sent to Notion with
   (`clip["notion"]["episode"]`) → none. `effective()` gives `episode`, `episode_from`, `folder`.
-- The Notion card's episode (`link["episode"]`) is only a view filter, **Show**: it narrows the Clips tab and the scene
+- The project's episode view (`link["episode"]`; v1.17: set by the **Episode bar** above the clips, no longer the Notion card) is only a view filter: it narrows the Clips tab and the scene
   picker (`notion_scenes()`); a clip's scene is always matched against **all** scenes (`notion_scenes(every=True)`,
   `findScene` in the front end). New links start on All episodes. It never affects Send.
 - Send: each Production Assets record gets its clip's own episode; Resolve gets the clip's Episode # / Episode Name
@@ -132,16 +132,17 @@ reloads itself when the app is back (the status poll also shows that page if the
 ## Interface rules Shane has set
 
 - Toggle switches, not checkboxes.
-- Keep the stats row, keyword filter and filter row above the clip browser. Keep the Tool Panels (Library, Filter, AI, Metadata, Send, Settings) with their icons and names.
+- **Binder Sections (v1.17):** section bar (64 px) → section column (300 px) with panel tabs → clips → clip panel (400 px). Sections and colours: Library `#a855f7`, AI `#818cf8`, Filter `#e2b23a`, People `#46b866`, Metadata `#e879a8`, Vocabulary `#38bdf8`, Send `#3fb6a8`, Settings `#a9a59d` (icon, band, tab underline, progress bar). Each setting lives in one place; Settings is app-wide only. Panels are `.tp#bp-<section>-<panel>`, switched by `showSec(section, panel)` (`showTP` maps the old names). The stats row and the Episode bar sit above the clip grid; the old filter dropdowns stay in the page, hidden, as the filter state. Details and the full table: `docs/REFERENCE.md` › Layout (v1.17).
+- **The clip panel (right) and the Viewer are not to change** without asking: same markup, order and behaviour (v1.17 only made the in/out range bar purple).
 - Colours: blue approved, green ingested or sent, red rejected, purple for filled metadata. See `:root` in `index.html`.
 - Studio livery shared with Keyword Generator (decided 23 Nov 2026): icon = white bars and chevron on brand purple `#9333ea`
   (icon tiles only; artwork in `branding/`, browser-tab copies in `sorter/static/icons/`, served at `/icons/…` and
-  `/favicon.ico`); the sidebar shows the 26 px tile beside the wordmark `#a855f7` (flat, no gradient).
+  `/favicon.ico`); the section bar starts with the 64 px purple square and the white mark, beside the wordmark `#a855f7` (flat, no gradient).
   **Orange `#e8873a` (`--me`) means “your edits” only**: star ratings, and a clip card's scene line when you set the
   scene yourself. The general accent (`--accent`, `--proj`) is neutral off-white `#e8e6e1` (primary buttons with dark
-  text, selected segments, the Library band, progress bars); focus rings are blue `--set`; running status is grey;
+  text, selected segments); focus rings are blue `--set`; running status is grey;
   the selected project and Managed tag are neutral grey. AI colours (`#a58cf0` and its shades), the Filter tab's yellow,
-  warnings (amber) and Resolve clip colours (A-roll green, B-roll apricot) are unchanged. Don't use purple as a general accent.
+  warnings (amber) and Resolve clip colours (A-roll green, B-roll apricot) are unchanged. Don't use purple as a general accent (it is the Library section's colour and the brand square only).
 - Class names in `index.html` are global. Prefix new ones (the Dashboard uses `d...`) and check a name isn't already used: `.row` and `.r` have clashed before.
 - Australian English in all user-facing text. Plain words; explain a term the first time.
 - Mock up bigger interface changes and agree them before building.

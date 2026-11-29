@@ -40,7 +40,30 @@ Everything runs locally on your Mac.
 - **Camera movement confidence:** green (sent to Resolve), yellow (worth a look) or red (needs your input), with a **Confirm** button. Thresholds are set in Settings.
 - **JKL** transport: L plays (tap again for 2×, 4×), J plays in reverse, K stops, and holding K with J or L steps one frame.
 
-## Layout (v1.7.1)
+## Layout (v1.17, Binder Sections)
+
+v1.17 is a layout change only: every control kept its behaviour, and the library's data format is unchanged (v1.16 still opens it).
+
+- **Far left, Binder Section bar (64 px):** the purple First Assist mark, then Library, AI, Filter, People, Metadata, Vocabulary, Send, a gap, Settings, and Quit (red) at the foot. Each icon keeps its section colour; the open section gets its band colour behind it.
+- **Section column (300 px):** the wordmark and sub-line at the top, then the section name, its **panel tabs** (icon above label, underline in the section colour) and the open panel with its coloured band. The open section and each section's panel are remembered per project.
+
+| Section | Panels |
+|---|---|
+| Library (purple) | **Project:** search, sort, + New project, project list. **Source:** project name, Linked / Managed Media, shoot type and clip-name tokens, footage folders (colour dot, counts, Episode picker), + Add footage folder, Check for new clips, Rename, Remove. **Notion:** the project's link (production, file code, episodes, scenes, characters, last refreshed, Refresh, Open in Notion, Unlink, Scenes not in Notion › Map to). **Details:** client, location, and the project details every clip inherits (locked fields from Notion). |
+| AI (indigo) | **Describe:** this project's engine (Off / Local / Claude), ✦ Describe with AI (choice of clips and estimated cost in its window), Automatic and image size (both app-wide). **Scenes:** Tidy scenes. |
+| Filter (yellow) | Every filter with counts (Status, Rating, Role, Scene, Episode, Folder, Shot type, Camera movement, People, Keywords, Camera / lens), Reset all. |
+| People (green) | **In clip:** people on the selected clip, quick add (a copy of the clip panel's list). **Faces:** Faces to name. **Recognition:** Find people and status. **Manage all:** the People page. |
+| Metadata (pink) | **Clip fields:** Resolve fields and Copy to… (several clips: edits them together, as before). **Scene:** the clip's Notion scene and slug line, its Environment, Day / Night and Location (empty = from the scene), GPS place. **Automatic:** what's filled in automatically. **Movement:** the confidence levels, counts and clips to confirm. |
+| Vocabulary (blue) | **Keywords:** the selected clip's keywords (a copy of the clip panel's list). **Pinned:** the Keyword Filter chips. **Tidy:** keywords not in the vocabulary (Add / Map to / Remove). **Manage all:** the Vocabulary page. |
+| Send (teal) | **Send:** counts, Resolve / Notion toggles, Send, Test export, Show in Finder, the In Resolve steps. **Timeline:** draft timeline template. **History:** every send, Undo last send. |
+| Settings (grey) | App-wide only. **AI:** Claude model and key, Ollama model, keep loaded, recommended models. **Faces:** recognition on/off, face models. **Notion:** token and databases. **Defaults:** the AI describer for new projects, the green / red confidence levels (shared by camera movement and people). **App:** version, library folder, tools, Quit. |
+
+- **Middle:** Clips · Viewer · Dashboard tabs. On Clips: the project name, Linked tag and Last sent; **one thin progress bar per running job** in its section's colour (previews and scanning purple, reading clips, locations and movement pink, AI indigo, people green, Notion teal); the seven stat cards on one line; the **Episode bar** (All · EP01 · EP02 · No episode, search, sort, thumbnail size); the clip grid. The Episode bar replaces the Notion card's "Show": choosing an episode there (or in Filter › Episode) also narrows the scene picker, as Show did, and is saved on the link as before (`link["episode"]`).
+- **Manage all** (People, Vocabulary) replaces the middle and hides the right panel, with ← Back to clips.
+- **Right: the clip panel (400 px)**, unchanged apart from 20 px side padding and the purple in/out range bar (`#9333ea`). Shown on Clips; hidden on Viewer (the Viewer carries it), Dashboard and Manage all.
+- The old filter dropdowns are still in the page, hidden: they hold the filter state the Filter section and Episode bar use.
+
+## Layout before v1.17 (v1.7.1)
 
 - **Left: Tool Panels.** Library (projects, footage folders), Filter (every filter with counts, linked to the filter bar above the clips), AI (describe, tidy scenes, find people and their settings), Send (Send to Resolve, the steps in Resolve, the draft timeline template) and Settings (project details, clip-name tokens, confidence thresholds). The app remembers which panel was open.
 - **Centre:** the Clips, Vocabulary and People tabs, with the stats, Keyword Filter and filter bar above the clips.
