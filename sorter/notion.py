@@ -53,8 +53,9 @@ _GUARD = None
 
 
 def _guard_ids():
-    """Testing only (FA_REAL_LIBRARY=<real library>[:<another>]): every Notion ID that library knows, so a test
-    library can never write to the real Notion. Read once."""
+    """Testing only (FA_REAL_LIBRARY=<real library>[:<another>]): every Notion ID those libraries know, except the
+    ones the test library itself is linked to (the shared databases and the test production). So a test library can
+    write to its test production but never to a real production's pages. Read once."""
     global _GUARD
     if _GUARD is None:
         import re as _re
@@ -69,7 +70,17 @@ def _guard_ids():
                         continue
                     ids.update(m.replace("-", "") for m in _re.findall(
                         r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}", txt))
-        _GUARD = ids
+        own = set()  # what this (test) library is linked to itself stays allowed: the test production and its records
+        for dirpath, _, files in os.walk(L.LIB):
+            for f in files:
+                if f.endswith(".json"):
+                    try:
+                        own.update(m.replace("-", "") for m in _re.findall(
+                            r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}",
+                            open(os.path.join(dirpath, f), encoding="utf-8").read()))
+                    except OSError:
+                        pass
+        _GUARD = ids - own
     return _GUARD
 
 
