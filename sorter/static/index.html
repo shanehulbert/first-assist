@@ -71,6 +71,7 @@ kbd{font-size:9px;border:1px solid currentColor;border-radius:3px;padding:0 3px;
 body.viewer .app{grid-template-columns:64px 300px minmax(0,1fr)}body.viewer .right{display:none}
 .vwhead{display:flex;align-items:center;gap:12px;padding:10px 18px 8px;flex-wrap:wrap}.vwhead h2{margin:0;font-size:20px}.vwhead .sp{flex:1}
 #vwMain{flex:1;min-height:0;overflow:hidden;padding:0 18px 8px;display:flex}
+body.shut .app{grid-template-columns:64px 0 minmax(0,1fr) 400px}body.shut.wide .app,body.shut.viewer .app{grid-template-columns:64px 0 minmax(0,1fr)}body.shut .side{visibility:hidden;border-right:none}body.shut .bsec.on{background:transparent}
 body.viewer #detail{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;flex:1;min-height:0}
 body.viewer #detail .dfixed{border-bottom:none;overflow:auto;padding-right:4px}body.viewer #detail .dscroll{overflow:auto;border-left:1px solid var(--line);padding-left:16px}
 body.viewer #detail video{max-height:calc(100vh - 425px);object-fit:contain}
@@ -841,7 +842,7 @@ $('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
   {const l=nkLink();$('#fepisode').value='';await loadCat();if(l&&l.episode&&[...$('#fepisode').options].some(o=>o.value===l.episode)){$('#fepisode').value=l.episode;render()}}
-  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';startPoll();showSec(store.get(secKey(),SEC));
+  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';startPoll();showSec(store.get(secKey(),SEC),null,true);
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
@@ -1150,7 +1151,11 @@ const SECPANS=k=>[...document.querySelectorAll(`.ptabs[data-sec="${k}"] button`)
 const OLDTP={library:'library',filter:'filter',ai:'ai',meta:'meta',send:'send',settings:'settings'};
 let SEC='library';
 const secKey=()=>'fs.sec.'+(PID||'none'),panKey=k=>'fs.pan.'+(PID||'none')+'.'+k;
-function showSec(k,pan){if(!SECNAME[k])k='library';SEC=k;store.set(secKey(),k);
+// the section column collapses when you click the icon of the section that's already open (remembered per project)
+const shutKey=()=>'fs.shut.'+(PID||'none');
+function setShut(v){document.body.classList.toggle('shut',!!v);store.set(shutKey(),!!v);
+  document.querySelectorAll('.bsec[data-sec]').forEach(b=>{b.setAttribute('aria-expanded',String(!v&&b.dataset.sec===SEC));b.title=!v&&b.dataset.sec===SEC?`Hide ${SECNAME[b.dataset.sec]}`:SECNAME[b.dataset.sec]})}
+function showSec(k,pan,keep){if(!SECNAME[k])k='library';SEC=k;store.set(secKey(),k);setShut(keep?store.get(shutKey(),false):false);
   const pans=SECPANS(k);pan=pan&&pans.includes(pan)?pan:store.get(panKey(k),pans[0]);if(!pans.includes(pan))pan=pans[0];store.set(panKey(k),pan);
   document.querySelectorAll('.bsec[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===k));
   document.querySelectorAll('.ptabs').forEach(n=>{n.classList.toggle('on',n.dataset.sec===k);n.querySelectorAll('button').forEach(b=>b.classList.toggle('on',n.dataset.sec===k&&b.dataset.pan===pan))});
@@ -1162,7 +1167,7 @@ function showSec(k,pan){if(!SECNAME[k])k='library';SEC=k;store.set(secKey(),k);
   if(k==='people')renderPeoplePanels();if(k==='vocab')renderVocabPanels();if(k==='send')renderSendHist();if(k==='settings'&&pan==='app')renderAppInfo()}
 // the old tool-tab names still work (other code opens a panel by name)
 function showTP(k){const map={library:['library'],filter:['filter'],ai:['ai','describe'],meta:['meta','fields'],send:['send','send'],settings:['settings']};const m=map[k]||['library'];showSec(m[0],m[1])}
-document.querySelectorAll('.bsec[data-sec]').forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
+document.querySelectorAll('.bsec[data-sec]').forEach(b=>b.onclick=()=>{if(b.dataset.sec===SEC&&!document.body.classList.contains('shut'))setShut(true);else showSec(b.dataset.sec)});
 document.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>showSec(b.closest('.ptabs').dataset.sec,b.dataset.pan));
 $('#quitRail').onclick=()=>$('#quitBtn').click();
 function openManage(k){showSec(k);setTab(k==='people'?'people':'vocab')}
@@ -1170,7 +1175,7 @@ $('#secManage').onclick=()=>{const k=SEC,v=k==='people'?'people':'vocab';if(docu
 $('#mbackBtn').onclick=()=>setTab('clips');
 document.querySelectorAll('[data-proxy]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.proxy);
   if(t)t.click();else toast(b.dataset.proxy==='fcScan'?'Turn on People recognition in Settings › Faces first.':'Open a project first.')});
-setTimeout(()=>showSec(store.get(secKey(),OLDTP[store.get('fs.tp','library')]||'library'))); // after the whole script has run: the Metadata panel needs PFIELDS, defined further down
+setTimeout(()=>showSec(store.get(secKey(),OLDTP[store.get('fs.tp','library')]||'library'),null,true)); // after the whole script has run: the Metadata panel needs PFIELDS, defined further down
 
 // ---------- filter panel (linked to the filter dropdowns above the clips) ----------
 const FPSHUT=new Set(store.get('fs.fpshut',['lens']));

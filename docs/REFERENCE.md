@@ -45,7 +45,7 @@ Everything runs locally on your Mac.
 v1.17 is a layout change only: every control kept its behaviour, and the library's data format is unchanged (v1.16 still opens it).
 
 - **Far left, Binder Section bar (64 px):** the purple First Assist mark, then Library, AI, Filter, People, Metadata, Vocabulary, Send, a gap, Settings, and Quit (red) at the foot. Each icon keeps its section colour; the open section gets its band colour behind it.
-- **Section column (300 px):** the wordmark and sub-line at the top, then the section name, its **panel tabs** (icon above label, underline in the section colour) and the open panel with its coloured band. The open section and each section's panel are remembered per project.
+- **Section column (300 px):** the wordmark and sub-line at the top, then the section name, its **panel tabs** (icon above label, underline in the section colour) and the open panel with its coloured band. The open section and each section's panel are remembered per project. Clicking the icon of the section that's already open collapses the column (the clips get the 300 px); clicking any icon opens it again. Collapsed or not is remembered per project too.
 
 | Section | Panels |
 |---|---|
