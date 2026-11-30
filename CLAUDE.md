@@ -162,6 +162,11 @@ reloads itself when the app is back (the status poll also shows that page if the
 - With 2 or more selected, the Metadata panel edits them together. A field shows the shared value or "Mixed". A value chosen there is saved to every selected clip through `meta-copy`, and fields left alone aren't changed. Clearing a field on several clips isn't supported yet.
 - Keyboard shortcuts (A, X, U, stars, I/O, J/K/L) still change only the clip in the player.
 
+## Two-way Notion sync (v1.18, branch v1.18-sync, in progress)
+- Ownership (replaces "Notion owns the plan"): Scenes both ways (linked by page ID; deleting only in Notion); Episodes created and edited in Notion, a clip's episode both ways; People ↔ Characters both ways (no face data, deleting stays local); sent clips' fields both ways; Clip name / Caption and technical metadata First Assist → Notion; **Status Notion only** (shown read-only); rushes and rejects never in Notion; Production admin and AI records untouched.
+- `sorter/sync.py`: checks (open, every N minutes, Sync now), `clip["notion"]["synced"]` = Notion's values at the last sync (Send sets it from the page Notion returns), the Sync log, `person["notion_char"]`. Stage 1 (read side) done; stages 2 (writes), 3 (conflicts), 4 (Scenes from AI), 5 (People → Characters) to come. Details: `docs/REFERENCE.md` › Two-way Notion sync.
+- Never delete or archive anything in Notion. Test on library-sync-test (port 8799, `FA_REAL_LIBRARY=../library`), Push Test Number 2 only.
+
 ## Notion link (v1.14)
 Details are in `docs/REFERENCE.md`. The decisions:
 - **Notion plans, First Assist logs, Resolve cuts.** Notion owns Productions, Episodes, Scenes, Characters and admin; First Assist owns footage until Send; after Send, Notion owns each record's **Status** (only set to Selected on creation). Rushes and rejects never go to Notion. AI asset records and fields are never touched.

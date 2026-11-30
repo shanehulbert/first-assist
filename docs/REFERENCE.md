@@ -63,6 +63,20 @@ v1.17 is a layout change only: every control kept its behaviour, and the library
 - **Right: the clip panel (400 px)**, unchanged apart from 20 px side padding and the purple in/out range bar (`#9333ea`). Shown on Clips; hidden on Viewer (the Viewer carries it), Dashboard and Manage all.
 - The old filter dropdowns are still in the page, hidden: they hold the filter state the Filter section and Episode bar use.
 
+## Two-way Notion sync (v1.18, in progress)
+
+Built so far: **stage 1, Notion → First Assist** (`sorter/sync.py`).
+
+- **When:** a full check when a linked project is opened and on **Sync now**; while it's open, a check every 1, 2 (default), 5 or 10 minutes (Library › Notion › Sync; *Sync automatically* off = Sync now only). The open project's status poll starts a check when one is due (`sync.maybe_run`), so only the open project is checked.
+- **Edited since:** after the first good check, a check asks Notion only for Scenes, Episodes, Characters and Production Assets records edited since the last good check, minus 3 minutes (Notion's edit times are to the minute). If any scene, episode or character changed, the Production is read again (`notion.pull`) and renames follow by page ID, as Refresh did. The last good check is `link["sync"]["last_ok"]`.
+- **Sent clips:** each record's synced fields (Title, Description, Keywords, Rating, Role, Scene, Episode, Characters, Shot Size, Camera Angle, Camera Movement, Environment, Day / Night, Location, Notes) are read back in First Assist's terms and compared with the value Notion had at the last sync (`clip["notion"]["synced"]`). Only a difference counts as a change in Notion, so First Assist's own writes never come back. The first look at a record sent before v1.18 only records Notion's values. A scene renamed in Notion doesn't count as a change on its clips (compared by scene page ID).
+- **Notion wins (until conflicts, stage 3):** the value goes into the clip's own values, the old one into the **Sync log**, and the field gets a teal "changed in Notion" dot in the right panel until another clip is selected.
+- **Status** (Selected, In Cut…) shows as a read-only teal tag beside the file name on sent clips. First Assist never changes it.
+- **Characters → People:** a Character of the Production that isn't in People is added; matched by name once, then by its page ID (`person["notion_char"]`); a Character renamed in Notion renames the person. Nothing is deleted.
+- **Sync log:** `library/projects/<id>/sync-log.json`, newest first, 30 days. ↓ in from Notion, ↑ out to Notion.
+- **Indicator** beside the project name: Synced … ✓, Syncing…, Offline (Notion not reachable), Sync stopped (e.g. the Production is in Notion's trash: nothing is changed), with Sync now in its menu.
+- **Safety:** a Production in Notion's trash stops the check without changing anything. Test servers can set `FA_REAL_LIBRARY=<library>` so no write can reach a production that library is linked to and the test library isn't.
+
 ## Spotlight: the selected clip (v1.17)
 
 - **Clips grid:** the selected clip lifts 5 px with a soft shadow and a lighter card (`#2a2a30`), gets a 4 px purple bar (`#a855f7`) across the top inside its status border, and a purple **▶ SELECTED** badge at the bottom-right of the thumbnail. The status border and pill keep their colours. There is no white outline any more.
