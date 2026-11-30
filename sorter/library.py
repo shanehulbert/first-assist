@@ -1192,6 +1192,8 @@ def set_notion(pid, link):
                            if x["id"] in was and was[x["id"]].strip().lower() != x["name"].strip().lower()}
             if old.get("production") == link.get("production") and "episode" not in link:
                 link["episode"] = old.get("episode", "")
+            if old.get("production") == link.get("production") and old.get("sync") and "sync" not in link:
+                link["sync"] = old["sync"]  # v1.18: sync settings and the last good check
             ep_ids = {e["id"] for e in link.get("episodes") or []}
             if link.get("episode") not in ep_ids:
                 link["episode"] = ""  # "Show": a view filter, All episodes by default (v1.16)

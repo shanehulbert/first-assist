@@ -266,6 +266,11 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .aiseg{display:flex;gap:4px;margin-bottom:6px}.aiseg button{flex:1;font-size:11.5px;padding:4px 0}.aiseg button.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .nkpick{border:1px solid #3a3a3a;border-radius:8px;background:#202020;padding:10px;margin:6px 0 10px}
 .nkprow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:12.5px;cursor:pointer}.nkprow:hover,.nkprow.on{background:#23324a}.nkprow .m{font-size:11px;color:var(--muted)}
+.fsync{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;padding:2px 9px;border-radius:12px;background:#1d1d1d;border:1px solid #333;color:#c9c6bf;cursor:pointer;margin-left:8px;position:relative;vertical-align:middle}.fsync:hover{border-color:#555}.fsync i{width:7px;height:7px;border-radius:50%;background:#5fb37a;flex:none}.fsync.busy i{background:#3fb6a8;animation:fspulse 1s infinite}.fsync.wait i{background:#e2b23a}.fsync.off{color:#a09c94}.fsync.off i{background:#77746e}.fsync.err{color:#e8a0a0;border-color:#5a2a2a}.fsync.err i{background:#d06060}.fsync.conf{border-color:#7a5a12;color:#f0d27a;background:#2b2614}.fsync.conf i{background:#e2b23a}@keyframes fspulse{50%{opacity:.3}}
+.fsmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;background:#202022;border:1px solid #3a3a3e;border-radius:8px;padding:6px;width:260px;box-shadow:0 10px 24px #0009;text-align:left;cursor:default}.fsmenu button{display:block;width:100%;text-align:left;background:transparent;border:none;color:var(--text);padding:6px 8px;border-radius:5px;font-size:12.5px;cursor:pointer}.fsmenu button:hover{background:#2c2c30}.fsmenu .m{color:var(--muted);font-size:11.5px;padding:4px 8px;white-space:normal}
+.fslog{font-size:11.5px}.fslog>div{display:grid;grid-template-columns:52px 14px 1fr;gap:4px;padding:5px 0;border-top:1px solid #262626}.fslog .t{color:var(--muted)}.fslog .in{color:#8fe0d4}.fslog .out{color:#d8b4fe}.fslog .cfx{color:#f0d27a}.fslog s{color:#8d8a83}.fslog .x{color:var(--muted)}
+.nstat{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:9px;background:#10302c;color:#8fe0d4;border:1px solid #2c6f66;margin-left:6px;cursor:default;white-space:nowrap}
+.ncdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb6a8;margin-right:5px;vertical-align:middle}
 .nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
 .nkcard .g{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:12px;margin:6px 0;align-items:center}.nkcard .g>span:nth-child(odd){color:var(--muted)}.nkcard select{font-size:11.5px;padding:2px 6px;max-width:100%}
 .nkorph{margin:6px 0 10px}.nkmap{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;font-size:12px;margin-top:6px}.nkmap select{font-size:11.5px;padding:3px 6px;max-width:150px}
@@ -306,7 +311,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
   <button class="bsec bquit" id="quitRail" title="Quit First Assist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e57373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Quit</span></button>
  </nav>
  <aside class="side">
-  <div class="shead"><div class="wm">First Assist</div><div class="wmsub">Video logging with AI assistance for Notion &amp; DaVinci Resolve · v1.17</div></div>
+  <div class="shead"><div class="wm">First Assist</div><div class="wmsub">Video logging with AI assistance for Notion &amp; DaVinci Resolve · v1.18</div></div>
   <div class="sbody">
   <div class="stitle"><span id="secName"></span><button class="link" id="secManage"></button></div>
   <nav class="ttabs ptabs" data-sec="library" aria-label="Library panels" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-pan="project"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/></svg>Project</button><button data-pan="source"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Source</button><button data-pan="notion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Notion</button><button data-pan="details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Details</button></nav>
@@ -732,10 +737,15 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
     <div class="g"><span>File code</span><span>${esc(l.file_code||'—')}</span><span>Series</span><span>${esc(l.series||'—')}</span>
      <span>Episodes</span><span>${eps.length}${(()=>{const n=Object.values(CAT.clips).filter(c=>!epOf(c,p).id).length;return n?` · <span class="epnone">${n} clip${n===1?'':'s'} without one</span>`:''})()}</span>
      <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${l.matched||0} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
-    <div class="pm">Last refreshed ${esc(when)}. Choose which episode you see with the Episode bar above the clips.</div>
-    <div class="addl" id="nkRefresh">↻ Refresh from Notion</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
+    <div class="pm">${syncWhen()}. Choose which episode you see with the Episode bar above the clips.</div>
+    <div class="addl" id="nkRefresh">↻ Sync now</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
    ${orph.length?`<div class="nkorph"><div class="t">Scenes not in Notion <span class="pm">${orph.length}</span></div><div class="pm">Scene names already on clips that don't match a Notion scene. Map them, or leave them as they are.</div>
-    <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}`}
+    <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}
+   <div class="nkcard"><div class="t">Sync</div>
+    <div class="sw ${SY().auto!==false?'on':''}" id="nkAuto"><span class="tr"></span><span>Sync automatically</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 6px 41px;color:#c9c6bf">Check Notion every <select id="nkEvery" ${SY().auto===false?'disabled':''}>${[1,2,5,10].map(n=>`<option value="${n}" ${(SY().every||2)===n?'selected':''}>${n} minute${n===1?'':'s'}</option>`).join('')}</select></div>
+    <div class="pm">Changes made in Notion come in when you open the project, on each check while it's open, and on Sync now. Off: only on Sync now.</div></div>
+   <div class="nkcard"><div class="t">Sync log <span class="pm">· last 30 days</span></div><div class="fslog" id="nkLog"><div class="x" style="display:block;border:none">Loading…</div></div></div>`}
 function bindNkLib(){const p=proj();if(!p)return;
   const go=$('#nkLinkBtn');if(go)go.onclick=async e=>{e.stopPropagation();NKPICK={loading:true};renderProjects();const r=await api('/api/notion/productions',{});NKPICK={list:r.productions||[],error:r.error,q:''};renderProjects()};
   const q=$('#nkQ');if(q){q.onclick=e=>e.stopPropagation();q.oninput=()=>{NKPICK.q=q.value;renderProjects();const n=$('#nkQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
@@ -743,7 +753,10 @@ function bindNkLib(){const p=proj();if(!p)return;
   const ca=$('#nkCancel');if(ca)ca.onclick=e=>{e.stopPropagation();NKPICK=null;renderProjects()};
   const dl=$('#nkDoLink');if(dl)dl.onclick=async e=>{e.stopPropagation();dl.disabled=true;dl.textContent='Linking…';const r=await api(`/api/p/${PID}/notion/link`,{production:NKPICK.sel});
     if(r.error){dl.disabled=false;dl.textContent='Link';return toast(esc(r.error),6000)}NKPICK=null;await refreshLib();renderAll();toast(`Linked to Notion: ${esc(r.notion.name)}. ${nScenes().length} scenes came through.`)};
-  const rf=$('#nkRefresh');if(rf)rf.onclick=async e=>{e.stopPropagation();rf.textContent='Refreshing…';const r=await api(`/api/p/${PID}/notion/refresh`,{});if(r.error){rf.textContent='↻ Refresh from Notion';return toast(esc(r.error),6000)}await refreshLib();await loadCat();renderAll();toast('Refreshed from Notion.'+(r.renamed?` ${r.renamed.scenes} scene${r.renamed.scenes===1?' was':'s were'} renamed in Notion, so the scene on ${r.renamed.clips} clip${r.renamed.clips===1?'':'s'} was updated.`:''),6000)};
+  const rf=$('#nkRefresh');if(rf)rf.onclick=e=>{e.stopPropagation();rf.textContent='Syncing…';syncNow()};
+  const au=$('#nkAuto');if(au)au.onclick=async e=>{e.stopPropagation();paintSync(await api(`/api/p/${PID}/sync-settings`,{auto:SY().auto===false}));await refreshLib();renderProjects()};
+  const ev=$('#nkEvery');if(ev){ev.onclick=e=>e.stopPropagation();ev.onchange=async()=>{paintSync(await api(`/api/p/${PID}/sync-settings`,{every:+ev.value}))}}
+  loadSyncLog();
   const ul=$('#nkUnlink');if(ul)ul.onclick=async e=>{e.stopPropagation();const l=nkLink();
     if(!confirm(`Unlink “${p.name}” from the Notion production “${l.name}”?\n\nEverything in First Assist stays: clips keep their scenes, and project details you typed are kept. Notion isn't changed.\n\nClip names that use the Project or SC# token go back to the project name and no scene number.`))return;
     await api(`/api/p/${PID}/notion/unlink`,{});await refreshLib();renderAll();toast('Unlinked from Notion.')};
@@ -908,11 +921,43 @@ $('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
   {const l=nkLink();$('#fepisode').value='';await loadCat();if(l&&l.episode&&[...$('#fepisode').options].some(o=>o.value===l.episode)){$('#fepisode').value=l.episode;render()}}
-  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';startPoll();showSec(store.get(secKey(),SEC),null,true);
+  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
   buildFilters();render();renderSend()}
+// ---------- v1.18 two-way Notion sync: indicator, Sync now, log, changed-in-Notion dots ----------
+let SYNC={};
+const editingNow=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!!a.closest('#detail')};
+function agoText(iso){if(!iso)return '';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'})}
+const SY=()=>({auto:true,every:2,...(((nkLink()||{}).sync)||{}),...Object.fromEntries(Object.entries(SYNC).filter(([k,v])=>v!==undefined&&v!==''))});
+function syncWhen(){const t=SY().last_ok;return t?`Last synced ${agoText(t)}`:'Not synced yet'}
+function paintSync(st){if(st)SYNC=st;const el=$('#fsync');if(!el)return;const s=SYNC;if(!nkLink()||!s.state||s.state==='none'){el.hidden=true;return}el.hidden=false;
+  let cls='',tx;if(s.conflicts){cls='conf';tx=`${s.conflicts} conflict${s.conflicts===1?'':'s'}`}else if(s.state==='busy'){cls='busy';tx='Syncing…'}else if(s.state==='offline'){cls='off';tx='Offline: will sync when Notion is reachable'}else if(s.state==='error'){cls='err';tx='Sync stopped'}else if(s.waiting){cls='wait';tx=`${s.waiting} change${s.waiting===1?'':'s'} waiting`}else if(!s.token){cls='off';tx='Notion not connected'}else tx=s.last_ok?`Synced ${agoText(s.last_ok)} ✓`:'Not synced yet';
+  el.className='fsync '+cls;el.title=s.message||'';if(!el.querySelector('.fsmenu'))el.innerHTML=`<i></i><span>${esc(tx)}</span>`;else el.querySelector('span').textContent=tx}
+async function syncNow(){paintSync({...SYNC,state:'busy'});paintSync(await api(`/api/p/${PID}/sync`,{full:true}))}
+document.addEventListener('click',e=>{const el=e.target.closest('#fsync');const open=document.querySelector('.fsmenu');
+  if(open&&!e.target.closest('.fsmenu')){open.remove();if(el)return}if(!el||e.target.closest('.fsmenu'))return;
+  const s=SYNC,m=document.createElement('div');m.className='fsmenu';m.innerHTML=`<button data-fs="now"><b>↻ Sync now</b></button><button data-fs="log">Open Sync log</button><div class="m">${s.auto===false?'Automatic checks are off for this project.':`Checks every ${s.every||2} minute${(s.every||2)===1?'':'s'} while this project is open.`}${s.last_ok?' Last check '+new Date(s.last_ok).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':''}${s.message?'<br>'+esc(s.message):''}</div>`;
+  el.appendChild(m);m.onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fs]');if(!b)return;m.remove();if(b.dataset.fs==='now')syncNow();else{setShut(false);showSec('library','notion');setTimeout(()=>{const l=$('#nkLog');if(l)l.scrollIntoView({block:'center'})},200)}}});
+async function loadSyncLog(){const box=$('#nkLog');if(!box||!PID)return;let r;try{r=await api(`/api/p/${PID}/sync-log`)}catch(e){return}const rows=r.log||[];
+  const one=x=>{const t=new Date(x.t),d=t.toDateString()===new Date().toDateString()?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):t.toLocaleDateString([],{day:'numeric',month:'short'});
+    const arrow=x.dir==='in'?'<span class="in">↓</span>':x.dir==='out'?'<span class="out">↑</span>':'<span class="cfx">!</span>';
+    const body=x.field&&(x.old!==null||x.new!==null)?`<b>${esc(x.item)}</b> · ${esc(x.field)}: <s>${esc(x.old||'(empty)')}</s> → ${esc(x.new||'(empty)')}`:`<b>${esc(x.item)}</b>${x.item&&x.note?' · ':''}${esc(x.note||'')}`;
+    return `<div><span class="t">${esc(d)}</span>${arrow}<span>${body}</span></div>`};
+  box.innerHTML=rows.length?rows.slice(0,box.dataset.all?300:8).map(one).join('')+(rows.length>8&&!box.dataset.all?`<div style="border:none;display:block"><span class="addl" id="nkLogAll" style="display:inline">Show all ${rows.length}</span></div>`:''):'<div class="x" style="display:block;border:none">Nothing has moved yet. ↓ came in from Notion, ↑ went out to Notion.</div>';
+  const al=$('#nkLogAll');if(al)al.onclick=e=>{e.stopPropagation();box.dataset.all=1;loadSyncLog()}}
+const NC_LABELS={title:'Title',description:'Description',keywords:'Keywords',role:'Role',scene:'Scene',episode:'Episode',characters:'People on screen',shot:'Shot type',angle:'Angle',movement:'Camera movement',notes:'Notes'};
+function markNotionChanged(c){const ch=(c.notion||{}).changed;if(!ch||!nkLink())return;
+  const dot=t=>`<i class="ncdot" title="Changed in Notion ${esc(new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}"></i>`;
+  Object.entries(ch).forEach(([k,t])=>{
+    if(k==='rating'){const r=$('#rate');if(r&&!r.querySelector('.ncdot'))r.insertAdjacentHTML('afterbegin',dot(t));return}
+    const lb=NC_LABELS[k];if(!lb)return;
+    for(const fl of document.querySelectorAll('#detail .fl')){
+      const sp=[...fl.children].find(e=>e.tagName==='SPAN'&&e.textContent.trim().startsWith(lb));
+      if(sp){if(!sp.querySelector('.ncdot'))sp.insertAdjacentHTML('afterbegin',dot(t));return}
+      const tn=[...fl.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+      if(tn&&tn.textContent.trim().startsWith(lb)){const w=document.createElement('span');w.innerHTML=dot(t)+esc(tn.textContent);fl.replaceChild(w,tn);return}}})}
 async function refreshAll(){await refreshLib();await loadCat();renderSide();renderSend()}
 let wasRun=false,doneT=null;
 // one thin bar per running job, in the colour of the section doing it (v1.17)
@@ -940,6 +985,7 @@ $('#quitBtn').onclick=async()=>{
   showStopped(true)};
 function startPoll(){clearInterval(poll);lastKey=null;wasRun=false;clearTimeout(doneT);setProgress(null);
   poll=setInterval(async()=>{if(!PID||STOPPED)return;const pid=PID;let s;try{s=await api(`/api/p/${pid}/status`)}catch(e){return showStopped(false)}if(pid!==PID)return;
+  if(s.sync){const seq=SYNC.seq;paintSync(s.sync);if(seq!==undefined&&s.sync.seq!==seq){await refreshAll();if(SEL&&CAT.clips[SEL]&&!editingNow())select(SEL)}}
   const run=s.state==='running';
   if(run){wasRun=true;clearTimeout(doneT);setProgress(s)}
   else if(s.state==='error'){if(wasRun||lastKey===null)setProgress(s);wasRun=false}
@@ -1335,7 +1381,7 @@ async function setEpView(v){$('#fepisode').value=v;const l=nkLink(),want=v==='?n
 let XF='';const XFL={nodesc:'clips without a description',unsent:'selects not yet sent'};
 function render(){
   {const x=$('#xfChip');if(x){x.style.display=XF?'':'none';x.innerHTML=XF?`Showing only ${XFL[XF]} <button id="xfClear">× Show all</button>`:'';const b=$('#xfClear');if(b)b.onclick=()=>{XF='';render()}}}
-  const p=proj();$('#ptitle').textContent=p?p.name:'No project selected';{const ls=p?(p.sends||[]).filter(x=>!x.undone).slice(-1)[0]:null;$('#pmeta').innerHTML=p?`${p.mode?`<span class="mtag ${p.mode}">${p.mode==='shoot'?'Managed':'Linked'}</span>`:''} <span style="margin-left:8px">${ls?'Last sent '+dDate(ls.batch.slice(0,10)):'Not sent to Resolve yet'}</span>`:''}renderTact(p);
+  const p=proj();$('#ptitle').textContent=p?p.name:'No project selected';{const ls=p?(p.sends||[]).filter(x=>!x.undone).slice(-1)[0]:null;$('#pmeta').innerHTML=p?`${p.mode?`<span class="mtag ${p.mode}">${p.mode==='shoot'?'Managed':'Linked'}</span>`:''} <span class="fsync" id="fsync" hidden></span><span style="margin-left:8px">${ls?'Last sent '+dDate(ls.batch.slice(0,10)):'Not sent to Resolve yet'}</span>`:''}paintSync();renderTact(p);
   renderStats();renderTerms();renderEpBar();setTimeout(()=>{renderFilterPanel();renderFilm()},0);if($('#dashView').classList.contains('on')&&DPID!==PID&&DSCOPE==='project')renderDash();
   const q=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),f=id=>$(id).value,act=[...ACTIVE];
   const sorters={recorded:(a,b)=>((a.meta.recorded||'')+a.file).localeCompare((b.meta.recorded||'')+b.file),rating:(a,b)=>(b.review.rating||0)-(a.review.rating||0),duration:(a,b)=>b.meta.duration-a.meta.duration,added:(a,b)=>(b.added||'').localeCompare(a.added||'')};
@@ -1431,7 +1477,7 @@ function confHtml(c){const s=moveState(c),mo=c.motion||{};if(s.state==='none')re
   return `<div class="conf ${cls}"><span class="dot ${cls}"></span><span class="pct">${s.state==='done'?'✓':s.pct+'%'}</span>
    <span class="t">${esc(s.move)} · ${words[s.state]}${mo.detail&&mo.detail!==mo.movement?`<small>Measured: ${esc(mo.detail)}${s.state==='done'&&c.review.movement!==mo.movement?' (you changed it)':''}</small>`:''}</span>
    ${s.state==='done'?'<button class="cbtn done" id="unconfirm" title="Undo confirmation">Confirmed</button>':s.state==='green'?'<button class="cbtn" id="confirmMove">Confirm</button>':'<button class="cbtn" id="confirmMove">Confirm</button>'}</div>`}
-function select(id){SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ();closeFinfo();
+function select(id){if(SEL&&SEL!==id&&((CAT.clips[SEL]||{}).notion||{}).changed){const was=SEL;delete CAT.clips[was].notion.changed;api(`/api/p/${PID}/sync-seen`,{id:was})}SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ();closeFinfo();
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('sel',el.dataset.id===id));
   document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'nearest'});
   const m=c.meta,loc=c.location||{},src=c.proxy?mp(c.proxy):`/p/${PID}/original/${encodeURIComponent(c.id)}`;
@@ -1444,7 +1490,7 @@ function select(id){SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ
     ['Duration',`${hms(m.duration)} (${m.duration.toFixed(2)} s)`],['Audio',m.audio?'Yes':'No'],['Project (camera)',esc(m.project)],['Environment',esc(m.environment)],['File size',m.size_mb+' MB'],
     ['File',`${esc(c.file)}<br><span class="muted">${esc(c.moved_to?c.moved_to.replace(/\/[^/]*$/,''):c.src_dir)}</span>`],['Tagged by',esc(c.ai.source)],['AI time',c.ai.seconds?`${c.ai.seconds} s${c.ai.image_px?` · frames at ${c.ai.image_px} px`:''}`:'']].filter(r=>r[1]);
   const d=$('#detail');d.className='detail';
-  d.innerHTML=`<div class="dfixed"><div class="dhrow"><div class="dh" id="dname">${esc(clipName(c))}</div><button class="cpy" id="cpyName" title="Copy the clip name">⧉ Copy</button></div>${(c.notion||{}).url&&nkLink()?`<a class="link" href="${esc(c.notion.url)}" target="_blank" rel="noopener" style="font-size:11.5px">↗ Open in Notion</a>`:''}<div class="dfile">${esc(c.file)}<button class="finfo" id="finfo" title="${esc(clipFile(c))}" aria-label="File location">i</button>${c.moved_to?'<span class="pill">In destination</span>':''}</div>
+  d.innerHTML=`<div class="dfixed"><div class="dhrow"><div class="dh" id="dname">${esc(clipName(c))}</div><button class="cpy" id="cpyName" title="Copy the clip name">⧉ Copy</button></div>${(c.notion||{}).url&&nkLink()?`<a class="link" href="${esc(c.notion.url)}" target="_blank" rel="noopener" style="font-size:11.5px">↗ Open in Notion</a>`:''}<div class="dfile">${esc(c.file)}<button class="finfo" id="finfo" title="${esc(clipFile(c))}" aria-label="File location">i</button>${(c.notion||{}).page&&(c.notion||{}).status&&nkLink()?`<span class="nstat" title="Set in Notion. First Assist only shows it.">● ${esc(c.notion.status)}</span>`:''}${c.moved_to?'<span class="pill">In destination</span>':''}</div>
   <div class="vwrap"><video id="v" src="${src}" controls preload="metadata"></video><canvas id="cropCv"></canvas></div>
   <div class="cropbar" id="cropBar">Drag a box around the face, then choose who it is.
    <div class="dr"><input id="cropName" list="peopleList" placeholder="Name (existing or new)"><button class="primary" id="cropSave">Save face</button><button id="cropCancel">Cancel</button></div></div>
@@ -1487,7 +1533,7 @@ function select(id){SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ
   $('#bin').onclick=setIn;$('#bout').onclick=setOut;$('#bplay').onclick=playRange;$('#bclear').onclick=()=>{update({in:null,out:null});drawRange()};
   $('#bcrop').onclick=startCrop;d.querySelectorAll('[data-jkl]').forEach(b=>b.onclick=()=>{kDown=false;jkl(b.dataset.jkl);b.blur()});
   d.querySelectorAll('#status button[data-s]').forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
-  $('#cpyName').onclick=()=>copyName();
+  $('#cpyName').onclick=()=>copyName();markNotionChanged(c);
   {const fi=$('#finfo');if(fi)fi.onclick=e=>{e.stopPropagation();if($('#fpop'))return closeFinfo();openFinfo(fi,c)}}
   d.querySelectorAll('#rate span').forEach(s=>s.onclick=()=>setRating(+s.dataset.n===cur().review.rating?0:+s.dataset.n));
   d.querySelectorAll('#role button').forEach(b=>b.onclick=()=>setRole(b.dataset.r));

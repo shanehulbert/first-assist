@@ -157,11 +157,16 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/people/([^/]+)$", p)
         if m:
             return self.send_file(os.path.join(L.people_dir(), os.path.basename(m.group(1))))
-        m = re.match(r"^/api/p/([^/]+)/(catalogue|status)$", p)
+        m = re.match(r"^/api/p/([^/]+)/(catalogue|status|sync-log)$", p)
         if m:
             pid, what = m.groups()
-            if what == "status":
-                return self.send_json(L.STATUS.get(pid, {"state": "idle"}))
+            if what == "status":  # the open project's poll; also starts a Notion check when one is due (v1.18)
+                import sync
+                sync.maybe_run(pid)
+                return self.send_json({**L.STATUS.get(pid, {"state": "idle"}), "sync": sync.state(pid)})
+            if what == "sync-log":
+                import sync
+                return self.send_json({"log": sync.read_log(pid, 300)})
             cat = L.load_cat(pid)
             for c in cat["clips"].values():  # flag clips whose file can't be found right now
                 c["offline"] = not os.path.exists(L.clip_path(c))
@@ -365,6 +370,13 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
+        if action in ("sync", "sync-settings", "sync-seen"):  # v1.18 two-way Notion sync
+            import sync
+            if action == "sync":
+                return self.send_json(sync.start(pid, full=bool(data.get("full"))))
+            if action == "sync-settings":
+                return self.send_json(sync.set_settings(pid, data.get("auto"), data.get("every")))
+            return self.send_json(sync.seen(pid, data.get("id")))
         if action == "notion":  # link to a Notion Production, refresh, choose the episode, unlink
             import notion
             if arg == "unlink":
@@ -475,7 +487,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-RELEASE = "1.17"
+RELEASE = "1.18"
 SERVER = None            # set in main(), so Quit can stop it
 BUSY = [0]               # POST requests in progress (Send and friends move files inside one)
 BUSY_LOCK = threading.Lock()

@@ -327,6 +327,8 @@ def pull(prod_id):
     """Read one Production with its episodes, scenes and characters. Read-only."""
     from datetime import datetime
     pg = _http("GET", f"pages/{prod_id}")
+    if pg.get("in_trash") or pg.get("archived"):  # nothing would match: never treat its scenes as gone
+        raise NotionError(0, "trashed", "This project's Production is in Notion's trash. Restore it in Notion, or unlink the project.")
     pr = pg.get("properties", {})
     series = ""
     for sid in (_val(pr.get(P_PROD["series"])) or [])[:1]:
@@ -629,6 +631,8 @@ def send_clips(pid, progress=None):
                     mine["notes_block"] = kids[0]["id"] if kids else None
             mine.update({"page": pg["id"], "url": pg.get("url", ""), "still": th or mine.get("still"), "notes": notes,
                          "episode": e.get("episode") or "", "sent": datetime.now().isoformat(timespec="seconds")})
+            import sync  # v1.18: remember what Notion now holds, so this write never comes back as a change
+            mine.update(sync.snapshot(pg, link, notes, {chars.ids([n])[0]: n for n in e["people"]}))
             results[c["id"]] = mine
             x = export.find_scene(p, e["scene"]) if e["scene"] else None
             if e["scene"] and not x:
