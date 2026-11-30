@@ -373,8 +373,11 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
-        if action in ("sync", "sync-settings", "sync-seen", "scene-edit", "sync-resolve"):  # v1.18 two-way Notion sync
+        if action in ("sync", "sync-settings", "sync-seen", "scene-edit", "sync-resolve", "scene-create"):  # v1.18 two-way Notion sync
             import sync
+            if action == "scene-create":
+                r = sync.create_scenes(pid, [str(x) for x in data.get("names") or []])
+                return self.send_json(r, 400 if r.get("error") and not r.get("made") else 200)
             if action == "sync-resolve":
                 r = sync.resolve(pid, data.get("id"), data.get("field"), data.get("keep"), bool(data.get("all")))
                 return self.send_json(r, 400 if r.get("error") else 200)
@@ -384,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
             if action == "sync":
                 return self.send_json(sync.start(pid, full=bool(data.get("full"))))
             if action == "sync-settings":
-                return self.send_json(sync.set_settings(pid, data.get("auto"), data.get("every")))
+                return self.send_json(sync.set_settings(pid, data.get("auto"), data.get("every"), data.get("scenes")))
             return self.send_json(sync.seen(pid, data.get("id")))
         if action == "notion":  # link to a Notion Production, refresh, choose the episode, unlink
             import notion

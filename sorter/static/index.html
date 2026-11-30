@@ -277,6 +277,8 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .ncdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb6a8;margin-right:5px;vertical-align:middle}
 .nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
 .nkcard .g{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:12px;margin:6px 0;align-items:center}.nkcard .g>span:nth-child(odd){color:var(--muted)}.nkcard select{font-size:11.5px;padding:2px 6px;max-width:100%}
+.nis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #26262a}.nis .n{flex:1 1 120px;min-width:0}.nis .n b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}.nis .n span{color:var(--muted);font-size:11px}.nis .a{display:flex;gap:5px;flex-wrap:wrap}.nis .a select,.nis .a button{font-size:11.5px;padding:3px 7px;max-width:130px}.nis .a button.lib{background:#3b2161;border-color:#6b3fb0;color:#e9d5ff}
+#nkAis button.on{background:var(--sel);color:#fff}
 .nkorph{margin:6px 0 10px}.nkmap{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;font-size:12px;margin-top:6px}.nkmap select{font-size:11.5px;padding:3px 6px;max-width:150px}
 .fadot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0;flex:none}.epsrc{font-size:11.5px;color:var(--muted);margin-top:4px}.epsrc i{font-style:normal;color:#d6d3cc}.epnone{color:#e2b23a}.nkdd [data-epv]{padding:5px 9px;font-size:12.5px;cursor:pointer}.nkdd [data-epv]:hover,.nkdd [data-epv].on{background:#23324a}.cfold{display:flex;align-items:center;gap:2px;color:var(--muted);font-size:10.5px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fepr{display:flex;gap:6px;align-items:center;margin-top:5px}.fepr select{flex:1;font-size:11.5px;padding:2px 6px}
@@ -728,7 +730,8 @@ const sceneLabel=x=>[scCode(x),x.name].filter(Boolean).join(' ');
 const sceneShown=name=>{const x=findScene(name);return x?sceneLabel(x):name};
 const sceneSort=(a,b)=>{const x=findScene(a),y=findScene(b),n=v=>v&&typeof v.num==='number'?v.num:1e9;return n(x)-n(y)||a.localeCompare(b)};
 function findScene(name,p){const n=String(name||'').trim().toLowerCase();if(!n||!nkLink(p))return null;return (nkLink(p).scenes||[]).find(x=>x.name.toLowerCase()===n||sceneLabel(x).toLowerCase()===n)||null}
-function nkOrphans(){const m={};Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s))m[s]=(m[s]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function nkOrphans(){const m={},ep={},l=nkLink();Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s)){m[s]=(m[s]||0)+1;const id=epOf(c).id||'';ep[s]=ep[s]===undefined?id:(ep[s]===id?id:null)}});
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([s,n])=>[s,n,ep[s]&&l?(l.episodes||[]).find(e=>sameId(e.id,ep[s])):null])}
 function nkLib(p){if(!p)return '';const l=nkLink(p);
   if(!l){if(!(NT&&NT.has_token))return '';
     if(!NKPICK)return '<div class="addl" id="nkLinkBtn">⇄ Link to Notion production…</div>';
@@ -744,13 +747,18 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
      <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${l.matched||0} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
     <div class="pm">${syncWhen()}. Choose which episode you see with the Episode bar above the clips.</div>
     <div class="addl" id="nkRefresh">↻ Sync now</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
-   ${orph.length?`<div class="nkorph"><div class="t">Scenes not in Notion <span class="pm">${orph.length}</span></div><div class="pm">Scene names already on clips that don't match a Notion scene. Map them, or leave them as they are.</div>
-    <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}
    <div id="nkConf"></div>
    <div class="nkcard"><div class="t">Sync</div>
     <div class="sw ${SY().auto!==false?'on':''}" id="nkAuto"><span class="tr"></span><span>Sync automatically</span></div>
     <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 6px 41px;color:#c9c6bf">Check Notion every <select id="nkEvery" ${SY().auto===false?'disabled':''}>${[1,2,5,10].map(n=>`<option value="${n}" ${(SY().every||2)===n?'selected':''}>${n} minute${n===1?'':'s'}</option>`).join('')}</select></div>
     <div class="pm">Changes made in Notion come in when you open the project, on each check while it's open, and on Sync now. Off: only on Sync now.</div></div>
+   <div class="nkcard"><div class="t">Scenes from AI</div>
+    <div class="seg" id="nkAis" style="margin:6px 0"><button data-ais="notion" class="${SY().ai_scenes==='notion'?'on':''}">Notion only</button><button data-ais="suggest" class="${SY().ai_scenes!=='notion'?'on':''}">Notion + AI suggestions</button></div>
+    <div class="pm">${SY().ai_scenes==='notion'?'The AI describer only picks this Production\'s scenes; when none fits, the clip gets no scene.':'When no Notion scene fits, the AI describer keeps its own scene name, and it shows below under Scenes not in Notion.'} Scripted projects start on Notion only, unscripted on AI suggestions.</div></div>
+   ${orph.length?`<div class="nkcard"><div class="t">Scenes not in Notion <span class="pm">· ${orph.length}</span></div><div class="pm" style="margin-bottom:4px">Clips name these scenes, but Notion has no page for them yet.</div>
+    ${orph.map(([s,n,ep])=>`<div class="nis"><div class="n"><b>${esc(s)}</b><span>${n} clip${n===1?'':'s'}${ep?' · '+esc(epShort(ep)):''}</span></div><div class="a"><select data-nkmap="${esc(s)}"><option value="">Map to ▾</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">${esc(sceneLabel(x))}</option>`).join('')}</select><button data-nkren="${esc(s)}">Rename</button><button class="lib" data-nkmk="${esc(s)}">+ Create in Notion</button></div></div>`).join('')}
+    ${orph.length>1?`<div style="margin-top:8px;display:flex;justify-content:flex-end"><button class="primary" id="nkMkAll">Create all ${orph.length} in Notion</button></div>`:''}
+    <div class="pm" style="margin-top:6px">Creating makes a Scene page with the next free SC#, linked to this Production (and to the episode when all its clips share one). Heading and Time are filled when all its clips agree; Location is left for you.</div></div>`:''}
    <div class="nkcard"><div class="t">Sync log <span class="pm">· last 30 days</span></div><div class="fslog" id="nkLog"><div class="x" style="display:block;border:none">Loading…</div></div></div>`}
 function bindNkLib(){const p=proj();if(!p)return;
   const go=$('#nkLinkBtn');if(go)go.onclick=async e=>{e.stopPropagation();NKPICK={loading:true};renderProjects();const r=await api('/api/notion/productions',{});NKPICK={list:r.productions||[],error:r.error,q:''};renderProjects()};
@@ -767,6 +775,14 @@ function bindNkLib(){const p=proj();if(!p)return;
     if(!confirm(`Unlink “${p.name}” from the Notion production “${l.name}”?\n\nEverything in First Assist stays: clips keep their scenes, and project details you typed are kept. Notion isn't changed.\n\nClip names that use the Project or SC# token go back to the project name and no scene number.`))return;
     await api(`/api/p/${PID}/notion/unlink`,{});await refreshLib();renderAll();toast('Unlinked from Notion.')};
   const ep=$('#nkEp');if(ep){ep.onclick=e=>e.stopPropagation();ep.onchange=async()=>{await api(`/api/p/${PID}/notion/episode`,{episode:ep.value});await refreshLib();renderAll()}}
+  document.querySelectorAll('[data-ais]').forEach(b=>b.onclick=async e=>{e.stopPropagation();paintSync(await api(`/api/p/${PID}/sync-settings`,{scenes:b.dataset.ais}));await refreshLib();renderProjects()});
+  document.querySelectorAll('[data-nkren]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const from=b.dataset.nkren,to=(prompt(`Rename the scene “${from}” on its clips to:`,from)||'').trim();if(!to||to===from)return;
+    const r=await api(`/api/p/${PID}/scene-set`,{from,scene:to});if(r.error)return toast(esc(r.error));await loadCat();renderAll();toast(`Renamed on ${r.clips} clip${r.clips===1?'':'s'}.`)});
+  const mk=async(names,btn)=>{if(btn){btn.disabled=true;btn.textContent='Creating…'}const r=await api(`/api/p/${PID}/scene-create`,{names});
+    if(r.error&&!(r.made||[]).length){if(btn){btn.disabled=false;btn.textContent='+ Create in Notion'}return toast(esc(r.error),6000)}
+    await refreshLib();await loadCat();renderAll();toast(r.error?esc(r.error):`Created ${r.made.length} scene${r.made.length===1?'':'s'} in Notion. Their clips now link to ${r.made.length===1?'it':'them'}.`,6000);syncNow()};
+  document.querySelectorAll('[data-nkmk]').forEach(b=>b.onclick=e=>{e.stopPropagation();mk([b.dataset.nkmk],b)});
+  const ma=$('#nkMkAll');if(ma)ma.onclick=e=>{e.stopPropagation();const n=nkOrphans().map(x=>x[0]);if(!confirm(`Create ${n.length} scene pages in Notion for this Production?`))return;mk(n,ma)};
   document.querySelectorAll('[data-nkmap]').forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=async()=>{if(!s.value)return;const from=s.dataset.nkmap,n=nkOrphans().find(x=>x[0]===from)[1];
     if(!confirm(`Change the scene “${from}” to the Notion scene “${sceneLabel(findScene(s.value))}” on ${n} clip${n===1?'':'s'}?`)){s.value='';return}
     const r=await api(`/api/p/${PID}/scene-set`,{from,scene:s.value});if(r.error)return toast(esc(r.error));await loadCat();renderAll();toast(`Mapped ${r.clips} clip${r.clips===1?'':'s'} to ${esc(s.value)}.`)}})}

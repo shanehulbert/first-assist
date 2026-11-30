@@ -40,7 +40,18 @@ def now():
 
 def settings(project):
     s = ((project or {}).get("notion") or {}).get("sync") or {}
-    return {"auto": s.get("auto", True), "every": int(s.get("every") or 2), "last_ok": s.get("last_ok", "")}
+    return {"auto": s.get("auto", True), "every": int(s.get("every") or 2), "last_ok": s.get("last_ok", ""),
+            "ai_scenes": ai_scenes(project)}
+
+
+def ai_scenes(project):
+    """Scenes from AI (stage 4): "notion" = only the Production's scenes; "suggest" = when no Notion scene fits,
+    the AI's own scene name is kept (it shows under Scenes not in Notion). Default from the shoot type."""
+    v = (((project or {}).get("notion") or {}).get("sync") or {}).get("ai_scenes")
+    if v in ("notion", "suggest"):
+        return v
+    import export
+    return "notion" if export.shoot_type_of(project) == "scripted" else "suggest"
 
 
 def state(pid):
@@ -859,7 +870,7 @@ def maybe_run(pid):
     threading.Thread(target=writer, daemon=True).start()
 
 
-def set_settings(pid, auto=None, every=None):
+def set_settings(pid, auto=None, every=None, scenes=None):
     with L.LOCK:
         lib = L.load_lib()
         pr = next(x for x in lib["projects"] if x["id"] == pid)
@@ -870,6 +881,8 @@ def set_settings(pid, auto=None, every=None):
             s["auto"] = bool(auto)
         if every is not None and int(every) in (1, 2, 5, 10):
             s["every"] = int(every)
+        if scenes in ("notion", "suggest"):
+            s["ai_scenes"] = scenes
         L.save_lib(lib)
     return state(pid)
 
@@ -973,3 +986,87 @@ def resolve(pid, cid, field, keep, all_like=False):
     n = len([r for r in rows if r["dir"] == "cf"])
     _st(pid, seq=STATE.get(pid, {}).get("seq", 0) + 1)
     return {"ok": True, "settled": n, **conflicts(pid), "sync": state(pid)}
+
+
+# ---------- stage 4: Scenes not in Notion -> Create in Notion ----------
+def orphans(pid):
+    """Scene names on clips that match no Notion scene: name -> {clips, episode (shared, else ""), heading, time}."""
+    import export
+    p = L.project(pid) or {}
+    if not p.get("notion"):
+        return {}
+    cat = L.load_cat(pid)
+    clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
+    ctx = export.context(p, clips, L.load_lib().get("people"), L.load_lib().get("settings"))
+    out = {}
+    for c in clips:
+        e = export.effective(c, ctx)
+        name = (e.get("scene") or "").strip()
+        if not name or export.find_scene(p, name):
+            continue
+        meta = clip_meta(p, c, e)
+        g = out.setdefault(name, {"clips": [], "episodes": set(), "heading": set(), "time": set()})
+        g["clips"].append(c["id"])
+        g["episodes"].add(e.get("episode") or "")
+        g["heading"].add(N.ENVIRONMENT.get(meta.get("Environment", ""), ""))
+        g["time"].add(N.day_night_for_notion(meta.get("Day / Night")))
+    one = lambda xs: next(iter(xs)) if len(xs) == 1 else ""
+    return {k: {"clips": g["clips"], "episode": one(g["episodes"]), "heading": one(g["heading"]), "time": one(g["time"])}
+            for k, g in out.items()}
+
+
+def create_scenes(pid, names):
+    """Make a Scene page in Notion for each name (Scenes not in Notion): Scene Name, the next free SC#, linked to the
+    Production and to the clips' episode when they all share one, Slug: Heading / Time when all the clips agree.
+    Location is left for you. The clips then link to it by page ID (their next write sends the Scene)."""
+    p = L.project(pid) or {}
+    link = p.get("notion")
+    if not link:
+        return {"error": "This project isn't linked to Notion."}
+    if not N.get_token():
+        return {"error": "Notion isn't connected. Add the token in Settings › Notion."}
+    orph = orphans(pid)
+    names = [n for n in names if n in orph]
+    if not names:
+        return {"error": "Those scenes are already in Notion."}
+    nums = [x["num"] for x in link.get("scenes") or [] if isinstance(x.get("num"), (int, float))]
+    nxt = int(max(nums)) + 1 if nums else 1
+    eps = {e["id"]: e["title"] for e in link.get("episodes") or []}
+    rows, made = [], []
+    try:
+        for name in names:
+            g = orph[name]
+            props = {N.P_SCENE["name"]: {"title": [{"text": {"content": name[:200]}}]}, N.P_SCENE["num"]: {"number": nxt},
+                     N.P_SCENE["production"]: {"relation": [{"id": link["production"]}]}}
+            if g["episode"] and g["episode"] in eps:
+                props[N.P_SCENE["episodes"]] = {"relation": [{"id": g["episode"]}]}
+            if g["heading"]:
+                props[N.P_SCENE["heading"]] = {"select": {"name": g["heading"]}}
+            if g["time"]:
+                props[N.P_SCENE["time"]] = {"select": {"name": g["time"]}}
+            N._http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": N._ds("scenes")},
+                                      "properties": props})
+            made.append(name)
+            n = len(g["clips"])
+            rows.append(_row("out", "scene", f"SC{nxt:02d} {name}", note=f"Created in Notion ({n} clip{'s' if n != 1 else ''}"
+                             + (f", {eps[g['episode']]}" if g["episode"] in eps else "") + ")"))
+            nxt += 1
+    except N.NotionError as err:
+        add_log(pid, rows)
+        if made:
+            _refresh_plan(pid)
+        return {"error": f"Made {len(made)} of {len(names)} scenes, then Notion said: {err.friendly}", "made": made}
+    add_log(pid, rows)
+    _refresh_plan(pid)
+    return {"ok": True, "made": made, "link": (L.project(pid) or {}).get("notion")}
+
+
+def _refresh_plan(pid):
+    p = L.project(pid) or {}
+    link = p.get("notion") or {}
+    new = N.pull(link["production"])
+    for sid, ent in ((link.get("sync") or {}).get("scene_out") or {}).items():
+        for x in new.get("scenes") or []:
+            if x["id"] == sid:
+                x.update(ent.get("fields") or {})
+    L.set_notion(pid, new)

@@ -258,6 +258,19 @@ def notion_scene_text(project):
     return out
 
 
+def _suggest(project):
+    """Linked project with Scenes from AI = Notion + AI suggestions (v1.18): the AI may keep its own scene name."""
+    if not (project or {}).get("notion"):
+        return False
+    import sync
+    return sync.ai_scenes(project) == "suggest"
+
+
+def _planned(project, name):
+    import export
+    return bool(export.find_scene(project, name))
+
+
 def prompt(project, clip, times, vocab, scenes):
     m = clip["meta"]
     planned = notion_scene_text(project)
@@ -274,7 +287,11 @@ def prompt(project, clip, times, vocab, scenes):
         "- title: 2 to 5 words naming what this clip is, specific enough to tell it apart from similar clips (e.g. \"Lute and handpan duo\").",
         ("- scene: the scene from the production's plan that this clip belongs to. Choose exactly one of these, "
          "and give only its name, spelled exactly as shown: " + "; ".join(planned[:80])
-         + ". If none of them fits, give an empty string." if planned else
+         + (". If none of them fits, give an empty string." if not _suggest(project) else
+            ". If none of them fits, give a broad label for a new scene that other clips from the same event, activity "
+            "or place will share (2 to 4 words, e.g. \"Harbour at dawn\"), not a description of this clip"
+            + (", reusing one of these if it fits: " + "; ".join([x for x in scenes if not _planned(project, x)][:40])
+               if [x for x in scenes if not _planned(project, x)] else "") + ".") if planned else
          "- scene: a broad group label that many clips from the same event, activity or place will share (2 to 4 words, "
          "e.g. \"Stage music\", \"Exhibition opening\"). It is NOT a description of this clip; the title does that. "
          + ("Use one of these existing scenes unless the clip clearly belongs to a different event or place: "
@@ -472,10 +489,10 @@ def describe(pid, ids, engine, nested=False):
             res, cost = ask_claude(imgs, text, model, key) if engine == "claude" else ask_local(imgs, text, model, url)
             returned = len(res.get("keywords") or [])
             res = clean(res, clip)
-            if p.get("notion"):  # linked: only a Notion scene, by its exact name
+            if p.get("notion"):  # linked: a Notion scene, by its exact name; else the AI's own name if suggestions are on
                 import export
                 hit = export.find_scene(p, str(res.get("scene", "")).strip().strip('"'))
-                res["scene"] = hit["name"] if hit else ""
+                res["scene"] = hit["name"] if hit else (str(res.get("scene", "")).strip().strip('"')[:60] if _suggest(p) else "")
             secs = round(time.time() - t0, 1)
             res["seconds"], res["image_px"] = secs, px
             log_timing(pid, [datetime.now().isoformat(timespec="seconds"), "First Assist", engine, model, px, secs,
@@ -592,7 +609,10 @@ def tidy_scenes(pid, engine, st=None):
         *lines,
         "",
         ("These scenes come from the production's plan. For EVERY label above, give the planned scene it belongs to, spelled "
-         "exactly as listed. If a label clearly fits none of them, give the label itself unchanged." if planned else
+         "exactly as listed. If a label clearly fits none of them, give the label itself unchanged." if planned and not _suggest(proj) else
+         "These scenes come from the production's plan. For EVERY label above, give the planned scene it belongs to, spelled "
+         "exactly as listed. Labels that clearly fit none of them become new scenes: merge those that are the same event, "
+         "activity or place into one short, broad name (2 to 4 words). Return one entry for EVERY label above." if planned else
         f"Merge labels that are the same event, activity or place into one shared scene. Aim for roughly {target} scenes in total: "
         "fewer if the clips really are one event, more if they are clearly different events or places. "
         "Clips filmed in the same place within a few minutes of each other usually belong together. Use short, broad names "
