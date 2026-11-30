@@ -78,7 +78,7 @@ body.viewer #detail video{max-height:calc(100vh - 425px);object-fit:contain}
 body.viewer #detail .btns{flex-wrap:nowrap;overflow:hidden}body.viewer #detail .btns button{white-space:nowrap;padding:4px 7px}
 body.viewer #detail #status{display:flex;margin:8px 0}body.viewer #detail #status button{flex:1;padding:9px 4px;font-size:13px}
 .film{display:flex;gap:8px;overflow-x:auto;padding:10px 18px 12px;border-top:1px solid var(--line);background:#101011;flex-shrink:0}
-.film .fi{flex:0 0 132px;cursor:pointer}.film img,.film .ph{width:132px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:2px solid #333;display:block;background:#222}
+.film .fi{flex:0 0 132px;width:132px;min-width:0;cursor:pointer}.film img,.film .ph{width:132px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:2px solid #333;display:block;background:#222}
 .film .fi.approved img{border-color:var(--appr)}.film .fi.ingested img{border-color:var(--ing)}.film .fi.rejected img{border-color:var(--bad)}
 .film .fi{transition:transform .18s,opacity .18s,filter .18s}.film .fi.sel{transform:translateY(-3px)}.film .fi .fim::before{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:2px;background:transparent;transition:background-color .18s}.film .fi.sel .fim::before{background:#a855f7}.film{padding-top:13px}.film .t{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.film .fi.sel .t{color:#fff}
 .filmhead{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:8px 18px 0;background:#101011;border-top:1px solid var(--line)}.filmhead+.film{border-top:none}
