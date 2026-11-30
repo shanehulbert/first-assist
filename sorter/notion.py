@@ -49,7 +49,42 @@ def set_token(token):
 
 
 # ---------- http ----------
+_GUARD = None
+
+
+def _guard_ids():
+    """Testing only (FA_REAL_LIBRARY=<real library>[:<another>]): every Notion ID that library knows, so a test
+    library can never write to the real Notion. Read once."""
+    global _GUARD
+    if _GUARD is None:
+        import re as _re
+        ids = set()
+        roots = [r for r in os.environ.get("FA_REAL_LIBRARY", "").split(os.pathsep) if r]
+        for dirpath, _, files in (w for r in roots for w in os.walk(r)):
+            for f in files:
+                if f.endswith(".json"):
+                    try:
+                        txt = open(os.path.join(dirpath, f), encoding="utf-8").read()
+                    except OSError:
+                        continue
+                    ids.update(m.replace("-", "") for m in _re.findall(
+                        r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}", txt))
+        _GUARD = ids
+    return _GUARD
+
+
+def _check_guard(method, path, body):
+    if method == "GET" or not os.environ.get("FA_REAL_LIBRARY"):
+        return
+    blob = (path + json.dumps(body or {})).replace("-", "")
+    import re as _re
+    for m in _re.findall(r"[0-9a-f]{32}", blob):
+        if m in _guard_ids():
+            raise NotionError(0, "guard", "Test safety guard: this would write to your real Notion, so it was stopped.")
+
+
 def _http(method, path, body=None, token=None, timeout=60):
+    _check_guard(method, path, body)
     token = token or get_token()
     if not token:
         raise NotionError(0, "no_token", "Notion isn't connected. Add the Notion token in Settings first.")
