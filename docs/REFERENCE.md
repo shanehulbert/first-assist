@@ -49,7 +49,7 @@ v1.17 is a layout change only: every control kept its behaviour, and the library
 
 | Section | Panels |
 |---|---|
-| Library (purple) | **Project:** search, sort, + New project, project list. **Source:** project name, Linked / Managed Media, shoot type and clip-name tokens, footage folders (colour dot, counts, Episode picker), + Add footage folder, Check for new clips, Rename, Remove. **Notion:** the project's link (production, file code, episodes, scenes, characters, last refreshed, Refresh, Open in Notion, Unlink, Scenes not in Notion › Map to). **Details:** client, location, and the project details every clip inherits (locked fields from Notion). |
+| Library (purple) | **Project:** search, sort, + New project, project list. **Source:** project name, Linked / Managed Media, shoot type and clip-name tokens, then under Footage folders the action buttons (+ Add footage folder, ↻ Check for new clips; Remove selected clips; ✎ Rename project…, ✕ Remove project…), the Removed clips card (when there are any), then the footage folders (colour dot, counts, Episode picker). **Notion:** the project's link (production, file code, episodes, scenes, characters, last refreshed, Refresh, Open in Notion, Unlink, Scenes not in Notion › Map to). **Details:** client, location, and the project details every clip inherits (locked fields from Notion). |
 | AI (indigo) | **Describe:** this project's engine (Off / Local / Claude), ✦ Describe with AI (choice of clips and estimated cost in its window), Automatic and image size (both app-wide). **Scenes:** Tidy scenes. |
 | Filter (yellow) | Every filter with counts (Status, Rating, Role, Scene, Episode, Folder, Shot type, Camera movement, People, Keywords, Camera / lens), Reset all. |
 | People (green) | **In clip:** people on the selected clip, quick add (a copy of the clip panel's list). **Faces:** Faces to name. **Recognition:** Find people and status. **Manage all:** the People page. |
@@ -62,6 +62,15 @@ v1.17 is a layout change only: every control kept its behaviour, and the library
 - **Manage all** (People, Vocabulary) replaces the middle and hides the right panel, with ← Back to clips.
 - **Right: the clip panel (400 px)**, unchanged apart from 20 px side padding and the purple in/out range bar (`#9333ea`). Shown on Clips; hidden on Viewer (the Viewer carries it), Dashboard and Manage all.
 - The old filter dropdowns are still in the page, hidden: they hold the filter state the Filter section and Episode bar use.
+
+## Removing clips from a project (v1.17)
+
+- **Remove selected clips** (Library › Source) takes the selected clips (or the one in the player) out of the project after a confirmation. It only marks them in `catalogue.json` (`"removed": "<date>"`): their review, tags, notes, thumbnails and previews stay, and the footage file is never touched.
+- Removed clips are hidden everywhere: clip grid, Viewer filmstrip, filters and counts, stat cards, Dashboard, People, AI, Send. `library.load_cat(pid)` leaves them out; `load_cat(pid, removed=True)` includes them; `save_cat` always keeps them, so nothing can drop them by accident.
+- They are never sent. Clips already sent stay in Resolve and Notion: Send only creates or updates records for the clips it sends.
+- **Getting them back:** Check for new clips opens a dialog with **Include removed clips** (off by default). Off, removed clips stay known and stay removed; on, they come back first, with their reviews as they were. Or the **Removed clips** card: Show › Restore, or Restore all.
+- v1.16 ignores the flag and simply shows them.
+- **File location (i)** next to the file name in the clip panel (and so in the Viewer): the full path, folder, size, On this Mac / Drive not connected, Copy path, Show in Finder.
 
 ## Layout before v1.17 (v1.7.1)
 

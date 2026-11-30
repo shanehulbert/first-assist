@@ -87,7 +87,7 @@ reloads itself when the app is back (the status poll also shows that page if the
 ## Data model
 
 - `library/library.json`: projects, vocabulary, people, settings, blocked keywords.
-- `library/projects/<id>/catalogue.json`: `{"clips": {id: clip}}`, plus `thumbs/`, `proxies/`, `faces/`.
+- `library/projects/<id>/catalogue.json`: `{"clips": {id: clip}}`, plus `thumbs/`, `proxies/`, `faces/`. A clip with `"removed": "<date>"` (v1.17) is taken out of the project: `load_cat` leaves it out unless `removed=True`, and `save_cat` always keeps it. Never delete clip entries.
 - A clip has `meta` (read from the file), `ai` (describer output), `review` (the user's own values), `motion`, `faces`.
 - **`review` always wins over `ai`.** Never overwrite what the user typed. `export.effective(clip, ctx)` is the single place that merges them. Use it; don't re-derive.
 - Statuses: `unreviewed`, `approved`, `rejected`, `ingested` (moved to the destination).

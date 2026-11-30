@@ -109,7 +109,16 @@ def upgrade_clip(c):
     return c
 
 
-def load_cat(pid):
+def load_cat(pid, removed=False):
+    """The project's clips. Clips removed from the project (v1.17, "removed": date) are left out unless removed=True:
+    they are still in catalogue.json, and save_cat always keeps them."""
+    cat = _load_cat_all(pid)
+    if not removed:
+        cat["clips"] = {k: c for k, c in cat["clips"].items() if not c.get("removed")}
+    return cat
+
+
+def _load_cat_all(pid):
     path = os.path.join(pdir(pid), "catalogue.json")
     cat = _read(path, {"clips": {}})
     if cat.get("version", 0) < 3 or any("category" in c.get("review", {}) for c in cat["clips"].values()):
@@ -125,7 +134,41 @@ def load_cat(pid):
 
 def save_cat(pid, cat):
     cat["version"] = 3
-    _write(os.path.join(pdir(pid), "catalogue.json"), cat)
+    path = os.path.join(pdir(pid), "catalogue.json")
+    # keep the removed clips: a catalogue read without them (the usual load_cat) must never drop them
+    kept = {k: c for k, c in _read(path, {"clips": {}}).get("clips", {}).items() if c.get("removed") and k not in cat["clips"]}
+    if kept:
+        cat = {**cat, "clips": {**cat["clips"], **kept}}
+    _write(path, cat)
+
+
+def remove_clips(pid, ids):
+    """Take clips out of the project (v1.17). Only marks them: their review, thumbnails and proxies stay, the file is never touched."""
+    when = datetime.now().isoformat(timespec="seconds")
+    with LOCK:
+        cat = load_cat(pid, removed=True)
+        done = [i for i in ids if i in cat["clips"] and not cat["clips"][i].get("removed")]
+        for i in done:
+            cat["clips"][i]["removed"] = when
+        save_cat(pid, cat)
+    return {"ok": True, "removed": len(done)}
+
+
+def restore_clips(pid, ids=None):
+    """Bring removed clips back, all of them when ids is None, with their reviews as they were."""
+    with LOCK:
+        cat = load_cat(pid, removed=True)
+        done = [k for k, c in cat["clips"].items() if c.get("removed") and (ids is None or k in ids)]
+        for k in done:
+            cat["clips"][k].pop("removed", None)
+        save_cat(pid, cat)
+    return {"ok": True, "restored": len(done)}
+
+
+def removed_clips(pid):
+    return [{"id": c["id"], "file": c.get("file", ""), "removed": c["removed"], "src_dir": c.get("src_dir", ""),
+             "thumb": (c.get("thumbs") or [{}])[0].get("src", ""), "name": (c.get("review") or {}).get("clip_name") or ""}
+            for c in load_cat(pid, removed=True)["clips"].values() if c.get("removed")]
 
 
 def slug(name):
@@ -538,8 +581,9 @@ def ingest(pid, proxies=True):
                  "read. See the red banner for how to install it.")
             return
         p = project(pid)
-        cat = load_cat(pid)
+        cat = load_cat(pid, removed=True)  # removed clips stay known: a check doesn't bring them back
         known = {(c["src_dir"], c["file"]) for c in cat["clips"].values()}
+        cat = load_cat(pid)
         dest = os.path.abspath(p.get("destination") or "/nonexistent") + os.sep
         new, offline = [], []
         for src in p["sources"]:
@@ -583,7 +627,7 @@ def ingest(pid, proxies=True):
             path = os.path.join(src, f)
             cid = os.path.splitext(f)[0]
             with LOCK:
-                cat = load_cat(pid)
+                cat = load_cat(pid, removed=True)
                 base, n = cid, 2
                 while cid in cat["clips"]:
                     cid, n = f"{base}_{n}", n + 1
@@ -745,7 +789,9 @@ def auto_describe(pid):
         _set(pid, message=f"AI describer: {e}")
 
 
-def start_ingest(pid):
+def start_ingest(pid, include_removed=False):
+    if include_removed:  # "Include removed clips": they come back first, then the usual check runs
+        restore_clips(pid)
     threading.Thread(target=ingest, args=(pid,), daemon=True).start()
 
 

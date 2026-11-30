@@ -249,6 +249,13 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .pdetail{margin-top:18px;background:#191919;border:1px solid #2a2a2a;border-radius:10px;padding:14px}
 .pclips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
 .pclip{cursor:pointer}.pclip img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}.pclip div{font-size:11px;color:var(--muted);margin-top:3px}
+.srcact{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}.srcact .r2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.srcact button{font-size:12px;padding:6px 6px;white-space:normal;line-height:1.25}
+.srcact .rmsel{display:flex;justify-content:space-between;background:#3a1d1d;border-color:#6b3030;color:#ffc4c4}.srcact .rmsel:disabled{background:#1d1d1d;border-color:#333;color:#77746e;cursor:default}.srcact .rmsel .n{font-weight:400;opacity:.85}
+.srcact .rmproj{border-color:#8a3a3a;color:#e07a7a;background:transparent}.rmcard{background:var(--panel);border:1px solid #333;border-radius:8px;padding:8px 10px;margin:8px 0}.rmcard .h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px}
+.rmrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #262626;font-size:12px}.rmrow img{width:48px;height:27px;object-fit:cover;border-radius:3px;flex:none;background:#111}.rmrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmrow button{font-size:11.5px;padding:3px 8px}
+.rmlist{margin:8px 0 0;padding-left:18px;font-size:12.5px}.rmlist li{margin:2px 0}.box .rmbl{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:#c9c6bf}.box .rmbl li{margin:4px 0}.danger{background:#a33;border-color:#a33;color:#fff}
+.finfo{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #555;background:transparent;color:#b8b5ae;font:600 10.5px/1 Georgia,serif;font-style:italic;padding:0;margin-left:6px;vertical-align:1px;cursor:pointer}.finfo:hover{color:#fff;border-color:#999}
+.fpop{position:fixed;z-index:30;width:340px;background:#222;border:1px solid #3a3a3a;border-radius:10px;padding:12px;box-shadow:0 8px 30px #000a;font-size:12px}.fpop h6{margin:0 0 6px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#8d8a84}.fpop .path{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:break-all;background:#161616;border-radius:6px;padding:7px 8px;color:#c9c6bf}.fpop .path b{color:#fff}.fpop .meta{margin:8px 0;color:#b8b5ae;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.fpop .off{color:#e57373}.fpop .on{color:#7bd389}.fpop .sendrow{display:flex;gap:6px}.fpop button{flex:1;font-size:12px}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}.modal.on{display:flex}
 .box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px;max-height:calc(100vh - 40px);overflow-y:auto}
 #modal .box .actions{position:sticky;bottom:-20px;background:#202020;margin:18px -20px -20px;padding:12px 20px 16px;border-top:1px solid #2e2e2e}.box h3{margin:0 0 12px}
@@ -470,6 +477,12 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
  <div class="err" id="npErr"></div>
  <div class="actions"><button id="npCancel">Cancel</button><button class="primary" id="npCreate">Create and start processing</button></div>
 </div></div>
+<div class="modal" id="rmmodal"><div class="box"><h3 id="rmTitle"></h3><div id="rmBody"></div>
+ <div class="actions"><button id="rmNo">Cancel</button><button class="danger" id="rmGo"></button></div></div></div>
+<div class="modal" id="scanmodal"><div class="box" style="width:440px"><h3>Check for new clips</h3>
+ <div class="pm">Looks in this project's footage folders for clips that aren't in it yet. Nothing on your drive is changed.</div>
+ <div id="scanRm"></div>
+ <div class="actions"><button id="scanNo">Cancel</button><button class="primary" id="scanGo">Check now</button></div></div></div>
 <div class="modal" id="aimodal"><div class="box">
  <h3>Describe clips with AI</h3>
  <label>Which clips</label>
@@ -518,7 +531,7 @@ function clickClip(id,e){
     if(MSEL.has(id)){MSEL.delete(id);paintSel();renderMetaPanel();return}
     MSEL.add(id);ANCHOR=id;select(id);paintSel();return}
   MSEL.clear();ANCHOR=id;select(id);paintSel()}
-function paintSel(){const on=multi();
+function paintSel(){const on=multi();paintRmSel();
   document.querySelectorAll('.card[data-id],.film .fi[data-id]').forEach(el=>el.classList.toggle('msel',on&&MSEL.has(el.dataset.id)));
   const n=selIds().length,hid=selIds().filter(id=>!LIST.some(c=>c.id===id)).length;
   const txt=on?` · <span class="selnote"><b>${n}</b> clips selected${hid?` (${hid} hidden by filters)`:''}</span> <button class="link" data-clearsel>clear</button>`:'';
@@ -786,6 +799,44 @@ function epNote(c){const r=epOf(c),x=findScene(eff(c,'scene'));
 function slugLine(x){if(!x)return '';if(x.slug)return x.slug;const a=[x.heading,x.location].filter(Boolean).join(' ');return [a,x.time].filter(Boolean).join(' - ')}
 function nkInherit(name){const x=findScene(name),sl=slugLine(x);if(!sl)return '';
   return `<div class="nkinh">From the scene: <i><b>${esc(sl)}</b></i>, used for Environment, Location and Day / Night unless you set them on the clip.</div>`}
+// ---------- remove clips from the project (v1.17): only marks them in the catalogue, files are never touched ----------
+let RMSHOW=false;
+const rmIds=()=>multi()?selIds():(SEL&&CAT.clips[SEL]?[SEL]:[]);
+function paintRmSel(){const b=$('#rmSel');if(!b)return;const n=rmIds().length;b.disabled=!n;$('#rmSelN').textContent=n?`${n} selected`:'none selected'}
+function openRemove(){const ids=rmIds();if(!ids.length)return;const n=ids.length,P=proj(),names=ids.slice(0,5).map(id=>clipName(CAT.clips[id]));
+  $('#rmTitle').textContent=`Remove ${n} clip${n===1?'':'s'} from this project?`;
+  $('#rmBody').innerHTML=`<ul class="rmlist">${names.map(x=>`<li>${esc(x)}</li>`).join('')}${n>5?`<li class="pm" style="list-style:none;margin-left:-18px">and ${n-5} more</li>`:''}</ul>
+   <div style="margin-top:10px;font-size:13px">${n===1?'It comes':'They come'} out of <b>${esc(P.name)}</b>. ${n===1?'Its':'Their'} reviews, tags and notes are kept, in case you bring ${n===1?'it':'them'} back.</div>
+   <ul class="rmbl"><li>Files on your drive are <b>not touched</b>.</li><li>Clips already sent stay in Resolve and Notion. Remove them there if you need to.</li>
+   <li>To bring them back: <b>Check for new clips › Include removed clips</b>, or <b>Show</b> under Removed clips.</li></ul>`;
+  $('#rmGo').textContent=`Remove ${n} clip${n===1?'':'s'}`;$('#rmmodal').classList.add('on');
+  $('#rmNo').onclick=()=>$('#rmmodal').classList.remove('on');
+  $('#rmGo').onclick=async()=>{$('#rmmodal').classList.remove('on');const r=await api(`/api/p/${PID}/remove-clips`,{ids});if(r.error)return toast(esc(r.error));
+    MSEL.clear();if(ids.includes(SEL))SEL=null;await refreshAll();if(!SEL){$('#detail').className='detail none';$('#detail').innerHTML='Select a clip'}
+    toast(`Removed ${r.removed} clip${r.removed===1?'':'s'} from this project. The files weren't touched.`)}}
+async function restoreClips(ids){const r=await api(`/api/p/${PID}/restore-clips`,ids?{ids}:{});if(r.error)return toast(esc(r.error));
+  await refreshAll();if(!(CAT.removed||[]).length)RMSHOW=false;renderProjects();toast(`Brought back ${r.restored} clip${r.restored===1?'':'s'}, with ${r.restored===1?'its review':'their reviews'} as before.`)}
+function openScan(){const n=(CAT.removed||[]).length;let inc=false;
+  $('#scanRm').innerHTML=n?`<div class="sw" id="scanInc" style="margin-top:12px"><span class="tr"></span><span><b>Include removed clips</b><br><span class="pm">Bring back the ${n} clip${n===1?'':'s'} you removed</span></span></div>`:'';
+  const t=$('#scanInc');if(t)t.onclick=()=>{inc=!inc;t.classList.toggle('on',inc)};
+  $('#scanmodal').classList.add('on');$('#scanNo').onclick=()=>$('#scanmodal').classList.remove('on');
+  $('#scanGo').onclick=async()=>{$('#scanmodal').classList.remove('on');await api(`/api/p/${PID}/rescan`,{include_removed:inc});
+    if(inc){await refreshAll();RMSHOW=false;renderProjects()}
+    toast(inc?`Brought back ${n} removed clip${n===1?'':'s'}. Checking the footage folders for new clips…`:'Checking the footage folders for new clips…');startPoll()}}
+// ---------- file location (i): right panel and Viewer ----------
+const clipFile=c=>c.moved_to||((c.src_dir||'').replace(/\/+$/,'')+'/'+c.file);
+function closeFinfo(){const x=$('#fpop');if(x)x.remove()}
+function openFinfo(btn,c){closeFinfo();const path=clipFile(c),i=path.lastIndexOf('/'),P=proj(),f=folderOf(c,P),mb=(c.meta||{}).size_mb;
+  const el=document.createElement('div');el.className='fpop';el.id='fpop';
+  el.innerHTML=`<h6>File location</h6><div class="path">${esc(path.slice(0,i+1))}<b>${esc(path.slice(i+1))}</b></div>
+   <div class="meta">${f?`<span>${manyFolders(P)?fdot(f,P):''}${esc(folderName(f))}</span>`:''}${mb?`<span>· ${mb>=1000?(mb/1000).toFixed(1)+' GB':mb+' MB'}</span>`:''}<span>· ${c.offline?'<span class="off">Drive not connected</span>':'<span class="on">On this Mac</span>'}</span></div>
+   <div class="sendrow"><button id="fpCopy">Copy path</button><button id="fpShow" ${c.offline?'disabled title="The drive isn\'t connected"':''}>Show in Finder</button></div>`;
+  document.body.appendChild(el);const r=btn.getBoundingClientRect(),w=340;
+  el.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left-w/2))+'px';el.style.top=Math.min(innerHeight-el.offsetHeight-8,r.bottom+6)+'px';
+  $('#fpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(path)}catch(_){const t=document.createElement('textarea');t.value=path;el.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('Path copied.')};
+  $('#fpShow').onclick=async()=>{const x=await api('/api/reveal',{path});if(!x.ok)toast('That file can\'t be found. Is the drive connected?')}}
+document.addEventListener('mousedown',e=>{const x=$('#fpop');if(x&&!x.contains(e.target)&&!e.target.closest('.finfo'))closeFinfo()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#fpop')){closeFinfo();e.stopPropagation()}},true);
 function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=r;renderProjects()}).catch(()=>{})}
   const p=proj(),q=($('#projQ').value||'').trim().toLowerCase(),sort=$('#projSort').value,opened=store.get('fs.opened',{});
   const others=LIB.projects.filter(x=>x.id!==PID&&(!q||x.name.toLowerCase().includes(q)))
@@ -796,14 +847,21 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
   const none='<div class="pm">Open or create a project first.</div>';
   $('#srcMode').innerHTML=!p?'':`<div class="blk"><h5>Footage</h5><div class="mseg2" id="modeSw"><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked Media<span>leaves in place</span></button><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed Media<span>moves selects</span></button></div>
      <div class="pm" style="margin-top:4px">${p.mode==='archive'?'Linked Media leaves footage where it is.':'Managed Media moves selects to 01_Selects.'}</div></div>`;
-  $('#srcFolders').innerHTML=!p?none:`<div class="blk"><h5>${p.mode==='shoot'?'Rushes folder':'Footage folders'} <span class="pm">${p.sources.length}</span></h5>${p.sources.map(s=>{const cs=Object.values(CAT.clips).filter(c=>folderOf(c,p)===s),fe=(p.folder_episodes||{})[s]||'';
+  $('#srcFolders').innerHTML=!p?none:`<div class="blk"><h5>${p.mode==='shoot'?'Rushes folder':'Footage folders'} <span class="pm">${p.sources.length}</span></h5>
+       <div class="srcact"><div class="r2"><button id="addSrc">+ Add footage folder</button><button id="rescan">↻ Check for new clips</button></div>
+        <button class="rmsel" id="rmSel" disabled><span>Remove selected clips</span><span class="n" id="rmSelN">none selected</span></button>
+        <div class="r2"><button id="renProj">✎ Rename project…</button><button class="rmproj" id="rmProj">✕ Remove project…</button></div>
+        <div class="pm">Removing clips takes them out of this project only. Files on your drive are never touched.</div></div>
+       ${(CAT.removed||[]).length?`<div class="rmcard"><div class="h"><span><b>${CAT.removed.length} removed clip${CAT.removed.length===1?'':'s'}</b> <span class="pm">· Hidden from this project</span></span><button class="link" id="rmShow">${RMSHOW?'Hide':'Show'}</button></div>
+        ${RMSHOW?CAT.removed.map(r=>`<div class="rmrow">${r.thumb?`<img src="/p/${esc(PID)}/${esc(r.thumb)}" alt="">`:''}<span class="nm" title="${esc(r.file)}">${esc(r.name||r.file)}</span><button data-rest="${esc(r.id)}">Restore</button></div>`).join('')+`<div class="sendrow" style="margin-top:6px"><button id="rmAll">Restore all</button></div>`:''}</div>`:''}
+       ${p.sources.map(s=>{const cs=Object.values(CAT.clips).filter(c=>folderOf(c,p)===s),fe=(p.folder_episodes||{})[s]||'';
          return `<div class="src"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div class="pn" style="font-size:12px">${manyFolders(p)?fdot(s,p):''}${esc(folderName(s))}</div><span class="pm" style="white-space:nowrap">${cs.length} clip${cs.length===1?'':'s'} · ${cs.filter(isSel).length} approved</span></div><div class="pm">${esc(s)}</div>
          ${nkLink(p)?`<div class="fepr"><span class="pm">Episode</span><select data-fep="${esc(s)}"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}" ${sameId(e.id,fe)?'selected':''}>${esc(epLabel(e))}</option>`).join('')}</select></div>`:''}</div>`}).join('')}
        ${ADDSRC?`<div class="nkpick"><div class="pn" style="font-size:12px">${esc(folderName(ADDSRC))}</div><div class="pm">${esc(ADDSRC)}</div>
          <div class="fepr" style="margin-top:8px"><span style="font-size:12px">Which episode is it for?</span><select id="addSrcEp"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}">${esc(epLabel(e))}</option>`).join('')}</select></div>
          <div class="sendrow" style="margin-top:8px;justify-content:flex-end"><button id="addSrcNo">Cancel</button><button class="primary" id="addSrcGo" style="flex:none">Add folder</button></div></div>`:''}
-       <div class="addl" id="addSrc">+ Add footage folder</div><div class="addl" id="rescan">↻ Check for new clips</div><div class="addl" id="renProj">✎ Rename project…</div>
-       <div class="addl" id="rmProj" style="color:#e07a7a">✕ Remove project…</div></div>`;
+</div>`;
+  paintRmSel();
   $('#nkPanel').innerHTML=!p?none:(nkLib(p)||'<div class="pm">Not linked. To link projects to Notion, connect it first in Settings › Notion.</div>')+(nkLink(p)?'<div class="pm" style="margin-top:8px">This panel links the project. The Notion connection itself (token, databases) is in Settings › Notion.</div>':'');
   const addSrc=async(path,ep)=>{const res=await api(`/api/p/${PID}/update`,{add_source:path,...(ep?{add_source_episode:ep}:{})});ADDSRC=null;if(res.error){renderProjects();return toast(esc(res.error))}await refreshAll();startPoll()};
   const a=$('#addSrc');if(a)a.onclick=async e=>{e.stopPropagation();const path=await chooseFolder('Add a footage folder to this project');if(!path)return;
@@ -828,7 +886,11 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
       if(!confirm(`Switch “${p.name}” to Managed Media?\n\nFrom now on Send MOVES approved clips out of their current folders into\n${root}/01_Footage/01_Selects\n\n`+((p.sources||[]).some(s=>!s.startsWith(root))?'Some of this project\'s footage folders are outside that folder (for example, in your archive). Their approved clips would be moved too.\n\n':'')+'Nothing moves until you press Send.'))return}
     const res=await api(`/api/p/${PID}/mode`,{mode:m,root});if(res.error)return toast(esc(res.error));await refreshLib();renderProjects();renderSend();
     toast(m==='archive'?'Now Linked Media: Send leaves files in place.':'Now Managed Media: Send moves selects to 01_Selects.')});
-  const r=$('#rescan');if(r)r.onclick=async e=>{e.stopPropagation();await api(`/api/p/${PID}/rescan`,{});toast('Checking the source folders for new clips…');startPoll()};
+  const r=$('#rescan');if(r)r.onclick=e=>{e.stopPropagation();openScan()};
+  const rs=$('#rmSel');if(rs)rs.onclick=e=>{e.stopPropagation();openRemove()};
+  const sh=$('#rmShow');if(sh)sh.onclick=e=>{e.stopPropagation();RMSHOW=!RMSHOW;renderProjects()};
+  const ra=$('#rmAll');if(ra)ra.onclick=e=>{e.stopPropagation();restoreClips(null)};
+  document.querySelectorAll('[data-rest]').forEach(b=>b.onclick=e=>{e.stopPropagation();restoreClips([b.dataset.rest])});
   bindNkLib();
 }
 $('#projects').onclick=e=>{const el=e.target.closest('.proj-i');if(el&&el.dataset.id!==PID)openProject(el.dataset.id)};
@@ -1365,7 +1427,7 @@ function confHtml(c){const s=moveState(c),mo=c.motion||{};if(s.state==='none')re
   return `<div class="conf ${cls}"><span class="dot ${cls}"></span><span class="pct">${s.state==='done'?'✓':s.pct+'%'}</span>
    <span class="t">${esc(s.move)} · ${words[s.state]}${mo.detail&&mo.detail!==mo.movement?`<small>Measured: ${esc(mo.detail)}${s.state==='done'&&c.review.movement!==mo.movement?' (you changed it)':''}</small>`:''}</span>
    ${s.state==='done'?'<button class="cbtn done" id="unconfirm" title="Undo confirmation">Confirmed</button>':s.state==='green'?'<button class="cbtn" id="confirmMove">Confirm</button>':'<button class="cbtn" id="confirmMove">Confirm</button>'}</div>`}
-function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
+function select(id){SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ();closeFinfo();
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('sel',el.dataset.id===id));
   document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'nearest'});
   const m=c.meta,loc=c.location||{},src=c.proxy?mp(c.proxy):`/p/${PID}/original/${encodeURIComponent(c.id)}`;
@@ -1378,7 +1440,7 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
     ['Duration',`${hms(m.duration)} (${m.duration.toFixed(2)} s)`],['Audio',m.audio?'Yes':'No'],['Project (camera)',esc(m.project)],['Environment',esc(m.environment)],['File size',m.size_mb+' MB'],
     ['File',`${esc(c.file)}<br><span class="muted">${esc(c.moved_to?c.moved_to.replace(/\/[^/]*$/,''):c.src_dir)}</span>`],['Tagged by',esc(c.ai.source)],['AI time',c.ai.seconds?`${c.ai.seconds} s${c.ai.image_px?` · frames at ${c.ai.image_px} px`:''}`:'']].filter(r=>r[1]);
   const d=$('#detail');d.className='detail';
-  d.innerHTML=`<div class="dfixed"><div class="dhrow"><div class="dh" id="dname">${esc(clipName(c))}</div><button class="cpy" id="cpyName" title="Copy the clip name">⧉ Copy</button></div>${(c.notion||{}).url&&nkLink()?`<a class="link" href="${esc(c.notion.url)}" target="_blank" rel="noopener" style="font-size:11.5px">↗ Open in Notion</a>`:''}<div class="dfile">${esc(c.file)}${c.moved_to?'<span class="pill">In destination</span>':''}</div>
+  d.innerHTML=`<div class="dfixed"><div class="dhrow"><div class="dh" id="dname">${esc(clipName(c))}</div><button class="cpy" id="cpyName" title="Copy the clip name">⧉ Copy</button></div>${(c.notion||{}).url&&nkLink()?`<a class="link" href="${esc(c.notion.url)}" target="_blank" rel="noopener" style="font-size:11.5px">↗ Open in Notion</a>`:''}<div class="dfile">${esc(c.file)}<button class="finfo" id="finfo" title="${esc(clipFile(c))}" aria-label="File location">i</button>${c.moved_to?'<span class="pill">In destination</span>':''}</div>
   <div class="vwrap"><video id="v" src="${src}" controls preload="metadata"></video><canvas id="cropCv"></canvas></div>
   <div class="cropbar" id="cropBar">Drag a box around the face, then choose who it is.
    <div class="dr"><input id="cropName" list="peopleList" placeholder="Name (existing or new)"><button class="primary" id="cropSave">Save face</button><button id="cropCancel">Cancel</button></div></div>
@@ -1422,6 +1484,7 @@ function select(id){SEL=id;const c=CAT.clips[id];if(!c)return;stopJ();
   $('#bcrop').onclick=startCrop;d.querySelectorAll('[data-jkl]').forEach(b=>b.onclick=()=>{kDown=false;jkl(b.dataset.jkl);b.blur()});
   d.querySelectorAll('#status button[data-s]').forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
   $('#cpyName').onclick=()=>copyName();
+  {const fi=$('#finfo');if(fi)fi.onclick=e=>{e.stopPropagation();if($('#fpop'))return closeFinfo();openFinfo(fi,c)}}
   d.querySelectorAll('#rate span').forEach(s=>s.onclick=()=>setRating(+s.dataset.n===cur().review.rating?0:+s.dataset.n));
   d.querySelectorAll('#role button').forEach(b=>b.onclick=()=>setRole(b.dataset.r));
   $('#pIconSw').onclick=setProjIcon;

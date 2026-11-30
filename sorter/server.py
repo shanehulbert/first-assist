@@ -165,6 +165,7 @@ class Handler(BaseHTTPRequestHandler):
             cat = L.load_cat(pid)
             for c in cat["clips"].values():  # flag clips whose file can't be found right now
                 c["offline"] = not os.path.exists(L.clip_path(c))
+            cat["removed"] = L.removed_clips(pid)  # clips taken out of the project (v1.17), for the Removed clips card
             return self.send_json(cat)
         m = re.match(r"^/p/([^/]+)/icon\.jpg$", p)
         if m:
@@ -440,8 +441,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"count": n, "cost": tagger.estimate(n, data.get("model")), "px": tagger.image_size()})
             return self.send_json(tagger.start(pid, data.get("scope", "untagged"), data.get("ids"), data.get("engine")))
         if action == "rescan":
-            L.start_ingest(pid)
+            L.start_ingest(pid, include_removed=bool(data.get("include_removed")))
             return self.send_json({"ok": True})
+        if action == "remove-clips":  # v1.17: marks them removed; the files are never touched
+            return self.send_json(L.remove_clips(pid, [str(i) for i in data.get("ids") or []]))
+        if action == "restore-clips":  # ids, or all of them when ids is left out
+            ids = data.get("ids")
+            return self.send_json(L.restore_clips(pid, None if ids is None else [str(i) for i in ids]))
         if action == "send":  # {"resolve": bool, "notion": bool}; Resolve on by default, as before
             out = {}
             if data.get("resolve", True):
