@@ -48,8 +48,8 @@ def state(pid):
         return {"state": "none"}
     st = {"state": "idle", "message": "", "seq": 0, **STATE.get(pid, {})}
     st.pop("attempt", None)
-    return {**st, **settings(p), "waiting": 0, "conflicts": 0,
-            "token": bool(N.get_token())}
+    st.pop("wscan", None)
+    return {"waiting": 0, **st, **settings(p), "conflicts": 0, "token": bool(N.get_token())}
 
 
 def _st(pid, **kw):
@@ -89,7 +89,7 @@ def _show(v):
 
 
 # ---------- reading one Production Assets record, in First Assist's terms ----------
-def read_asset(pg, link, names=None):
+def read_asset(pg, link, names=None, want_chars=True):
     """The synced fields of one record, as First Assist values (shot "WS", not "WS — Wide Shot")."""
     pr = pg.get("properties") or {}
     v = lambda k: N._val(pr.get(k))
@@ -99,7 +99,7 @@ def read_asset(pg, link, names=None):
     ep = rel(N.P_ASSET["episode"])
     names = names if names is not None else {}
     chars = []
-    for cid in rel(N.P_ASSET["characters"]):
+    for cid in rel(N.P_ASSET["characters"]) if want_chars else []:
         if cid not in names:
             try:
                 names[cid] = N._page_title(cid)
@@ -141,6 +141,60 @@ def snapshot(pg, link, notes, names=None):
     s["notes"] = notes
     return {"synced": {**{k: s[k] for k in FIELDS}, "scene_id": s["scene_id"]}, "edited": pg.get("last_edited_time", ""),
             "status": s["status"]}
+
+
+# ---------- First Assist's side: the same fields, worked out from the clip (what Send would write) ----------
+TECH = ("title", "production", "clip", "duration", "format", "sorter_id")  # P_ASSET keys First Assist always owns
+TECH_NAMES = ("Source In", "Source Out", "Camera", "File Path")
+
+
+def clip_meta(p, c, e):
+    import export
+    return {**export.project_meta(p), **export.scene_meta(p, e["scene"]),
+            **{k: v for k, v in (c["review"].get("meta") or {}).items() if str(v).strip()}}
+
+
+def fa_values(p, c, e, meta):
+    import export
+    x = export.find_scene(p, e["scene"]) if e["scene"] else None
+    loc = meta.get("Location") or p.get("location") or ((c.get("location") or {}).get("name") or "")
+    return {"title": e["title"] or "", "description": e["description"] or "", "keywords": list(e["keywords"] or []),
+            "rating": int(e["rating"] or 0), "role": e["role"] or "", "scene": x["name"] if x else "",
+            "scene_id": x["id"] if x else "",
+            "episode": e.get("episode") or "", "characters": sorted(e["people"], key=str.lower),
+            "shot": e["shot_type"] if e["shot_type"] in N.SHOT_SIZE else "",
+            "angle": e["angle"] if e["angle"] in N.CAMERA_ANGLE else "",
+            "movement": e["movement"] if e["movement"] in N.CAMERA_MOVEMENT else "",
+            "environment": N.ENVIRONMENT.get(meta.get("Environment", ""), ""),
+            "day_night": N.day_night_for_notion(meta.get("Day / Night")), "location": loc,
+            "notes": (e.get("notes") or "").strip()}
+
+
+def tech_props(props):
+    keep = {N.P_ASSET[k] for k in TECH} | set(TECH_NAMES)
+    return {k: v for k, v in props.items() if k in keep}
+
+
+def tech_sig(props):
+    return json.dumps(tech_props(props), sort_keys=True)
+
+
+def fa_all(p, cat, lib, only=None):
+    """cid -> (values, tech signature, effective, meta, record properties) for sent, approved clips."""
+    import export
+    clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
+    ctx = export.context(p, clips, lib.get("people"), lib.get("settings"))
+    out = {}
+    for c in clips:
+        if only is not None and c["id"] not in only:
+            continue
+        if not (c.get("notion") or {}).get("page") or c["review"].get("status") not in L.SELECTED:
+            continue
+        e = export.effective(c, ctx)
+        meta = clip_meta(p, c, e)
+        props, _ = N.asset_properties(c, e, p, meta, creating=False)
+        out[c["id"]] = (fa_values(p, c, e, meta), tech_sig(props), e, meta, props)
+    return out
 
 
 # ---------- applying a Notion value to a clip (Notion wins in stage 1) ----------
@@ -284,6 +338,10 @@ def check(pid, full=False):
                 break
     if plan_changed:
         new = N.pull(prod)
+        for sid, ent in ((link.get("sync") or {}).get("scene_out") or {}).items():  # edits not yet written stay
+            for x in new.get("scenes") or []:
+                if x["id"] == sid:
+                    x.update(ent.get("fields") or {})
         rows += _diff_plan(link, new)
         res = L.set_notion(pid, new)
         if res.get("renamed", {}).get("clips"):
@@ -330,6 +388,7 @@ def _apply_pages(pid, p, link, pages, full=False):
         mine = (c or {}).get("notion") or {}
         if c and mine.get("synced") is not None and (pg.get("last_edited_time") != mine.get("edited") or _recent(pg)):
             notes_now[cid] = read_notes(pg["id"], mine)
+    baseline, applied = set(), {}
     with L.LOCK:
         cat = L.load_cat(pid)
         for cid, pg in by_sid.items():
@@ -343,6 +402,7 @@ def _apply_pages(pid, p, link, pages, full=False):
                 nv["notes"] = mine.get("notes", "")
                 mine.update({"synced": {**{k: nv[k] for k in FIELDS}, "scene_id": nv["scene_id"]},
                              "edited": pg.get("last_edited_time", "")})
+                baseline.add(cid)
                 continue
             if pg.get("last_edited_time") == mine.get("edited") and not _recent(pg) and not full:
                 continue  # Notion's edit time is to the minute: recent pages, and every page on a full check, are compared
@@ -351,6 +411,7 @@ def _apply_pages(pid, p, link, pages, full=False):
             if mine["synced"].get("scene_id") == nv["scene_id"]:  # same scene page, maybe renamed: the clips already follow
                 mine["synced"]["scene"] = nv["scene"]
             mine["synced"]["scene_id"] = nv["scene_id"]
+            took = applied.setdefault(cid, [])
             for key, field in FIELDS.items():
                 old = mine["synced"].get(key)
                 new = nv[key]
@@ -365,7 +426,26 @@ def _apply_pages(pid, p, link, pages, full=False):
                     rows.append({**_row("in", "clip", label, field, note="Not in People yet: " + ", ".join(missing)), "cid": cid})
                 mine.setdefault("changed", {})[key] = now()
                 mine["synced"][key] = new
+                took.append(key)
             mine["edited"] = pg.get("last_edited_time", "")
+        # First Assist's side of each field now: for a first look, and for fields Notion just changed, so neither
+        # goes back out as a change of First Assist's (a Character not in People stays in Notion, for instance)
+        follow = baseline | {cid for cid, ks in applied.items() if ks} | {
+            cid for cid in by_sid if cid in cat["clips"] and (cat["clips"][cid].get("notion") or {}).get("synced") is not None
+            and cat["clips"][cid]["notion"].get("fa") is None}
+        if follow:
+            fa = fa_all(p, cat, L.load_lib(), only=follow)
+            for cid in follow:
+                if cid not in fa:
+                    continue
+                mine = cat["clips"][cid]["notion"]
+                if cid in baseline or mine.get("fa") is None:
+                    mine["fa"], mine["tech"] = fa[cid][0], fa[cid][1]
+                else:
+                    for k in applied.get(cid, []):
+                        mine["fa"][k] = fa[cid][0][k]
+                        if k == "scene":
+                            mine["fa"]["scene_id"] = fa[cid][0]["scene_id"]
         L.save_cat(pid, cat)
     return rows
 
@@ -384,6 +464,238 @@ def _same(a, b):
     return (a if a is not None else "") == (b if b is not None else "")
 
 
+# ---------- stage 2: First Assist -> Notion, a few seconds after you stop editing ----------
+DEBOUNCE = 3           # seconds a clip's values must stay the same before they're written
+RETRY = 60             # seconds before trying a record again after Notion refused it
+PEND = {}              # pid -> {cid: [signature, first seen, retry after]}
+PROP_OF = {"title": ["Title"], "description": ["Description"], "keywords": ["Keywords"], "rating": ["Rating"],
+           "role": ["Role"], "scene": [N.P_ASSET["scene"], N.P_ASSET["abbrev"]], "episode": [N.P_ASSET["episode"]],
+           "characters": [N.P_ASSET["characters"]], "shot": [N.P_ASSET["shot"]], "angle": [N.P_ASSET["angle"]],
+           "movement": [N.P_ASSET["movement"]], "environment": ["Environment"], "day_night": ["Day / Night"],
+           "location": ["Location"]}
+
+
+def pending(pid):
+    """Sent clips whose First Assist values changed since the last sync: cid -> (fields, tech changed, fa row)."""
+    p = L.project(pid)
+    if not (p or {}).get("notion"):
+        return {}
+    with L.LOCK:
+        cat = L.load_cat(pid)
+    out = {}
+    ready = {cid for cid, c in cat["clips"].items() if (c.get("notion") or {}).get("fa") is not None}
+    if not ready:
+        return {}
+    for cid, row in fa_all(p, cat, L.load_lib(), only=ready).items():
+        mine = cat["clips"][cid]["notion"]
+        fields = [k for k in FIELDS if k != "scene" and not _same(row[0][k], mine["fa"].get(k))]
+        if ("scene_id" in mine["fa"] and row[0]["scene_id"] != mine["fa"]["scene_id"]) or (
+                "scene_id" not in mine["fa"] and row[0]["scene"] != mine["fa"].get("scene")):
+            fields.append("scene")  # a different scene page, not the same scene renamed
+        tech = row[1] != mine.get("tech")
+        if fields or tech:
+            out[cid] = (fields, tech, row, mine)
+    return out
+
+
+def write_due(pid, force=False):
+    """Write the clips whose changes have settled (all of them with force, e.g. Sync now). Returns rows logged."""
+    p = L.project(pid)
+    link = (p or {}).get("notion")
+    if not link:
+        return []
+    srows = write_scenes(pid, force)
+    pend = pending(pid)
+    mem = PEND.setdefault(pid, {})
+    for cid in list(mem):
+        if cid not in pend:
+            mem.pop(cid)
+    t = time.time()
+    due = []
+    for cid, (fields, tech, row, mine) in pend.items():
+        sig = json.dumps([row[0], row[1]], sort_keys=True, default=str)
+        m = mem.get(cid)
+        if not m or m[0] != sig:
+            mem[cid] = m = [sig, t, 0]
+        if t < m[2] and not force:
+            continue
+        if force or t - m[1] >= DEBOUNCE:
+            due.append(cid)
+    scenes_left = len(((link.get("sync") or {}).get("scene_out") or {})) if not srows else 0
+    _st(pid, waiting=len(pend) + scenes_left)
+    if not due:
+        return srows
+    rows, done, chars = [], {}, None
+    for cid in due:
+        fields, tech, row, mine = pend[cid]
+        fa, sig, e, meta, props = row
+        body = tech_props(props)
+        for k in fields:
+            for name in PROP_OF.get(k, []):
+                if name in props:
+                    body[name] = props[name]
+        if "characters" in fields:
+            chars = chars or N._Characters()
+            body[N.P_ASSET["characters"]] = {"relation": [{"id": i} for i in chars.ids(e["people"])]}
+        try:
+            pg = N._http("PATCH", f"pages/{mine['page']}", {"properties": body})
+            notes_block = mine.get("notes_block")
+            if "notes" in fields:
+                tmp = {"notes_block": notes_block}
+                N._set_notes(pg["id"], notes_block, fa["notes"], tmp)
+                notes_block = tmp.get("notes_block")
+        except N.NotionError as err:
+            if err.code == "network":
+                raise
+            mem[cid][2] = time.time() + RETRY
+            rows.append({**_row("out", "clip", fa["title"] or cid, note=f"Couldn't write to Notion: {err.friendly}"), "cid": cid})
+            continue
+        names = {chars.ids([n])[0]: n for n in e["people"]} if "characters" in fields else None
+        snap = read_asset(pg, link, names, want_chars="characters" in fields)
+        done[cid] = (fields, fa, sig, snap, notes_block)
+        for k in fields:
+            rows.append({**_row("out", "clip", fa["title"] or cid, FIELDS[k], _out_show(k, mine["fa"].get(k), link),
+                                _out_show(k, fa[k], link)), "cid": cid})
+        mem.pop(cid, None)
+    if done:
+        with L.LOCK:
+            cat = L.load_cat(pid)
+            for cid, (fields, fa, sig, snap, notes_block) in done.items():
+                c = cat["clips"].get(cid)
+                if not c:
+                    continue
+                mine = c.setdefault("notion", {})
+                mine.setdefault("fa", {})
+                for k in fields:  # only what was written: a field Notion changed meanwhile is still noticed
+                    mine["fa"][k] = fa[k]
+                    if k == "scene":
+                        mine["fa"]["scene_id"] = fa["scene_id"]
+                    mine["synced"][k] = fa["notes"] if k == "notes" else snap[k]
+                if "scene" in fields:
+                    mine["synced"]["scene_id"] = snap["scene_id"]
+                if "notes" in fields:
+                    mine["notes"], mine["notes_block"] = fa["notes"], notes_block
+                mine["tech"] = sig
+            L.save_cat(pid, cat)
+    _st(pid, waiting=max(0, len(pend) - len(done)))
+    add_log(pid, rows)
+    return srows + rows
+
+
+# ---------- scenes edited in First Assist (Metadata › Scene) ----------
+SCENE_FIELDS = {"name": "Scene Name", "num": "SC#", "heading": "Slug: Heading", "location": "Slug: Location",
+                "time": "Slug: Time", "episodes": "Episode"}
+
+
+def edit_scene(pid, sid, data):
+    """Change a Notion scene from First Assist: saved on the link straight away (clips follow a rename), and
+    written to Notion a few seconds later. Only scenes of this project's Production; never deleted."""
+    import copy
+    p = L.project(pid)
+    link = copy.deepcopy((p or {}).get("notion") or {})
+    x = next((x for x in link.get("scenes") or [] if x["id"] == sid), None)
+    if not x:
+        return {"error": "That scene isn't one of this project's Notion scenes."}
+    eps = {e["id"] for e in link.get("episodes") or []}
+    new = {}
+    for k in SCENE_FIELDS:
+        if k not in data:
+            continue
+        v = data[k]
+        if k == "name":
+            v = str(v or "").strip()[:200]
+            if not v:
+                return {"error": "A scene needs a name."}
+            if any(o["id"] != sid and o["name"].strip().lower() == v.lower() for o in link["scenes"]):
+                return {"error": f"There's already a scene called {v}."}
+        elif k == "num":
+            v = None if v in (None, "") else (int(float(v)) if float(v).is_integer() else float(v))
+        elif k == "episodes":
+            v = [e for e in (v or []) if e in eps]
+        else:
+            v = str(v or "").strip().upper() if k != "heading" else str(v or "").strip()
+        if v != x.get(k):
+            new[k] = v
+    if not new:
+        return {"ok": True, "link": link}
+    old = {k: x.get(k) for k in new}
+    x.update(new)
+    if any(k in new for k in ("heading", "location", "time")):
+        x["slug"] = ""  # Notion's formula catches up on the next check; until then it's built from the parts
+    sync_ = link.setdefault("sync", {})
+    out = sync_.setdefault("scene_out", {})
+    ent = out.setdefault(sid, {"fields": {}, "old": {}})
+    for k, v in new.items():
+        ent["old"].setdefault(k, old[k])
+        ent["fields"][k] = v
+    ent["t"] = time.time()
+    res = L.set_notion(pid, link)
+    return {"ok": True, "renamed": res.get("renamed"), "link": (L.project(pid) or {}).get("notion")}
+
+
+def _scene_props(fields):
+    props = {}
+    for k, v in fields.items():
+        name = N.P_SCENE[k] if k in N.P_SCENE else SCENE_FIELDS[k]
+        if k == "name":
+            props[name] = {"title": [{"text": {"content": v}}]}
+        elif k == "num":
+            props[name] = {"number": v}
+        elif k == "episodes":
+            props[N.P_SCENE["episodes"]] = {"relation": [{"id": e} for e in v]}
+        else:
+            props[name] = {"select": {"name": v} if v else None}
+    return props
+
+
+def write_scenes(pid, force=False):
+    p = L.project(pid)
+    link = (p or {}).get("notion") or {}
+    out = (link.get("sync") or {}).get("scene_out") or {}
+    due = [sid for sid, ent in out.items() if force or time.time() - ent.get("t", 0) >= DEBOUNCE]
+    rows, done = [], []
+    names = {x["id"]: x for x in link.get("scenes") or []}
+    eps = {e["id"]: e["title"] for e in link.get("episodes") or []}
+    for sid in due:
+        ent = out[sid]
+        x = names.get(sid)
+        if not x:  # gone from Notion meanwhile: nothing to write
+            done.append(sid)
+            continue
+        try:
+            N._http("PATCH", f"pages/{sid}", {"properties": _scene_props(ent["fields"])})
+        except N.NotionError as err:
+            if err.code == "network":
+                raise
+            rows.append(_row("out", "scene", x["name"], note=f"Couldn't write to Notion: {err.friendly}"))
+            done.append(sid)
+            continue
+        lab = (f"SC{int(x['num']):02d} " if isinstance(x.get("num"), (int, float)) else "") + x["name"]
+        for k, v in ent["fields"].items():
+            o = ent["old"].get(k)
+            if k == "episodes":
+                o, v = [eps.get(e, "?") for e in o or []], [eps.get(e, "?") for e in v or []]
+            rows.append(_row("out", "scene", lab, SCENE_FIELDS[k], o, v))
+        done.append(sid)
+    if done:
+        with L.LOCK:
+            lib = L.load_lib()
+            pr = next(x for x in lib["projects"] if x["id"] == pid)
+            so = ((pr.get("notion") or {}).get("sync") or {}).get("scene_out") or {}
+            for sid in done:
+                if sid in so and (force or so[sid].get("t", 0) <= out[sid].get("t", 0)):
+                    so.pop(sid)
+            L.save_lib(lib)
+    add_log(pid, rows)
+    return rows
+
+
+def _out_show(k, v, link):
+    if k == "episode":
+        return {e["id"]: e["title"] for e in link.get("episodes") or []}.get(v, v or "")
+    return v
+
+
 # ---------- running checks in the background ----------
 def start(pid, full=False):
     p = L.project(pid)
@@ -397,8 +709,9 @@ def start(pid, full=False):
 
     def run():
         try:
+            wrote = write_due(pid, force=True)  # Sync now and checks send what's waiting first
             res = check(pid, full=full)
-            seq = STATE.get(pid, {}).get("seq", 0) + (1 if res.get("rows") else 0)
+            seq = STATE.get(pid, {}).get("seq", 0) + (1 if res.get("rows") or wrote else 0)
             _st(pid, state="ok", message="", seq=seq)
         except N.NotionError as e:
             _st(pid, state="offline" if e.code == "network" else "error", message=e.friendly)
@@ -418,13 +731,38 @@ def maybe_run(pid):
     if not (p or {}).get("notion"):
         return
     s = settings(p)
-    if not s["auto"] or pid in _RUNNING:
+    if pid in _RUNNING:
+        return
+    if not s["auto"]:  # off: nothing goes out until Sync now, but the indicator still counts what's waiting
+        if time.time() - STATE.get(pid, {}).get("wscan", 0) >= 10:
+            _st(pid, wscan=time.time(), waiting=len(pending(pid)))
         return
     last = STATE.get(pid, {}).get("attempt", 0)
     if not last:  # not checked since the app started: opening the project does a full check
         return
     if time.time() - last >= s["every"] * 60:
         start(pid)
+        return
+    if time.time() - STATE.get(pid, {}).get("wscan", 0) < 2:
+        return
+    _st(pid, wscan=time.time())
+    with _LK:
+        if pid in _RUNNING:
+            return
+        _RUNNING.add(pid)
+
+    def writer():
+        try:
+            if write_due(pid):
+                _st(pid, state="ok", message="", seq=STATE.get(pid, {}).get("seq", 0) + 1)
+        except N.NotionError as e:
+            _st(pid, state="offline" if e.code == "network" else "error", message=e.friendly)
+        except Exception as e:  # noqa: BLE001
+            _st(pid, state="error", message=f"Sync stopped: {e}")
+        finally:
+            with _LK:
+                _RUNNING.discard(pid)
+    threading.Thread(target=writer, daemon=True).start()
 
 
 def set_settings(pid, auto=None, every=None):

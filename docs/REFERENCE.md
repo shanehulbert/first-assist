@@ -65,7 +65,7 @@ v1.17 is a layout change only: every control kept its behaviour, and the library
 
 ## Two-way Notion sync (v1.18, in progress)
 
-Built so far: **stage 1, Notion → First Assist** (`sorter/sync.py`).
+Built so far: **stage 1, Notion → First Assist** and **stage 2, First Assist → Notion** (`sorter/sync.py`).
 
 - **When:** a full check when a linked project is opened and on **Sync now**; while it's open, a check every 1, 2 (default), 5 or 10 minutes (Library › Notion › Sync; *Sync automatically* off = Sync now only). The open project's status poll starts a check when one is due (`sync.maybe_run`), so only the open project is checked.
 - **Edited since:** after the first good check, a check asks Notion only for Scenes, Episodes, Characters and Production Assets records edited since the last good check, minus 3 minutes (Notion's edit times are to the minute). If any scene, episode or character changed, the Production is read again (`notion.pull`) and renames follow by page ID, as Refresh did. The last good check is `link["sync"]["last_ok"]`.
@@ -75,6 +75,9 @@ Built so far: **stage 1, Notion → First Assist** (`sorter/sync.py`).
 - **Characters → People:** a Character of the Production that isn't in People is added; matched by name once, then by its page ID (`person["notion_char"]`); a Character renamed in Notion renames the person. Nothing is deleted.
 - **Sync log:** `library/projects/<id>/sync-log.json`, newest first, 30 days. ↓ in from Notion, ↑ out to Notion.
 - **Indicator** beside the project name: Synced … ✓, Syncing…, Offline (Notion not reachable), Sync stopped (e.g. the Production is in Notion's trash: nothing is changed), with Sync now in its menu.
+- **Writing (stage 2):** each sent, approved clip also remembers First Assist's own value of every synced field at the last sync (`clip["notion"]["fa"]`, and a signature of the technical properties, `tech`). When a value moves away from it (any way: the clip panel, Metadata, several clips at once, a scene renamed or its slug changed, project details), the clip is written **3 seconds after its values stop changing**: only the changed fields, plus Caption and the technical properties (Clip #, Duration, File Format, Source In/Out, Camera, File Path). Never Status, Asset Type, Platform or the icon. A clip's scene counts as changed only when it points at a different scene page. After a write, both remembered values are updated from what Notion returned, so the next check doesn't see it as a Notion change.
+- **The queue is the catalogue itself:** a change waits until it's written, so changes made offline or with the app closed go out when the project is next open and Notion is reachable. *Sync automatically* off: nothing goes out until Sync now, and the indicator counts the changes waiting. Sync now always writes what's waiting first, then checks.
+- **Scenes from First Assist:** Metadata › Scene has a **Notion scene** block for the clip's scene: Scene Name, SC#, Slug: Heading, Slug: Location, Slug: Time and Episode (a scene in several episodes is changed in Notion). Changes are saved on the link straight away (clips follow a rename) and written to that scene page 3 seconds later (`link["sync"]["scene_out"]`). Only scenes of the project's Production; a new Slug: Location value adds an option to Notion's list; nothing is deleted.
 - **Safety:** a Production in Notion's trash stops the check without changing anything. Test servers can set `FA_REAL_LIBRARY=<library>` so no write can reach a production that library is linked to and the test library isn't.
 
 ## Spotlight: the selected clip (v1.17)

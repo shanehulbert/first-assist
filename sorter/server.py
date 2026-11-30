@@ -370,8 +370,11 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
-        if action in ("sync", "sync-settings", "sync-seen"):  # v1.18 two-way Notion sync
+        if action in ("sync", "sync-settings", "sync-seen", "scene-edit"):  # v1.18 two-way Notion sync
             import sync
+            if action == "scene-edit":
+                r = sync.edit_scene(pid, data.get("id"), data.get("fields") or {})
+                return self.send_json(r, 400 if r.get("error") else 200)
             if action == "sync":
                 return self.send_json(sync.start(pid, full=bool(data.get("full"))))
             if action == "sync-settings":

@@ -164,7 +164,7 @@ reloads itself when the app is back (the status poll also shows that page if the
 
 ## Two-way Notion sync (v1.18, branch v1.18-sync, in progress)
 - Ownership (replaces "Notion owns the plan"): Scenes both ways (linked by page ID; deleting only in Notion); Episodes created and edited in Notion, a clip's episode both ways; People ↔ Characters both ways (no face data, deleting stays local); sent clips' fields both ways; Clip name / Caption and technical metadata First Assist → Notion; **Status Notion only** (shown read-only); rushes and rejects never in Notion; Production admin and AI records untouched.
-- `sorter/sync.py`: checks (open, every N minutes, Sync now), `clip["notion"]["synced"]` = Notion's values at the last sync (Send sets it from the page Notion returns), the Sync log, `person["notion_char"]`. Stage 1 (read side) done; stages 2 (writes), 3 (conflicts), 4 (Scenes from AI), 5 (People → Characters) to come. Details: `docs/REFERENCE.md` › Two-way Notion sync.
+- `sorter/sync.py`: checks (open, every N minutes, Sync now), `clip["notion"]["synced"]` = Notion's values at the last sync (Send sets it from the page Notion returns), the Sync log, `person["notion_char"]`. `clip["notion"]["fa"]` = First Assist's values at the last sync; a difference is written 3 s after the clip settles (only changed fields + technical ones, never Status). Scenes edited in Metadata › Scene go out via `link["sync"]["scene_out"]`. Stages 1 (read) and 2 (write) done; stages 3 (conflicts), 4 (Scenes from AI), 5 (People → Characters) to come. Details: `docs/REFERENCE.md` › Two-way Notion sync.
 - Never delete or archive anything in Notion. Test on library-sync-test (port 8799, `FA_REAL_LIBRARY=../library`), Push Test Number 2 only.
 
 ## Notion link (v1.14)

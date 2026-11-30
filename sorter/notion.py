@@ -633,6 +633,7 @@ def send_clips(pid, progress=None):
                          "episode": e.get("episode") or "", "sent": datetime.now().isoformat(timespec="seconds")})
             import sync  # v1.18: remember what Notion now holds, so this write never comes back as a change
             mine.update(sync.snapshot(pg, link, notes, {chars.ids([n])[0]: n for n in e["people"]}))
+            mine["fa"], mine["tech"] = sync.fa_values(p, c, e, meta), sync.tech_sig(props)
             results[c["id"]] = mine
             x = export.find_scene(p, e["scene"]) if e["scene"] else None
             if e["scene"] and not x:

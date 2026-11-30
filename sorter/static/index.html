@@ -269,6 +269,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .fsync{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;padding:2px 9px;border-radius:12px;background:#1d1d1d;border:1px solid #333;color:#c9c6bf;cursor:pointer;margin-left:8px;position:relative;vertical-align:middle}.fsync:hover{border-color:#555}.fsync i{width:7px;height:7px;border-radius:50%;background:#5fb37a;flex:none}.fsync.busy i{background:#3fb6a8;animation:fspulse 1s infinite}.fsync.wait i{background:#e2b23a}.fsync.off{color:#a09c94}.fsync.off i{background:#77746e}.fsync.err{color:#e8a0a0;border-color:#5a2a2a}.fsync.err i{background:#d06060}.fsync.conf{border-color:#7a5a12;color:#f0d27a;background:#2b2614}.fsync.conf i{background:#e2b23a}@keyframes fspulse{50%{opacity:.3}}
 .fsmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;background:#202022;border:1px solid #3a3a3e;border-radius:8px;padding:6px;width:260px;box-shadow:0 10px 24px #0009;text-align:left;cursor:default}.fsmenu button{display:block;width:100%;text-align:left;background:transparent;border:none;color:var(--text);padding:6px 8px;border-radius:5px;font-size:12.5px;cursor:pointer}.fsmenu button:hover{background:#2c2c30}.fsmenu .m{color:var(--muted);font-size:11.5px;padding:4px 8px;white-space:normal}
 .fslog{font-size:11.5px}.fslog>div{display:grid;grid-template-columns:52px 14px 1fr;gap:4px;padding:5px 0;border-top:1px solid #262626}.fslog .t{color:var(--muted)}.fslog .in{color:#8fe0d4}.fslog .out{color:#d8b4fe}.fslog .cfx{color:#f0d27a}.fslog s{color:#8d8a83}.fslog .x{color:var(--muted)}
+.scf{margin:0 0 7px;min-width:0}.scf label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}.scf input,.scf select{width:100%;box-sizing:border-box}.scf2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nstat{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:9px;background:#10302c;color:#8fe0d4;border:1px solid #2c6f66;margin-left:6px;cursor:default;white-space:nowrap}
 .ncdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb6a8;margin-right:5px;vertical-align:middle}
 .nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
@@ -927,6 +928,20 @@ async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`)
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
   buildFilters();render();renderSend()}
 // ---------- v1.18 two-way Notion sync: indicator, Sync now, log, changed-in-Notion dots ----------
+const SLUG_TIMES=['MORNING','MIDDAY','AFTERNOON','EVENING','UNKNOWN','NIGHT'];
+function sceneEditor(x){const l=nkLink(),eps=l.episodes||[],locs=[...new Set((l.scenes||[]).map(s=>s.location).filter(Boolean))].sort(),xe=x.episodes||[];
+  const opt=(v,cur,lb)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(lb||v||'—')}</option>`;
+  return `<div class="blk" data-sid="${esc(x.id)}"><h5>Notion scene</h5>
+   <div class="scf"><label>Scene Name</label><input data-sce="name" value="${esc(x.name)}"></div>
+   <div class="scf2"><div class="scf"><label>SC#</label><input data-sce="num" type="number" min="0" step="1" value="${x.num??''}"></div>
+    <div class="scf"><label>Slug: Heading</label><select data-sce="heading">${['','INT.','EXT.'].map(v=>opt(v,x.heading||'')).join('')}</select></div></div>
+   <div class="scf2"><div class="scf"><label>Slug: Location</label><input data-sce="location" list="sceLocs" value="${esc(x.location||'')}"><datalist id="sceLocs">${locs.map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
+    <div class="scf"><label>Slug: Time</label><select data-sce="time">${['',...SLUG_TIMES].map(v=>opt(v,x.time||'')).join('')}</select></div></div>
+   <div class="scf"><label>Episode</label><select data-sce="episodes">${xe.length>1?`<option value="*keep" selected>${xe.length} episodes (change in Notion)</option>`:''}${opt('',xe.length===1?xe[0]:xe.length?'*':'','No episode')}${eps.map(e=>opt(e.id,xe.length===1?xe[0]:'',e.title)).join('')}</select></div>
+   <div class="pm">Changes go to Notion a few seconds after you make them, and every clip in this scene follows. Deleting a scene stays in Notion.</div></div>`}
+async function editScene(sid,k,v){if(k==='episodes'){if(v==='*keep')return;v=v?[v]:[]}
+  const r=await api(`/api/p/${PID}/scene-edit`,{id:sid,fields:{[k]:v}});if(r.error){toast(esc(r.error),5000);return renderMetaPanel()}
+  await refreshLib();await loadCat();renderAll();if(r.renamed&&r.renamed.clips)toast(`Scene renamed. ${r.renamed.clips} clip${r.renamed.clips===1?'':'s'} follow. Notion follows in a few seconds.`)}
 let SYNC={};
 const editingNow=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!!a.closest('#detail')};
 function agoText(iso){if(!iso)return '';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'})}
@@ -1925,11 +1940,13 @@ function renderMetaPanel(){const box=$('#metaPanel');if(!box||SEC!=='meta')retur
    sh.innerHTML=`<div class="mclip" style="display:block"><div class="pm">Selected clip · ${esc(clipName(c))}</div>${x?`<div class="n" style="margin-top:4px"><b>${esc(scCode(x))}</b> ${esc(x.name)} ${x.url?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener" style="font-size:11.5px;margin-left:6px">↗ Notion</a>`:''}</div>
      ${sl?`<div style="font-size:12.5px;margin-top:3px"><b>${esc(sl)}</b></div><div class="pm">Slug line from the Notion scene</div>`:'<div class="pm">The Notion scene has no slug line yet.</div>'}`
      :`<div class="n" style="margin-top:4px">${eff(c,'scene')?esc(eff(c,'scene'))+(nkLink()?' <span class="pm">(not in Notion)</span>':''):'<span class="pm">No scene yet. Choose one in the clip panel.</span>'}</div>`}</div>
+    ${x&&nkLink()?sceneEditor(x):''}
     <div class="blk"><h5>Slug on this clip</h5>${sf('Environment','Environment (Slug: Heading)',x&&x.heading)}${sf('Day / Night','Day / Night (Slug: Time)',x&&x.time)}${sf('Location','Location (Slug: Location)',x&&x.location)}
      <div class="pm">${x&&(x.heading||x.time||x.location)?'Empty fields use the scene. Set one here to override it for this clip.':'Set these for this clip.'}</div></div>
     <div class="blk"><h5>GPS place</h5><div style="font-size:12.5px">${gps?esc(gps):'<span class="pm">None</span>'}</div><div class="pm">From the camera. Used for Location in Notion when neither the clip nor its scene has one.</div></div>
     <div class="pm">These go to Resolve (Environment, Day / Night, Location) and to the Notion record.</div>`}
   document.querySelectorAll('#metaPanel [data-mf],#metaScene [data-mf]').forEach(i=>i.onchange=save);
+  document.querySelectorAll('#metaScene [data-sce]').forEach(i=>i.onchange=()=>editScene(i.closest('[data-sid]').dataset.sid,i.dataset.sce,i.value));
   box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copyMeta(Object.fromEntries(Object.entries(cur().review.meta||{}).filter(([,v])=>v)),b.dataset.cp));
   box.querySelectorAll('select.mcp').forEach(sl=>{sl.onclick=e=>e.stopPropagation();sl.onchange=()=>{const sc=sl.value;sl.value='';if(!sc)return;const fs=(MGROUPS.find(g=>g[0]===sl.dataset.cg)||[0,[]])[1],m=cur().review.meta||{};
     copyMeta(Object.fromEntries(fs.filter(f=>m[f]).map(f=>[f,m[f]])),sc)}});
