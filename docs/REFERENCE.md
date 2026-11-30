@@ -58,10 +58,18 @@ v1.17 is a layout change only: every control kept its behaviour, and the library
 | Send (teal) | **Send:** counts, Resolve / Notion toggles, Send, Test export, Show in Finder, the In Resolve steps. **Timeline:** draft timeline template. **History:** every send, Undo last send. |
 | Settings (grey) | App-wide only. **AI:** Claude model and key, Ollama model, keep loaded, recommended models. **Faces:** recognition on/off, face models. **Notion:** token and databases. **Defaults:** the AI describer for new projects, the green / red confidence levels (shared by camera movement and people). **App:** version, library folder, tools, Quit. |
 
-- **Middle:** Clips · Viewer · Dashboard tabs. On Clips: the project name, Linked tag and Last sent; **one thin progress bar per running job** in its section's colour (previews and scanning purple, reading clips, locations and movement pink, AI indigo, people green, Notion teal); the seven stat cards on one line; the **Episode bar** (All · EP01 · EP02 · No episode, search, sort, thumbnail size); the clip grid. The Episode bar replaces the Notion card's "Show": choosing an episode there (or in Filter › Episode) also narrows the scene picker, as Show did, and is saved on the link as before (`link["episode"]`).
+- **Middle:** Clips · Viewer · Dashboard tabs. On Clips: the project name, Linked tag and Last sent; **one thin progress bar per running job** in its section's colour (previews and scanning purple, reading clips, locations and movement pink, AI indigo, people green, Notion teal); the seven stat cards on one line; the **Episode bar** (All · EP01 · EP02 · No episode, search, sort, thumbnail size, Dim); the clip grid. The Episode bar replaces the Notion card's "Show": choosing an episode there (or in Filter › Episode) also narrows the scene picker, as Show did, and is saved on the link as before (`link["episode"]`).
 - **Manage all** (People, Vocabulary) replaces the middle and hides the right panel, with ← Back to clips.
 - **Right: the clip panel (400 px)**, unchanged apart from 20 px side padding and the purple in/out range bar (`#9333ea`). Shown on Clips; hidden on Viewer (the Viewer carries it), Dashboard and Manage all.
 - The old filter dropdowns are still in the page, hidden: they hold the filter state the Filter section and Episode bar use.
+
+## Spotlight: the selected clip (v1.17)
+
+- **Clips grid:** the selected clip lifts 5 px with a soft shadow and a lighter card (`#2a2a30`), gets a 4 px purple bar (`#a855f7`) across the top inside its status border, and a purple **▶ SELECTED** badge at the bottom-right of the thumbnail. The status border and pill keep their colours. There is no white outline any more.
+- **The other clips dim** to the **Dim** setting, with a matching desaturation (about 0.66 at 60%). Nothing selected: nothing dims. Changes animate in 0.18 s.
+- **Multi-select:** ticked clips stay at full brightness with their blue ✓; only unticked clips dim. The clip in the right panel also gets the lift, bar and badge.
+- **Viewer filmstrip:** the current clip lifts 3 px with a 3 px purple bar under its thumbnail; the others dim the same way.
+- **Dim slider:** in the Episode bar to the right of Sort, next to the thumbnail size slider. 30–100% in 5% steps, 100% = off. App-wide, saved in library settings as `dim` (default 60). The thumbnail size stays per project in the browser, as before.
 
 ## Removing clips from a project (v1.17)
 

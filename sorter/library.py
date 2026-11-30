@@ -1166,6 +1166,8 @@ def update_settings(data):
             lib["settings"]["ai_px"] = int(data["ai_px"])
         if str(data.get("ollama_keep", "")) in ("5", "15", "30", "60"):
             lib["settings"]["ollama_keep"] = int(data["ollama_keep"])
+        if "dim" in data:   # v1.17 Spotlight: how bright the clips that aren't selected stay (100 = no dimming)
+            lib["settings"]["dim"] = max(30, min(100, int(round(float(data["dim"]) / 5) * 5)))
         for k in ("claude_model", "ollama_model", "ollama_url"):
             if k in data:
                 lib["settings"][k] = str(data[k]).strip()
