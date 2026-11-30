@@ -289,20 +289,29 @@ def _people_from_characters(link, old_link):
         ppl = lib["people"]
         by_char = {p.get("notion_char"): p for p in ppl if p.get("notion_char")}
         by_name = {p["name"].strip().lower(): p for p in ppl if p.get("name")}
+        dropped = {x.replace("-", "") for x in lib.get("notion_chars_dropped") or []}
         changed = False
         for ch in link.get("characters") or []:
+            if ch["id"].replace("-", "") in dropped:
+                continue  # you deleted this person in First Assist: the Character stays in Notion only
             p = by_char.get(ch["id"])
             if p:
-                if p["name"] != ch["name"] and ch["name"].strip():
+                was = p.get("notion_name", p["name"])
+                # renamed in Notion (and not meanwhile in First Assist, whose rename goes out instead)
+                if ch["name"].strip() and ch["name"] != was and p["name"] == was:
                     rows.append(_row("in", "person", ch["name"], "Name", p["name"], ch["name"],
                                      "Character renamed in Notion"))
                     p["name"] = ch["name"].strip()
                     p.update(L.split_name(p["name"]))
+                    p["notion_name"] = p["name"]
+                    changed = True
+                elif "notion_name" not in p:
+                    p["notion_name"] = ch["name"]
                     changed = True
                 continue
             p = by_name.get(ch["name"].strip().lower())
             if p and not p.get("notion_char"):
-                p["notion_char"] = ch["id"]  # matched by name once; by ID from now on
+                p["notion_char"], p["notion_name"] = ch["id"], ch["name"]  # matched by name once; by ID from now on
                 changed = True
                 continue
             if not p:
@@ -312,6 +321,7 @@ def _people_from_characters(link, old_link):
                 while new_id in ids:
                     new_id, k = f"{base}-{k}", k + 1
                 person = {"id": new_id, "name": ch["name"].strip(), "face": "", "added": now(), "notion_char": ch["id"],
+                          "notion_name": ch["name"].strip(),
                           **L.split_name(ch["name"].strip())}
                 ppl.append(person)
                 by_name[person["name"].lower()] = person
@@ -572,7 +582,7 @@ def write_due(pid, force=False):
     link = (p or {}).get("notion")
     if not link:
         return []
-    srows = write_scenes(pid, force)
+    srows = write_people(pid) + write_scenes(pid, force)
     pend = pending(pid)
     mem = PEND.setdefault(pid, {})
     for cid in list(mem):
@@ -616,7 +626,7 @@ def write_due(pid, force=False):
                     if name in props:
                         body[name] = props[name]
             if "characters" in fields:
-                chars = chars or N._Characters()
+                chars = chars or _chars_with_links()
                 body[N.P_ASSET["characters"]] = {"relation": [{"id": i} for i in chars.ids(e["people"])]}
             if not fields and not tech:
                 mem.pop(cid, None)
@@ -1070,3 +1080,94 @@ def _refresh_plan(pid):
             if x["id"] == sid:
                 x.update(ent.get("fields") or {})
     L.set_notion(pid, new)
+
+
+# ---------- stage 5: People -> Characters ----------
+PEOPLE_RETRY = {}      # person id -> retry after (a Character Notion refused)
+
+
+def _chars_with_links():
+    """Characters by name, with each linked person's own Character (by ID) taking precedence."""
+    chars = N._Characters()
+    for x in L.load_lib().get("people") or []:
+        if x.get("notion_char") and x.get("name"):
+            chars.by_name[x["name"].strip().lower()] = x["notion_char"]
+    return chars
+
+
+def people_due(pid):
+    """("create", person) for people of this linked project without a Character (on its clips, or added while it was
+    open); ("rename", person) for linked people renamed in First Assist since the last sync."""
+    p = L.project(pid) or {}
+    if not p.get("notion"):
+        return []
+    lib = L.load_lib()
+    cat = L.load_cat(pid)
+    on_clips = set()
+    for c in cat["clips"].values():
+        on_clips |= set(c["review"].get("people") or [])
+    out, t = [], time.time()
+    for x in lib.get("people") or []:
+        if not x.get("name") or PEOPLE_RETRY.get(x["id"], 0) > t:
+            continue
+        if x.get("notion_char"):
+            if "notion_name" in x and x["name"] != x["notion_name"]:
+                out.append(("rename", x))
+        elif x["id"] in on_clips or x.get("added_in") == pid:
+            out.append(("create", x))
+    return out
+
+
+def write_people(pid):
+    """A person added in First Assist becomes a Character (name only) linked to this project's Production; one with
+    the same name already in Notion is linked instead (and gets this Production added). Renames follow by ID.
+    Deleting stays local: nothing is ever deleted in Notion. Face data never goes to Notion."""
+    due = people_due(pid)
+    if not due:
+        return []
+    link = (L.project(pid) or {}).get("notion") or {}
+    prod = link["production"]
+    rows, done = [], {}
+    chars = None
+    for act, x in due:
+        try:
+            if act == "rename":
+                N._http("PATCH", f"pages/{x['notion_char']}",
+                        {"properties": {N.P_CHAR["name"]: {"title": [{"text": {"content": x["name"][:200]}}]}}})
+                rows.append(_row("out", "person", x["name"], "Name", x["notion_name"], x["name"], "Character renamed"))
+                done[x["id"]] = {"notion_name": x["name"]}
+                continue
+            chars = chars or N._Characters()
+            cid = chars.by_name.get(x["name"].strip().lower())
+            if cid:  # already a Character (another production, perhaps): link it, and add this Production
+                pg = N._http("GET", f"pages/{cid}")
+                prods = N._val((pg.get("properties") or {}).get(N.P_CHAR["productions"])) or []
+                if not any(i.replace("-", "") == prod.replace("-", "") for i in prods):
+                    N._http("PATCH", f"pages/{cid}", {"properties": {N.P_CHAR["productions"]: {
+                        "relation": [{"id": i} for i in prods] + [{"id": prod}]}}})
+                rows.append(_row("out", "person", x["name"], note="Linked to its Character in Notion"))
+            else:
+                pg = N._http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": N._ds("characters")},
+                                               "properties": {N.P_CHAR["name"]: {"title": [{"text": {"content": x["name"][:200]}}]},
+                                                              N.P_CHAR["productions"]: {"relation": [{"id": prod}]}}})
+                cid = pg["id"]
+                chars.by_name[x["name"].strip().lower()] = cid
+                rows.append(_row("out", "person", x["name"], note="Character added in Notion"))
+            done[x["id"]] = {"notion_char": cid, "notion_name": x["name"]}
+        except N.NotionError as err:
+            if err.code == "network":
+                break
+            first = x["id"] not in PEOPLE_RETRY
+            PEOPLE_RETRY[x["id"]] = time.time() + 10 * RETRY
+            if first:  # logged once; tried again every 10 minutes
+                rows.append(_row("out", "person", x["name"], note=f"Couldn't write the Character: {err.friendly}"))
+    if done:
+        with L.LOCK:
+            lib = L.load_lib()
+            for x in lib["people"]:
+                if x["id"] in done:
+                    x.update(done[x["id"]])
+                    x.pop("added_in", None)
+            L.save_lib(lib)
+    add_log(pid, rows)
+    return rows

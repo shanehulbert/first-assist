@@ -744,7 +744,7 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
   return `<div class="nkcard"><div class="t">Notion: ${esc(l.name)}</div>
     <div class="g"><span>File code</span><span>${esc(l.file_code||'—')}</span><span>Series</span><span>${esc(l.series||'—')}</span>
      <span>Episodes</span><span>${eps.length}${(()=>{const n=Object.values(CAT.clips).filter(c=>!epOf(c,p).id).length;return n?` · <span class="epnone">${n} clip${n===1?'':'s'} without one</span>`:''})()}</span>
-     <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${l.matched||0} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
+     <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${(l.characters||[]).filter(ch=>LIB.people.some(x=>sameId(x.notion_char,ch.id)||x.name.trim().toLowerCase()===ch.name.trim().toLowerCase())).length} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
     <div class="pm">${syncWhen()}. Choose which episode you see with the Episode bar above the clips.</div>
     <div class="addl" id="nkRefresh">↻ Sync now</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
    <div id="nkConf"></div>
@@ -939,7 +939,7 @@ function renderPeopleSide(){const cs=Object.values(CAT.clips),count=id=>cs.filte
   document.querySelectorAll('#pplSide .ppl-i').forEach(el=>el.onclick=()=>{$('#fperson').value=el.dataset.p;setTab('clips');render()});
 }
 $('#openPeople').onclick=()=>openManage('people');
-$('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!n)return;const r=await api('/api/people',{action:'add',name:n});if(r.error)return toast(esc(r.error));await refreshLib();buildFilters();if($('#peopleView').classList.contains('on'))renderPeoplePage()};
+$('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!n)return;const r=await api('/api/people',{action:'add',name:n,project:PID});if(r.error)return toast(esc(r.error));await refreshLib();buildFilters();if($('#peopleView').classList.contains('on'))renderPeoplePage()};
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
   {const l=nkLink();$('#fepisode').value='';await loadCat();if(l&&l.episode&&[...$('#fepisode').options].some(o=>o.value===l.episode)){$('#fepisode').value=l.episode;render()}}
@@ -1654,7 +1654,7 @@ function renderKws(){const c=CAT.clips[SEL];if(!c)return;const list=kws(c);
     update({keywords:[...list,k]});renderKws();$(inp).focus()}}});
 }
 async function personId(name){name=name.trim();if(!name)return null;let p=LIB.people.find(x=>x.name.toLowerCase()===name.toLowerCase());
-  if(!p){const r=await api('/api/people',{action:'add',name});if(r.error){toast(esc(r.error));return null}await refreshLib();p=r.person}return p.id}
+  if(!p){const r=await api('/api/people',{action:'add',name,project:PID});if(r.error){toast(esc(r.error));return null}await refreshLib();p=r.person}return p.id}
 function renderPpl(){const c=CAT.clips[SEL];if(!c)return;const ids=c.review.people||[],all=peopleOf(c);
   const html=all.map(x=>{const p=person(x.id),ai=x.conf!=null;
     return `<span class="tag person" title="${ai?esc(`Found by people recognition: ${x.conf}% match${x.conf>=SET.conf_green?'':' (not sent to Resolve until confirmed)'}`):'Confirmed'}">${faceHtml(p)}${ai?`<span class="dot ${confState(x.conf)}" style="margin:0 4px 0 2px"></span>`:''}${esc(p.name)}${ai?`<b class="pok" data-ok="${esc(x.id)}" title="Confirm">✓</b>`:''}<i data-rm="${esc(x.id)}" title="Not in this clip">×</i></span>`}).join('')+'<input id="pIn" list="peopleList" placeholder="+ add person" title="Type or pick a name, then press Return"><span class="pm" id="pHint" style="font-size:11px;margin-left:2px">then press Return ⏎</span>';
@@ -1886,7 +1886,7 @@ async function renderPeoplePage(){PUSE=await api('/api/people/usage');const face
   const top=LIB.people.filter(p=>here(p.id)).sort((a,b)=>here(b.id)-here(a.id)).slice(0,8);
   const card=p=>`<div class="pcard ${p.id===PSEL?'on':''}" data-p="${esc(p.id)}">${faceHtml(p)}<div class="nm" style="font-weight:400">${shown(p)}</div>
      <div class="pm">${all(p.id)} clip${all(p.id)===1?'':'s'}${projs(p.id).length?' · '+projs(p.id).map(esc).join(', '):''}</div></div>`;
-  const detail=sel?`<div class="pdetail"><div style="display:flex;align-items:center;gap:12px">${faceHtml(sel)}<div><div style="font-weight:700;font-size:16px">${esc(sel.name)}</div><div class="pm">${sel.face?'Photo from footage':'No photo yet: use Crop face on a clip'}</div></div>
+  const detail=sel?`<div class="pdetail"><div style="display:flex;align-items:center;gap:12px">${faceHtml(sel)}<div><div style="font-weight:700;font-size:16px">${esc(sel.name)}</div><div class="pm">${sel.face?'Photo from footage':'No photo yet: use Crop face on a clip'}</div>${sel.notion_char?`<a class="pm" style="color:#8fe0d4;text-decoration:none" target="_blank" rel="noopener" href="https://www.notion.so/${esc(sel.notion_char.replace(/-/g,''))}" title="Linked by ID: a rename here renames the Character in Notion, and the reverse. Deleting stays in each app; the photo never goes to Notion.">↗ Character in Notion</a>`:''}</div>
      <div style="margin-left:auto;display:flex;gap:6px"><button class="small" id="pmg">Merge into…</button><button class="small" id="pdl">Delete</button><button class="small" id="pcl">Close</button></div></div>
      <div class="pnames"><div><label class="pm">First name</label><input id="pnG" value="${esc(sel.given||'')}"></div><div><label class="pm">Family name</label><input id="pnF" value="${esc(sel.family||'')}"></div>
        <div class="sw ${sel.family_first?'on':''}" id="pnO" style="align-self:flex-end;margin:0 0 6px"><span class="tr"></span><span>Family name written first${sel.family_first?' (on)':' (off)'} <span class="muted">e.g. Chinese, Japanese, Korean names</span></span></div></div>
@@ -1920,7 +1920,7 @@ async function renderPeoplePage(){PUSE=await api('/api/people/usage');const face
       box.querySelectorAll('img').forEach(im=>im.onclick=async()=>{const f=fs[+im.dataset.i];const x=await api('/api/people/photo',{id:sel.id,project:f.project,crop:f.crop});if(x.error)return toast(esc(x.error));
         toast(`New photo for ${esc(sel.name)}.`);await refreshLib();renderPeoplePage();renderSide()})})}
   bindFaces();
-  $('#padd').onkeydown=async e=>{if(e.key==='Enter'&&e.target.value.trim()){const r=await api('/api/people',{action:'add',name:e.target.value.trim()});if(r.error)return toast(esc(r.error));PSEL=r.person.id;await refreshLib();renderPeoplePage()}};
+  $('#padd').onkeydown=async e=>{if(e.key==='Enter'&&e.target.value.trim()){const r=await api('/api/people',{action:'add',name:e.target.value.trim(),project:PID});if(r.error)return toast(esc(r.error));PSEL=r.person.id;await refreshLib();renderPeoplePage()}};
   document.querySelectorAll('.pcard').forEach(el=>el.onclick=()=>{PSEL=el.dataset.p===PSEL?null:el.dataset.p;renderPeoplePage()});
   document.querySelectorAll('.pclip').forEach(el=>el.onclick=async()=>{if(el.dataset.proj!==PID)await openProject(el.dataset.proj);setTab('clips');select(el.dataset.clip)});
   if(sel){$('#pmg').onclick=async()=>{const n=prompt(`Merge ${sel.name} into which person? (type their name)`);if(!n)return;const into=LIB.people.find(p=>p.name.toLowerCase()===n.trim().toLowerCase());

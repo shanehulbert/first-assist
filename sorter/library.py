@@ -1016,6 +1016,8 @@ def people_action(data):
             while pid in byid:
                 pid, n = f"{base}-{n}", n + 1
             person = {"id": pid, "name": name, "face": "", "added": datetime.now().isoformat(timespec="seconds"), **split_name(name)}
+            if data.get("project"):  # added while a project was open: a linked project makes a Notion Character (v1.18)
+                person["added_in"] = str(data["project"])
             ppl.append(person)
             save_lib(lib)
             return {"person": person, "people": ppl}
@@ -1042,6 +1044,8 @@ def people_action(data):
             p["name"] = display_name(p) or p["name"]
         elif act == "delete":
             ppl.remove(p)
+            if p.get("notion_char"):  # deleting stays local: its Notion Character isn't brought back into People
+                lib.setdefault("notion_chars_dropped", []).append(p["notion_char"])
             _swap_person(p["id"], None)
             try:
                 import faces
@@ -1054,6 +1058,11 @@ def people_action(data):
                 return {"error": "Choose a different person to merge into."}
             if not into.get("face") and p.get("face"):
                 into["face"] = p["face"]
+            if p.get("notion_char"):  # the merged person's Character: kept as the link if there's none, else not brought back
+                if not into.get("notion_char"):
+                    into["notion_char"], into["notion_name"] = p["notion_char"], into["name"]
+                else:
+                    lib.setdefault("notion_chars_dropped", []).append(p["notion_char"])
             ppl.remove(p)
             _swap_person(p["id"], into["id"])
             try:

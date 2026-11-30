@@ -445,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
             if arg == "name":
                 person = data.get("person")
                 if not person and (data.get("name") or "").strip():
-                    person = (L.people_action({"action": "add", "name": data["name"]}).get("person") or {}).get("id")
+                    person = (L.people_action({"action": "add", "name": data["name"], "project": pid}).get("person") or {}).get("id")
                 if not person:
                     return self.send_json({"error": "Type a name first."})
                 return self.send_json(faces.name_group(pid, data.get("group"), person))
