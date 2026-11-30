@@ -8,7 +8,8 @@ of the Production Assets records First Assist made (sent clips). Status is shown
 
 A sent clip remembers, per field, the value Notion had at the last sync (clip["notion"]["synced"]). A field counts as
 changed in Notion only when Notion's value differs from that, so First Assist's own writes never come back as
-changes. Until stage 3 (conflicts), Notion wins and the old value goes into the log."""
+changes. A field changed in both apps since the last sync is a conflict (stage 3): First Assist keeps its value and
+writes neither until you choose; the value that loses goes into the log."""
 import json
 import os
 import threading
@@ -49,7 +50,10 @@ def state(pid):
     st = {"state": "idle", "message": "", "seq": 0, **STATE.get(pid, {})}
     st.pop("attempt", None)
     st.pop("wscan", None)
-    return {"waiting": 0, **st, **settings(p), "conflicts": 0, "token": bool(N.get_token())}
+    if "conflicts" not in st:
+        st["conflicts"] = count_conflicts(pid)
+        _st(pid, conflicts=st["conflicts"])
+    return {"waiting": 0, **st, **settings(p), "token": bool(N.get_token())}
 
 
 def _st(pid, **kw):
@@ -361,6 +365,7 @@ def check(pid, full=False):
             pr["notion"].setdefault("sync", {})["last_ok"] = started.isoformat(timespec="seconds")
             L.save_lib(lib)
     add_log(pid, rows)
+    _recount(pid)
     return {"rows": len(rows)}
 
 
@@ -389,8 +394,14 @@ def _apply_pages(pid, p, link, pages, full=False):
         if c and mine.get("synced") is not None and (pg.get("last_edited_time") != mine.get("edited") or _recent(pg)):
             notes_now[cid] = read_notes(pg["id"], mine)
     baseline, applied = set(), {}
+    since = settings(p)["last_ok"]
     with L.LOCK:
         cat = L.load_cat(pid)
+        # First Assist's values now, for the records about to be compared: a field changed in both apps is a conflict
+        look = {cid for cid, pg in by_sid.items() if cid in cat["clips"]
+                and (cat["clips"][cid].get("notion") or {}).get("fa") is not None
+                and (full or _recent(pg) or pg.get("last_edited_time") != cat["clips"][cid]["notion"].get("edited"))}
+        fa_now = fa_all(p, cat, lib, only=look) if look else {}
         for cid, pg in by_sid.items():
             c = cat["clips"].get(cid)
             if not c:
@@ -410,13 +421,34 @@ def _apply_pages(pid, p, link, pages, full=False):
             label = _clip_label(c)
             if mine["synced"].get("scene_id") == nv["scene_id"]:  # same scene page, maybe renamed: the clips already follow
                 mine["synced"]["scene"] = nv["scene"]
-            mine["synced"]["scene_id"] = nv["scene_id"]
             took = applied.setdefault(cid, [])
+            cf = mine.get("conflicts") or {}
+            fv = (fa_now.get(cid) or (None,))[0]
             for key, field in FIELDS.items():
                 old = mine["synced"].get(key)
                 new = nv[key]
+                if key == "scene" and mine["synced"].get("scene_id") == nv["scene_id"]:
+                    new = old
                 if _same(old, new):
+                    if key in cf:  # Notion went back to what it was: no conflict, First Assist's change goes out
+                        cf.pop(key)
                     continue
+                if fv is not None and _fa_changed(key, fv, mine["fa"]):
+                    if _agree(key, fv, nv):  # both apps made the same change
+                        cf.pop(key, None)
+                        mine["synced"][key] = new
+                        mine["fa"][key] = fv[key]
+                        if key == "scene":
+                            mine["synced"]["scene_id"] = mine["fa"]["scene_id"] = nv["scene_id"]
+                        continue
+                    prev = cf.get(key)
+                    cf[key] = {"notion": new, "notion_sid": nv["scene_id"], "fa": fv[key],
+                               "since": (prev or {}).get("since") or since, "t": (prev or {}).get("t") or now(),
+                               "t_notion": pg.get("last_edited_time", ""), "t_fa": (prev or {}).get("t_fa", "")}
+                    if not prev:
+                        rows.append({**_row("cf", "clip", label, field, note="Changed in both apps: waiting for you"), "cid": cid})
+                    continue
+                cf.pop(key, None)
                 missing = _apply(c, key, new, p, people_by_name, None)
                 show_old, show_new = old, new
                 if key == "episode":
@@ -426,7 +458,13 @@ def _apply_pages(pid, p, link, pages, full=False):
                     rows.append({**_row("in", "clip", label, field, note="Not in People yet: " + ", ".join(missing)), "cid": cid})
                 mine.setdefault("changed", {})[key] = now()
                 mine["synced"][key] = new
+                if key == "scene":
+                    mine["synced"]["scene_id"] = nv["scene_id"]
                 took.append(key)
+            if cf:
+                mine["conflicts"] = cf
+            else:
+                mine.pop("conflicts", None)
             mine["edited"] = pg.get("last_edited_time", "")
         # First Assist's side of each field now: for a first look, and for fields Notion just changed, so neither
         # goes back out as a change of First Assist's (a Character not in People stays in Notion, for instance)
@@ -464,6 +502,27 @@ def _same(a, b):
     return (a if a is not None else "") == (b if b is not None else "")
 
 
+def _notion_changed(key, nv, synced):
+    if key == "scene":
+        return nv["scene_id"] != synced.get("scene_id")
+    return not _same(nv[key], synced.get(key))
+
+
+def _fa_changed(key, fv, fa):
+    """Did First Assist change this field since the last sync? A scene counts only when it's a different scene page."""
+    if key == "scene" and "scene_id" in fa:
+        return fv["scene_id"] != fa["scene_id"]
+    return not _same(fv[key], fa.get(key))
+
+
+def _agree(key, fv, nv):
+    if key == "scene":
+        return fv["scene_id"] == nv["scene_id"]
+    if key == "characters":
+        return sorted(x.lower() for x in fv[key]) == sorted(x.lower() for x in nv[key])
+    return _same(fv[key], nv[key])
+
+
 # ---------- stage 2: First Assist -> Notion, a few seconds after you stop editing ----------
 DEBOUNCE = 3           # seconds a clip's values must stay the same before they're written
 RETRY = 60             # seconds before trying a record again after Notion refused it
@@ -488,10 +547,8 @@ def pending(pid):
         return {}
     for cid, row in fa_all(p, cat, L.load_lib(), only=ready).items():
         mine = cat["clips"][cid]["notion"]
-        fields = [k for k in FIELDS if k != "scene" and not _same(row[0][k], mine["fa"].get(k))]
-        if ("scene_id" in mine["fa"] and row[0]["scene_id"] != mine["fa"]["scene_id"]) or (
-                "scene_id" not in mine["fa"] and row[0]["scene"] != mine["fa"].get("scene")):
-            fields.append("scene")  # a different scene page, not the same scene renamed
+        fields = [k for k in FIELDS if _fa_changed(k, row[0], mine["fa"])]  # scene: a different scene page only
+        fields = [k for k in fields if k not in (mine.get("conflicts") or {})]  # held until you choose
         tech = row[1] != mine.get("tech")
         if fields or tech:
             out[cid] = (fields, tech, row, mine)
@@ -526,18 +583,33 @@ def write_due(pid, force=False):
     if not due:
         return srows
     rows, done, chars = [], {}, None
+    clash, agree = {}, {}
+    cnames = {x["id"]: x["name"] for x in link.get("characters") or []}
     for cid in due:
         fields, tech, row, mine = pend[cid]
         fa, sig, e, meta, props = row
         body = tech_props(props)
-        for k in fields:
-            for name in PROP_OF.get(k, []):
-                if name in props:
-                    body[name] = props[name]
-        if "characters" in fields:
-            chars = chars or N._Characters()
-            body[N.P_ASSET["characters"]] = {"relation": [{"id": i} for i in chars.ids(e["people"])]}
-        try:
+        try:  # read the record first: a field Notion changed since the last sync is a conflict, not overwritten
+            cur = N._http("GET", f"pages/{mine['page']}")
+            nv = read_asset(cur, link, dict(cnames), want_chars="characters" in fields)
+            if "notes" in fields:
+                got = read_notes(cur["id"], {"notes_block": mine.get("notes_block")})
+                nv["notes"] = mine["synced"].get("notes", "") if got is None else got
+            for k in list(fields):
+                if not _notion_changed(k, nv, mine["synced"]):
+                    continue
+                fields.remove(k)
+                (agree if _agree(k, fa, nv) else clash).setdefault(cid, {})[k] = (nv[k], nv["scene_id"])
+            for k in fields:
+                for name in PROP_OF.get(k, []):
+                    if name in props:
+                        body[name] = props[name]
+            if "characters" in fields:
+                chars = chars or N._Characters()
+                body[N.P_ASSET["characters"]] = {"relation": [{"id": i} for i in chars.ids(e["people"])]}
+            if not fields and not tech:
+                mem.pop(cid, None)
+                continue
             pg = N._http("PATCH", f"pages/{mine['page']}", {"properties": body})
             notes_block = mine.get("notes_block")
             if "notes" in fields:
@@ -557,9 +629,29 @@ def write_due(pid, force=False):
             rows.append({**_row("out", "clip", fa["title"] or cid, FIELDS[k], _out_show(k, mine["fa"].get(k), link),
                                 _out_show(k, fa[k], link)), "cid": cid})
         mem.pop(cid, None)
-    if done:
+    if done or clash or agree:
         with L.LOCK:
             cat = L.load_cat(pid)
+            since = settings(L.project(pid))["last_ok"]
+            for cid, ks in list(clash.items()) + list(agree.items()):
+                c = cat["clips"].get(cid)
+                if not c:
+                    continue
+                mine = c.setdefault("notion", {})
+                fa = pend[cid][2][0]
+                for k, (nval, nsid) in ks.items():
+                    if cid in clash and k in clash[cid]:
+                        cf = mine.setdefault("conflicts", {})
+                        if k not in cf:
+                            rows.append({**_row("cf", "clip", _clip_label(c), FIELDS[k],
+                                                note="Changed in both apps: waiting for you"), "cid": cid})
+                        cf[k] = {"notion": nval, "notion_sid": nsid, "fa": fa[k], "since": (cf.get(k) or {}).get("since") or since,
+                                 "t": (cf.get(k) or {}).get("t") or now(), "t_notion": "",
+                                 "t_fa": datetime.fromtimestamp(mem.get(cid, [0, t])[1]).isoformat(timespec="seconds")}
+                    else:  # Notion already has First Assist's value
+                        mine["synced"][k], mine["fa"][k] = nval, fa[k]
+                        if k == "scene":
+                            mine["synced"]["scene_id"] = mine["fa"]["scene_id"] = nsid
             for cid, (fields, fa, sig, snap, notes_block) in done.items():
                 c = cat["clips"].get(cid)
                 if not c:
@@ -577,7 +669,9 @@ def write_due(pid, force=False):
                     mine["notes"], mine["notes_block"] = fa["notes"], notes_block
                 mine["tech"] = sig
             L.save_cat(pid, cat)
-    _st(pid, waiting=max(0, len(pend) - len(done)))
+    _st(pid, waiting=max(0, len(pend) - len(done) - len([c for c in clash if c not in done])))
+    if clash:
+        _recount(pid)
     add_log(pid, rows)
     return srows + rows
 
@@ -789,3 +883,93 @@ def seen(pid, cid):
             c["notion"].pop("changed", None)
             L.save_cat(pid, cat)
     return {"ok": True}
+
+
+# ---------- stage 3: conflicts (the same field changed in both apps since the last sync) ----------
+def count_conflicts(pid):
+    if not ((L.project(pid) or {}).get("notion")):
+        return 0
+    cat = L.load_cat(pid)
+    return sum(len((c.get("notion") or {}).get("conflicts") or {}) for c in cat["clips"].values())
+
+
+def _recount(pid):
+    _st(pid, conflicts=count_conflicts(pid))
+
+
+def _cf_show(k, v, link):
+    if k == "episode":
+        return _out_show(k, v, link)
+    return _show(v) or ""
+
+
+def conflicts(pid):
+    """Every open conflict, oldest first, with both values as you'd read them."""
+    p = L.project(pid) or {}
+    link = p.get("notion") or {}
+    cat = L.load_cat(pid)
+    out = []
+    for cid, c in cat["clips"].items():
+        for k, cf in ((c.get("notion") or {}).get("conflicts") or {}).items():
+            out.append({"cid": cid, "clip": _clip_label(c), "field": k, "label": FIELDS.get(k, k),
+                        "fa": _cf_show(k, cf.get("fa"), link), "notion": _cf_show(k, cf.get("notion"), link),
+                        "since": cf.get("since", ""), "t": cf.get("t", ""), "t_fa": cf.get("t_fa", ""),
+                        "t_notion": cf.get("t_notion", "")})
+    out.sort(key=lambda x: (x["t"], x["clip"].lower(), x["label"]))
+    return {"conflicts": out, "project": p.get("name", "")}
+
+
+def resolve(pid, cid, field, keep, all_like=False):
+    """Settle a conflict. keep="fa": First Assist's value goes to Notion on the next write. keep="notion": Notion's
+    value is applied here. all_like: every open conflict on the same field in this project, the same way.
+    The value that loses goes into the Sync log, in full, so it can be copied back."""
+    if keep not in ("fa", "notion"):
+        return {"error": "Choose whose value to keep."}
+    p = L.project(pid)
+    link = (p or {}).get("notion") or {}
+    rows, took = [], set()
+    with L.LOCK:
+        cat = L.load_cat(pid)
+        lib = L.load_lib()
+        people_by_name = {x["name"].strip().lower(): x["id"] for x in lib.get("people") or [] if x.get("name")}
+        targets = [(x, field) for x, c in cat["clips"].items() if field in ((c.get("notion") or {}).get("conflicts") or {})] \
+            if all_like else [(cid, field)]
+        for x, k in targets:
+            c = cat["clips"].get(x)
+            mine = (c or {}).get("notion") or {}
+            cf = (mine.get("conflicts") or {}).pop(k, None)
+            if not cf:
+                continue
+            if not mine["conflicts"]:
+                mine.pop("conflicts")
+            label = _clip_label(c)
+            mine["synced"][k] = cf["notion"]  # Notion's value has now been seen either way
+            if k == "scene":
+                mine["synced"]["scene_id"] = cf.get("notion_sid", "")
+            if keep == "fa":
+                rows.append({**_row("cf", "clip", label, FIELDS[k], note="Kept First Assist's"), "cid": x,
+                             "lost": _cf_show(k, cf["notion"], link), "lost_from": "Notion"})
+            else:
+                missing = _apply(c, k, cf["notion"], p, people_by_name, None)
+                mine.setdefault("changed", {})[k] = now()
+                took.add(x)
+                rows.append({**_row("cf", "clip", label, FIELDS[k], note="Kept Notion's"), "cid": x,
+                             "lost": _cf_show(k, cf["fa"], link), "lost_from": "First Assist"})
+                if missing:
+                    rows.append({**_row("in", "clip", label, FIELDS[k], note="Not in People yet: " + ", ".join(missing)),
+                                 "cid": x})
+        if took:  # First Assist's side now matches Notion's, so nothing goes back out
+            fa = fa_all(p, cat, lib, only=took)
+            for x in took:
+                if x in fa:
+                    m = cat["clips"][x]["notion"]
+                    m["fa"][field] = fa[x][0][field]
+                    if field == "scene":
+                        m["fa"]["scene_id"] = fa[x][0]["scene_id"]
+        if rows:
+            L.save_cat(pid, cat)
+    add_log(pid, rows)
+    _recount(pid)
+    n = len([r for r in rows if r["dir"] == "cf"])
+    _st(pid, seq=STATE.get(pid, {}).get("seq", 0) + 1)
+    return {"ok": True, "settled": n, **conflicts(pid), "sync": state(pid)}

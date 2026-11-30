@@ -271,6 +271,9 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .fslog{font-size:11.5px}.fslog>div{display:grid;grid-template-columns:52px 14px 1fr;gap:4px;padding:5px 0;border-top:1px solid #262626}.fslog .t{color:var(--muted)}.fslog .in{color:#8fe0d4}.fslog .out{color:#d8b4fe}.fslog .cfx{color:#f0d27a}.fslog s{color:#8d8a83}.fslog .x{color:var(--muted)}
 .scf{margin:0 0 7px;min-width:0}.scf label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}.scf input,.scf select{width:100%;box-sizing:border-box}.scf2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nstat{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:9px;background:#10302c;color:#8fe0d4;border:1px solid #2c6f66;margin-left:6px;cursor:default;white-space:nowrap}
+.nkcf{border-color:#7a5a12!important;background:#211d10!important}.nkcf .t{color:#f0d27a}.nkcf .pm b{color:#e8dcc0}
+.cfboth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cfboth>div{background:#151515;border:1px solid #333;border-radius:6px;padding:8px;font-size:12.5px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto}.cfboth b{display:block;font-size:10.5px;letter-spacing:.4px;color:var(--muted);margin-bottom:4px;font-weight:700;white-space:normal}.cfboth .empty{color:var(--muted);font-style:italic}
+.ncdot.cf{background:#e2b23a;cursor:pointer}.fslog .ok{color:#8fd9a3}
 .ncdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb6a8;margin-right:5px;vertical-align:middle}
 .nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
 .nkcard .g{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:12px;margin:6px 0;align-items:center}.nkcard .g>span:nth-child(odd){color:var(--muted)}.nkcard select{font-size:11.5px;padding:2px 6px;max-width:100%}
@@ -485,6 +488,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
  <div class="err" id="npErr"></div>
  <div class="actions"><button id="npCancel">Cancel</button><button class="primary" id="npCreate">Create and start processing</button></div>
 </div></div>
+<div class="modal" id="cfmodal"><div class="box" style="width:600px"><div id="cfBody"></div></div></div>
 <div class="modal" id="rmmodal"><div class="box"><h3 id="rmTitle"></h3><div id="rmBody"></div>
  <div class="actions"><button id="rmNo">Cancel</button><button class="danger" id="rmGo"></button></div></div></div>
 <div class="modal" id="scanmodal"><div class="box" style="width:440px"><h3>Check for new clips</h3>
@@ -742,6 +746,7 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
     <div class="addl" id="nkRefresh">↻ Sync now</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
    ${orph.length?`<div class="nkorph"><div class="t">Scenes not in Notion <span class="pm">${orph.length}</span></div><div class="pm">Scene names already on clips that don't match a Notion scene. Map them, or leave them as they are.</div>
     <div class="nkmap">${orph.map(([s,n])=>`<span>${esc(s)} <span class="pm">· ${n} clip${n===1?'':'s'}</span></span><select data-nkmap="${esc(s)}"><option value="">Leave as is</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">Map to ${esc(sceneLabel(x))}</option>`).join('')}</select>`).join('')}</div></div>`:''}
+   <div id="nkConf"></div>
    <div class="nkcard"><div class="t">Sync</div>
     <div class="sw ${SY().auto!==false?'on':''}" id="nkAuto"><span class="tr"></span><span>Sync automatically</span></div>
     <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0 6px 41px;color:#c9c6bf">Check Notion every <select id="nkEvery" ${SY().auto===false?'disabled':''}>${[1,2,5,10].map(n=>`<option value="${n}" ${(SY().every||2)===n?'selected':''}>${n} minute${n===1?'':'s'}</option>`).join('')}</select></div>
@@ -757,7 +762,7 @@ function bindNkLib(){const p=proj();if(!p)return;
   const rf=$('#nkRefresh');if(rf)rf.onclick=e=>{e.stopPropagation();rf.textContent='Syncing…';syncNow()};
   const au=$('#nkAuto');if(au)au.onclick=async e=>{e.stopPropagation();paintSync(await api(`/api/p/${PID}/sync-settings`,{auto:SY().auto===false}));await refreshLib();renderProjects()};
   const ev=$('#nkEvery');if(ev){ev.onclick=e=>e.stopPropagation();ev.onchange=async()=>{paintSync(await api(`/api/p/${PID}/sync-settings`,{every:+ev.value}))}}
-  loadSyncLog();
+  loadSyncLog();loadConflicts();
   const ul=$('#nkUnlink');if(ul)ul.onclick=async e=>{e.stopPropagation();const l=nkLink();
     if(!confirm(`Unlink “${p.name}” from the Notion production “${l.name}”?\n\nEverything in First Assist stays: clips keep their scenes, and project details you typed are kept. Notion isn't changed.\n\nClip names that use the Project or SC# token go back to the project name and no scene number.`))return;
     await api(`/api/p/${PID}/notion/unlink`,{});await refreshLib();renderAll();toast('Unlinked from Notion.')};
@@ -947,22 +952,69 @@ const editingNow=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA
 function agoText(iso){if(!iso)return '';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(iso).toLocaleDateString([],{day:'numeric',month:'short'})}
 const SY=()=>({auto:true,every:2,...(((nkLink()||{}).sync)||{}),...Object.fromEntries(Object.entries(SYNC).filter(([k,v])=>v!==undefined&&v!==''))});
 function syncWhen(){const t=SY().last_ok;return t?`Last synced ${agoText(t)}`:'Not synced yet'}
-function paintSync(st){if(st)SYNC=st;const el=$('#fsync');if(!el)return;const s=SYNC;if(!nkLink()||!s.state||s.state==='none'){el.hidden=true;return}el.hidden=false;
+let CFN=null;
+function paintSync(st){if(st){if(CFN!==null&&st.conflicts!==CFN)setTimeout(loadConflicts,0);if(st.conflicts!=null)CFN=st.conflicts;SYNC=st}const el=$('#fsync');if(!el)return;const s=SYNC;if(!nkLink()||!s.state||s.state==='none'){el.hidden=true;return}el.hidden=false;
   let cls='',tx;if(s.conflicts){cls='conf';tx=`${s.conflicts} conflict${s.conflicts===1?'':'s'}`}else if(s.state==='busy'){cls='busy';tx='Syncing…'}else if(s.state==='offline'){cls='off';tx='Offline: will sync when Notion is reachable'}else if(s.state==='error'){cls='err';tx='Sync stopped'}else if(s.waiting){cls='wait';tx=`${s.waiting} change${s.waiting===1?'':'s'} waiting`}else if(!s.token){cls='off';tx='Notion not connected'}else tx=s.last_ok?`Synced ${agoText(s.last_ok)} ✓`:'Not synced yet';
   el.className='fsync '+cls;el.title=s.message||'';if(!el.querySelector('.fsmenu'))el.innerHTML=`<i></i><span>${esc(tx)}</span>`;else el.querySelector('span').textContent=tx}
 async function syncNow(){paintSync({...SYNC,state:'busy'});paintSync(await api(`/api/p/${PID}/sync`,{full:true}))}
 document.addEventListener('click',e=>{const el=e.target.closest('#fsync');const open=document.querySelector('.fsmenu');
   if(open&&!e.target.closest('.fsmenu')){open.remove();if(el)return}if(!el||e.target.closest('.fsmenu'))return;
+  if(SYNC.conflicts){openConflicts();return}
   const s=SYNC,m=document.createElement('div');m.className='fsmenu';m.innerHTML=`<button data-fs="now"><b>↻ Sync now</b></button><button data-fs="log">Open Sync log</button><div class="m">${s.auto===false?'Automatic checks are off for this project.':`Checks every ${s.every||2} minute${(s.every||2)===1?'':'s'} while this project is open.`}${s.last_ok?' Last check '+new Date(s.last_ok).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':''}${s.message?'<br>'+esc(s.message):''}</div>`;
   el.appendChild(m);m.onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fs]');if(!b)return;m.remove();if(b.dataset.fs==='now')syncNow();else{setShut(false);showSec('library','notion');setTimeout(()=>{const l=$('#nkLog');if(l)l.scrollIntoView({block:'center'})},200)}}});
 async function loadSyncLog(){const box=$('#nkLog');if(!box||!PID)return;let r;try{r=await api(`/api/p/${PID}/sync-log`)}catch(e){return}const rows=r.log||[];
   const one=x=>{const t=new Date(x.t),d=t.toDateString()===new Date().toDateString()?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):t.toLocaleDateString([],{day:'numeric',month:'short'});
-    const arrow=x.dir==='in'?'<span class="in">↓</span>':x.dir==='out'?'<span class="out">↑</span>':'<span class="cfx">!</span>';
+    const arrow=x.dir==='in'?'<span class="in">↓</span>':x.dir==='out'?'<span class="out">↑</span>':x.lost_from?'<span class="ok">✓</span>':'<span class="cfx">!</span>';
     const cut=v=>{v=v||'(empty)';return v.length>90?`<span title="${esc(v)}">${esc(v.slice(0,88))}…</span>`:esc(v)};
-    const body=x.field&&(x.old!==null||x.new!==null)?`<b>${esc(x.item)}</b> · ${esc(x.field)}: <s>${cut(x.old)}</s> → ${cut(x.new)}`:`<b>${esc(x.item)}</b>${x.item&&x.note?' · ':''}${esc(x.note||'')}`;
+    const body=x.lost_from?`<b>${esc(x.item)}</b> · ${esc(x.field)}: ${esc((x.note||'').replace(/^K/,'k'))}. ${esc(x.lost_from)}'s was <s>${cut(x.lost)}</s> <span class="addl" style="display:inline" data-copy="${esc(x.lost||'')}">Copy</span>`
+      :x.dir==='cf'?`<b>${esc(x.item)}</b> · ${esc(x.field)}: conflict, ${x.open?'<span class="addl" style="display:inline" data-cfopen>waiting for you</span>':'settled'}`
+      :x.field&&(x.old!==null||x.new!==null)?`<b>${esc(x.item)}</b> · ${esc(x.field)}: <s>${cut(x.old)}</s> → ${cut(x.new)}`:`<b>${esc(x.item)}</b>${x.item&&x.note?' · ':''}${esc(x.note||'')}`;
     return `<div><span class="t">${esc(d)}</span>${arrow}<span>${body}</span></div>`};
+  {const seen=new Set();rows.forEach(x=>{if(x.dir!=='cf')return;const k=(x.cid||'')+'|'+x.field;x.open=!seen.has(k)&&!x.lost_from&&CFKEYS.has(k);seen.add(k)})}
   box.innerHTML=rows.length?rows.slice(0,box.dataset.all?300:8).map(one).join('')+(rows.length>8&&!box.dataset.all?`<div style="border:none;display:block"><span class="addl" id="nkLogAll" style="display:inline">Show all ${rows.length}</span></div>`:''):'<div class="x" style="display:block;border:none">Nothing has moved yet. ↓ came in from Notion, ↑ went out to Notion.</div>';
-  const al=$('#nkLogAll');if(al)al.onclick=e=>{e.stopPropagation();box.dataset.all=1;loadSyncLog()}}
+  const al=$('#nkLogAll');if(al)al.onclick=e=>{e.stopPropagation();box.dataset.all=1;loadSyncLog()}
+  box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.copy);toast('Copied')}catch(_){toast('Couldn\'t copy')}});
+  box.querySelectorAll('[data-cfopen]').forEach(b=>b.onclick=e=>{e.stopPropagation();openConflicts()})}
+// ---------- conflicts (v1.18 stage 3): the same field changed in both apps since the last sync ----------
+let CFL=[],CFI=0,CFALL=false,CFKEYS=new Set();
+const cfWhen=t=>{if(!t)return'';const d=new Date(t);return d.toDateString()===new Date().toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
+async function loadConflicts(){if(!PID||!nkLink())return;let r;try{r=await api(`/api/p/${PID}/conflicts`)}catch(e){return}CFL=r.conflicts||[];CFKEYS=new Set(CFL.map(x=>x.cid+'|'+x.label));
+  const box=$('#nkConf');if(box){if(!CFL.length)box.innerHTML='';else{const x=CFL[0];
+    box.innerHTML=`<div class="nkcard nkcf"><div class="t">${CFL.length} conflict${CFL.length===1?'':'s'}</div><div class="pm">${CFL.length===1?`<b>${esc(x.label)}</b> on <b>${esc(x.clip)}</b> changed in both apps${x.since?' since '+esc(cfWhen(x.since)):''}.`:`Fields changed in both apps since the last sync, on ${new Set(CFL.map(y=>y.cid)).size} clip${new Set(CFL.map(y=>y.cid)).size===1?'':'s'}. Until you choose, First Assist keeps its own value and writes neither.`}</div><button id="nkCfShow" style="margin-top:7px">Show</button></div>`;
+    $('#nkCfShow').onclick=e=>{e.stopPropagation();openConflicts()}}}
+  if(document.querySelector('#nkLog'))loadSyncLog();
+  if(SEL&&CAT.clips[SEL])markConflicts(CAT.clips[SEL]);
+  if($('#cfmodal').classList.contains('on'))paintConflict()}
+async function openConflicts(cid,field){await loadConflicts();if(!CFL.length){$('#cfmodal').classList.remove('on');return toast('No conflicts: everything is in step.')}
+  CFI=Math.max(0,CFL.findIndex(x=>x.cid===cid&&(!field||x.field===field)));CFALL=false;$('#cfmodal').classList.add('on');paintConflict()}
+function paintConflict(){const b=$('#cfBody');if(!CFL.length){$('#cfmodal').classList.remove('on');return}CFI=Math.min(CFI,CFL.length-1);const x=CFL[CFI];
+  const same=CFL.filter(y=>y.field===x.field).length,v=t=>t?esc(t):'<span class="empty">(empty)</span>';
+  b.innerHTML=`<h3>${esc(x.label)} changed in both apps${x.since?' since '+esc(cfWhen(x.since)):''}</h3>
+   <div class="pm">${esc(x.clip)} · ${esc((proj()||{}).name||'')}</div>
+   <div class="cfboth"><div><b>FIRST ASSIST${x.t_fa?' · '+esc(cfWhen(x.t_fa)).toUpperCase():''}</b>${v(x.fa)}</div><div><b>NOTION${x.t_notion?' · '+esc(cfWhen(x.t_notion)).toUpperCase():''}</b>${v(x.notion)}</div></div>
+   <div style="display:flex;gap:8px;align-items:center"><button class="primary" data-keep="fa">Keep First Assist's</button><button data-keep="notion">Keep Notion's</button>
+    <span class="pm" style="margin-left:auto">${CFI+1} of ${CFL.length}${CFL.length>1?` <span class="addl" style="display:inline" id="cfPrev">‹</span> <span class="addl" style="display:inline" id="cfNext">›</span>`:''}</span></div>
+   ${same>1?`<div class="sw ${CFALL?'on':''}" id="cfAll" style="margin-top:10px"><span class="tr"></span><span>Apply to all ${same} conflicts like this (${esc(x.label)}, this project)</span></div>`:''}
+   <div class="pm" style="margin-top:10px">Until you choose, First Assist keeps its own value and writes neither. The value you don't keep goes into the Sync log, where you can copy it.</div>
+   <div class="actions"><button id="cfClose">Later</button></div>`;
+  b.querySelectorAll('[data-keep]').forEach(k=>k.onclick=async()=>{const r=await api(`/api/p/${PID}/sync-resolve`,{id:x.cid,field:x.field,keep:k.dataset.keep,all:CFALL&&same>1});
+    if(r.error)return toast(esc(r.error),5000);CFL=r.conflicts||[];CFKEYS=new Set(CFL.map(y=>y.cid+'|'+y.label));if(r.sync)paintSync(r.sync);
+    toast(`${k.dataset.keep==='fa'?'Kept First Assist\'s':'Kept Notion\'s'}${r.settled>1?` on ${r.settled} clips`:''}. The other value is in the Sync log.`);
+    await refreshAll();loadConflicts();if(!CFL.length)$('#cfmodal').classList.remove('on');else paintConflict()});
+  const pv=$('#cfPrev'),nx=$('#cfNext');if(pv)pv.onclick=()=>{CFI=(CFI-1+CFL.length)%CFL.length;CFALL=false;paintConflict()};if(nx)nx.onclick=()=>{CFI=(CFI+1)%CFL.length;CFALL=false;paintConflict()};
+  const al=$('#cfAll');if(al)al.onclick=()=>{CFALL=!CFALL;al.classList.toggle('on',CFALL)};$('#cfClose').onclick=()=>$('#cfmodal').classList.remove('on')}
+function markConflicts(c){const cf=(c.notion||{}).conflicts;document.querySelectorAll('#detail .ncdot.cf').forEach(d=>d.remove());if(!cf||!nkLink())return;
+  const dot=k=>`<i class="ncdot cf" data-cf="${esc(k)}" title="Changed in both apps: click to choose which to keep"></i>`;
+  Object.keys(cf).forEach(k=>placeDot(k,dot(k)));
+  document.querySelectorAll('#detail .ncdot.cf').forEach(d=>d.onclick=e=>{e.stopPropagation();e.preventDefault();openConflicts(c.id,d.dataset.cf)})}
+function placeDot(k,html){
+  if(k==='rating'){const r=$('#rate');if(r)r.insertAdjacentHTML('afterbegin',html);return}
+  const lb=NC_LABELS[k];if(!lb)return;
+  for(const fl of document.querySelectorAll('#detail .fl')){
+    const sp=[...fl.children].find(e=>e.tagName==='SPAN'&&e.textContent.trim().startsWith(lb));
+    if(sp){sp.insertAdjacentHTML('afterbegin',html);return}
+    const tn=[...fl.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+    if(tn&&tn.textContent.trim().startsWith(lb)){const w=document.createElement('span');w.innerHTML=html+esc(tn.textContent);fl.replaceChild(w,tn);return}}}
 const NC_LABELS={title:'Title',description:'Description',keywords:'Keywords',role:'Role',scene:'Scene',episode:'Episode',characters:'People on screen',shot:'Shot type',angle:'Angle',movement:'Camera movement',notes:'Notes'};
 function markNotionChanged(c){const ch=(c.notion||{}).changed;if(!ch||!nkLink())return;
   const dot=t=>`<i class="ncdot" title="Changed in Notion ${esc(new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}"></i>`;
@@ -1549,7 +1601,7 @@ function select(id){if(SEL&&SEL!==id&&((CAT.clips[SEL]||{}).notion||{}).changed)
   $('#bin').onclick=setIn;$('#bout').onclick=setOut;$('#bplay').onclick=playRange;$('#bclear').onclick=()=>{update({in:null,out:null});drawRange()};
   $('#bcrop').onclick=startCrop;d.querySelectorAll('[data-jkl]').forEach(b=>b.onclick=()=>{kDown=false;jkl(b.dataset.jkl);b.blur()});
   d.querySelectorAll('#status button[data-s]').forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
-  $('#cpyName').onclick=()=>copyName();markNotionChanged(c);
+  $('#cpyName').onclick=()=>copyName();markNotionChanged(c);markConflicts(c);
   {const fi=$('#finfo');if(fi)fi.onclick=e=>{e.stopPropagation();if($('#fpop'))return closeFinfo();openFinfo(fi,c)}}
   d.querySelectorAll('#rate span').forEach(s=>s.onclick=()=>setRating(+s.dataset.n===cur().review.rating?0:+s.dataset.n));
   d.querySelectorAll('#role button').forEach(b=>b.onclick=()=>setRole(b.dataset.r));

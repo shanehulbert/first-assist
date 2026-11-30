@@ -157,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/people/([^/]+)$", p)
         if m:
             return self.send_file(os.path.join(L.people_dir(), os.path.basename(m.group(1))))
-        m = re.match(r"^/api/p/([^/]+)/(catalogue|status|sync-log)$", p)
+        m = re.match(r"^/api/p/([^/]+)/(catalogue|status|sync-log|conflicts)$", p)
         if m:
             pid, what = m.groups()
             if what == "status":  # the open project's poll; also starts a Notion check when one is due (v1.18)
@@ -167,6 +167,9 @@ class Handler(BaseHTTPRequestHandler):
             if what == "sync-log":
                 import sync
                 return self.send_json({"log": sync.read_log(pid, 300)})
+            if what == "conflicts":
+                import sync
+                return self.send_json(sync.conflicts(pid))
             cat = L.load_cat(pid)
             for c in cat["clips"].values():  # flag clips whose file can't be found right now
                 c["offline"] = not os.path.exists(L.clip_path(c))
@@ -370,8 +373,11 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
-        if action in ("sync", "sync-settings", "sync-seen", "scene-edit"):  # v1.18 two-way Notion sync
+        if action in ("sync", "sync-settings", "sync-seen", "scene-edit", "sync-resolve"):  # v1.18 two-way Notion sync
             import sync
+            if action == "sync-resolve":
+                r = sync.resolve(pid, data.get("id"), data.get("field"), data.get("keep"), bool(data.get("all")))
+                return self.send_json(r, 400 if r.get("error") else 200)
             if action == "scene-edit":
                 r = sync.edit_scene(pid, data.get("id"), data.get("fields") or {})
                 return self.send_json(r, 400 if r.get("error") else 200)
