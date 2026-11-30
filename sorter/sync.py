@@ -295,7 +295,7 @@ def check(pid, full=False):
     if since:
         flt.append(_since_filter(since))
     pages = N._query("assets", {"and": flt})
-    rows += _apply_pages(pid, p, link, pages)
+    rows += _apply_pages(pid, p, link, pages, full=full or not since)
     with L.LOCK:  # remember the good check (per project, in the link)
         lib = L.load_lib()
         pr = next(x for x in lib["projects"] if x["id"] == pid)
@@ -306,7 +306,7 @@ def check(pid, full=False):
     return {"rows": len(rows)}
 
 
-def _apply_pages(pid, p, link, pages):
+def _apply_pages(pid, p, link, pages, full=False):
     rows = []
     if not pages:
         return rows
@@ -328,7 +328,7 @@ def _apply_pages(pid, p, link, pages):
     for cid, pg in by_sid.items():
         c = cat["clips"].get(cid)
         mine = (c or {}).get("notion") or {}
-        if c and mine.get("synced") is not None and pg.get("last_edited_time") != mine.get("edited"):
+        if c and mine.get("synced") is not None and (pg.get("last_edited_time") != mine.get("edited") or _recent(pg)):
             notes_now[cid] = read_notes(pg["id"], mine)
     with L.LOCK:
         cat = L.load_cat(pid)
@@ -344,8 +344,8 @@ def _apply_pages(pid, p, link, pages):
                 mine.update({"synced": {**{k: nv[k] for k in FIELDS}, "scene_id": nv["scene_id"]},
                              "edited": pg.get("last_edited_time", "")})
                 continue
-            if pg.get("last_edited_time") == mine.get("edited"):
-                continue
+            if pg.get("last_edited_time") == mine.get("edited") and not _recent(pg) and not full:
+                continue  # Notion's edit time is to the minute: recent pages, and every page on a full check, are compared
             nv["notes"] = notes_now.get(cid) if notes_now.get(cid) is not None else mine["synced"].get("notes", "")
             label = _clip_label(c)
             if mine["synced"].get("scene_id") == nv["scene_id"]:  # same scene page, maybe renamed: the clips already follow
@@ -368,6 +368,14 @@ def _apply_pages(pid, p, link, pages):
             mine["edited"] = pg.get("last_edited_time", "")
         L.save_cat(pid, cat)
     return rows
+
+
+def _recent(pg):
+    try:
+        t = datetime.fromisoformat(pg.get("last_edited_time", "").replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    return (datetime.now(t.tzinfo) - t) < timedelta(minutes=OVERLAP)
 
 
 def _same(a, b):

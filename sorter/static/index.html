@@ -943,7 +943,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('#fsync');const 
 async function loadSyncLog(){const box=$('#nkLog');if(!box||!PID)return;let r;try{r=await api(`/api/p/${PID}/sync-log`)}catch(e){return}const rows=r.log||[];
   const one=x=>{const t=new Date(x.t),d=t.toDateString()===new Date().toDateString()?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):t.toLocaleDateString([],{day:'numeric',month:'short'});
     const arrow=x.dir==='in'?'<span class="in">↓</span>':x.dir==='out'?'<span class="out">↑</span>':'<span class="cfx">!</span>';
-    const body=x.field&&(x.old!==null||x.new!==null)?`<b>${esc(x.item)}</b> · ${esc(x.field)}: <s>${esc(x.old||'(empty)')}</s> → ${esc(x.new||'(empty)')}`:`<b>${esc(x.item)}</b>${x.item&&x.note?' · ':''}${esc(x.note||'')}`;
+    const cut=v=>{v=v||'(empty)';return v.length>90?`<span title="${esc(v)}">${esc(v.slice(0,88))}…</span>`:esc(v)};
+    const body=x.field&&(x.old!==null||x.new!==null)?`<b>${esc(x.item)}</b> · ${esc(x.field)}: <s>${cut(x.old)}</s> → ${cut(x.new)}`:`<b>${esc(x.item)}</b>${x.item&&x.note?' · ':''}${esc(x.note||'')}`;
     return `<div><span class="t">${esc(d)}</span>${arrow}<span>${body}</span></div>`};
   box.innerHTML=rows.length?rows.slice(0,box.dataset.all?300:8).map(one).join('')+(rows.length>8&&!box.dataset.all?`<div style="border:none;display:block"><span class="addl" id="nkLogAll" style="display:inline">Show all ${rows.length}</span></div>`:''):'<div class="x" style="display:block;border:none">Nothing has moved yet. ↓ came in from Notion, ↑ went out to Notion.</div>';
   const al=$('#nkLogAll');if(al)al.onclick=e=>{e.stopPropagation();box.dataset.all=1;loadSyncLog()}}
