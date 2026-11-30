@@ -203,7 +203,8 @@ def scene_meta(project, name):
     x = find_scene(project, name)
     if not x:
         return {}
-    return {k: v for k, v in (("Environment", x.get("heading")), ("Day / Night", x.get("time"))) if v}
+    return {k: v for k, v in (("Environment", x.get("heading")), ("Day / Night", x.get("time")),
+                              ("Location", x.get("location"))) if v}
 
 
 def effective(clip, ctx=None):

@@ -782,8 +782,10 @@ function epNote(c){const r=epOf(c),x=findScene(eff(c,'scene'));
   if(r.from==='folder')return `From the folder <i>${esc(folderName(folderOf(c)))}</i>. A scene in one episode, or a choice here, changes it.`;
   if(r.from==='sent')return 'The episode it was last sent to Notion with. A scene in one episode, its folder, or a choice here, changes it.';
   return `<span class="epnone">No episode yet: ${x?((x.episodes||[]).length>1?'its scene is in more than one episode':'its scene has no episode'):'it has no Notion scene'}, and its folder has none.</span>`}
-function nkInherit(name){const x=findScene(name);if(!x||!(x.heading||x.time))return '';
-  return `<div class="nkinh">From the scene: ${[x.heading,x.time].filter(Boolean).map(v=>`<i>${esc(v)}</i>`).join(' · ')}, used for Environment and Day / Night unless you set them on the clip.</div>`}
+// the scene's full slug line: Notion's "\ Slug Line" formula as is, else built from the parts that are set
+function slugLine(x){if(!x)return '';if(x.slug)return x.slug;const a=[x.heading,x.location].filter(Boolean).join(' ');return [a,x.time].filter(Boolean).join(' - ')}
+function nkInherit(name){const x=findScene(name),sl=slugLine(x);if(!sl)return '';
+  return `<div class="nkinh">From the scene: <i><b>${esc(sl)}</b></i>, used for Environment, Location and Day / Night unless you set them on the clip.</div>`}
 function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=r;renderProjects()}).catch(()=>{})}
   const p=proj(),q=($('#projQ').value||'').trim().toLowerCase(),sort=$('#projSort').value,opened=store.get('fs.opened',{});
   const others=LIB.projects.filter(x=>x.id!==PID&&(!q||x.name.toLowerCase().includes(q)))
@@ -1805,13 +1807,13 @@ function renderMetaPanel(){const box=$('#metaPanel');if(!box||SEC!=='meta')retur
     box.querySelectorAll('.fsec[data-mg]').forEach(sec=>{const g=MGROUPS.find(x=>x[0]===sec.dataset.mg);if(!g)return;const n=g[1].filter(f=>m[f]||pmeta[f]).length;
       sec.classList.toggle('has',!!n);const ne=sec.querySelector('.fsh .n');if(ne)ne.textContent=n?n+' filled':''})};
   {const x=findScene(eff(c,'scene')),sh=$('#metaScene'),gps=(c.location||{}).name||'';
-   const sf=(f,lbl,from)=>field(f,k++).replace(`<label>${esc(f)}</label>`,`<label>${esc(lbl)}</label>`).replace('<option value=""></option>',`<option value="">${from?esc(from)+' · from scene':''}</option>`);
+   const sf=(f,lbl,from)=>{let h=field(f,k++).replace(`<label>${esc(f)}</label>`,`<label>${esc(lbl)}</label>`).replace('<option value=""></option>',`<option value="">${from?esc(from)+' · from scene':''}</option>`);if(from)h=h.replace(/(<input data-mf="[^"]*" value=""[^>]*?)placeholder="[^"]*"/,`$1placeholder="${esc(from)} · from scene"`);return h},sl=slugLine(x);
    sh.innerHTML=`<div class="mclip" style="display:block"><div class="pm">Selected clip · ${esc(clipName(c))}</div>${x?`<div class="n" style="margin-top:4px"><b>${esc(scCode(x))}</b> ${esc(x.name)} ${x.url?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener" style="font-size:11.5px;margin-left:6px">↗ Notion</a>`:''}</div>
-     ${x.heading||x.time?`<div style="font-size:12.5px;margin-top:3px">${esc([x.heading,x.time].filter(Boolean).join(' – '))}</div><div class="pm">Slug line from the Notion scene</div>`:'<div class="pm">The Notion scene has no slug line yet.</div>'}`
+     ${sl?`<div style="font-size:12.5px;margin-top:3px"><b>${esc(sl)}</b></div><div class="pm">Slug line from the Notion scene</div>`:'<div class="pm">The Notion scene has no slug line yet.</div>'}`
      :`<div class="n" style="margin-top:4px">${eff(c,'scene')?esc(eff(c,'scene'))+(nkLink()?' <span class="pm">(not in Notion)</span>':''):'<span class="pm">No scene yet. Choose one in the clip panel.</span>'}</div>`}</div>
-    <div class="blk"><h5>Slug on this clip</h5>${sf('Environment','Environment (Slug: Heading)',x&&x.heading)}${sf('Day / Night','Day / Night (Slug: Time)',x&&x.time)}${sf('Location','Location (Slug: Location)','')}
-     <div class="pm">${x&&(x.heading||x.time)?'Empty fields use the scene. Set one here to override it for this clip.':'Set these for this clip.'}</div></div>
-    <div class="blk"><h5>GPS place</h5><div style="font-size:12.5px">${gps?esc(gps):'<span class="pm">None</span>'}</div><div class="pm">From the camera. Used for Location when the clip has none.</div></div>
+    <div class="blk"><h5>Slug on this clip</h5>${sf('Environment','Environment (Slug: Heading)',x&&x.heading)}${sf('Day / Night','Day / Night (Slug: Time)',x&&x.time)}${sf('Location','Location (Slug: Location)',x&&x.location)}
+     <div class="pm">${x&&(x.heading||x.time||x.location)?'Empty fields use the scene. Set one here to override it for this clip.':'Set these for this clip.'}</div></div>
+    <div class="blk"><h5>GPS place</h5><div style="font-size:12.5px">${gps?esc(gps):'<span class="pm">None</span>'}</div><div class="pm">From the camera. Used for Location in Notion when neither the clip nor its scene has one.</div></div>
     <div class="pm">These go to Resolve (Environment, Day / Night, Location) and to the Notion record.</div>`}
   document.querySelectorAll('#metaPanel [data-mf],#metaScene [data-mf]').forEach(i=>i.onchange=save);
   box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copyMeta(Object.fromEntries(Object.entries(cur().review.meta||{}).filter(([,v])=>v)),b.dataset.cp));

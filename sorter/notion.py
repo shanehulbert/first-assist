@@ -189,6 +189,7 @@ P_PROD = {"name": "Name", "file_code": "File Code", "status": "Status", "series"
           "episodes": "Episodes➚", "scenes": "Scenes", "characters": "Characters ➚"}
 P_EP = {"title": "Episode Title", "num": "Episode #", "production": "Production ⇱"}
 P_SCENE = {"name": "Scene Name", "num": "SC#", "heading": "Slug: Heading", "time": "Slug: Time",
+           "location": "Slug: Location", "slug": "\\ Slug Line",
            "production": "Video Productions", "episodes": "Video Episodes"}
 P_CHAR = {"name": "Name", "productions": "Productions ➚"}
 
@@ -299,7 +300,9 @@ def pull(prod_id):
         sp = s.get("properties", {})
         scenes.append({"id": s["id"], "url": s.get("url", ""), "name": _val(sp.get(P_SCENE["name"])) or "",
                        "num": _num(_val(sp.get(P_SCENE["num"]))), "heading": _val(sp.get(P_SCENE["heading"])) or "",
-                       "time": _val(sp.get(P_SCENE["time"])) or "", "episodes": _val(sp.get(P_SCENE["episodes"])) or []})
+                       "time": _val(sp.get(P_SCENE["time"])) or "",
+                       "location": _val(sp.get(P_SCENE["location"])) or "", "slug": str(_val(sp.get(P_SCENE["slug"])) or "").strip(),
+                       "episodes": _val(sp.get(P_SCENE["episodes"])) or []})
     scenes.sort(key=lambda x: (x["num"] is None, x["num"] or 0, x["name"].lower()))
     chars = []
     for c in _query("characters", _related(P_CHAR["productions"], prod_id)):

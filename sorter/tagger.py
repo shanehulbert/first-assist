@@ -253,7 +253,7 @@ def notion_scene_text(project):
     import export
     out = []
     for x in export.notion_scenes(project):
-        hint = ", ".join(v for v in (export.sc_code(x), x.get("heading"), x.get("time")) if v)
+        hint = ", ".join(v for v in (export.sc_code(x), x.get("heading"), x.get("location"), x.get("time")) if v)
         out.append(f'"{x["name"]}"' + (f" ({hint})" if hint else ""))
     return out
 
