@@ -1060,6 +1060,7 @@ def _create_scenes(pid, names):
     nxt = max([int(n) for n in nums] + [LAST_SC.get(pid, 0)]) + 1  # Notion's search can lag just behind a new page
     eps = {e["id"]: e["title"] for e in link.get("episodes") or []}
     rows, made, made_ids = [], [], []
+    sent = {cid for cid, c in L.load_cat(pid)["clips"].items() if (c.get("notion") or {}).get("page")}
     try:
         for name in names:
             g = orph[name]
@@ -1079,8 +1080,10 @@ def _create_scenes(pid, names):
             made_ids.append(pg.get("id", ""))
             LAST_SC[pid] = nxt
             n = len(g["clips"])
-            rows.append(_row("out", "scene", f"SC{nxt:02d} {name}", note=f"Created in Notion ({n} clip{'s' if n != 1 else ''}"
-                             + (f", {eps[g['episode']]}" if g["episode"] in eps else "") + ")"))
+            k = sum(1 for cid in g["clips"] if cid in sent)  # its clips show on the Scene page only once sent
+            rows.append(_row("out", "scene", f"SC{nxt:02d} {name}", note="Created in Notion"
+                             + (f" · {eps[g['episode']]}" if g["episode"] in eps else "")
+                             + f" · {n} clip{'s' if n != 1 else ''}, " + (f"{k} sent" if k else "none sent yet")))
             nxt += 1
     except N.NotionError as err:
         add_log(pid, rows)

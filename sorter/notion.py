@@ -590,6 +590,7 @@ def send_clips(pid, progress=None):
     fmt = _http("GET", f"data_sources/{_ds('assets')}")["properties"].get(P_ASSET["format"]) or {}
     formats = {o["name"].lower() for o in (fmt.get("select") or {}).get("options", [])}
     created, updated, failed, no_scene, results, scene_pics, ep_pics = 0, 0, [], [], {}, {}, {}
+    by_scene = {}  # scene label -> clips sent this time, for the Sync log
     for i, c in enumerate(sel):
         if progress:
             progress(i, len(sel))
@@ -636,6 +637,8 @@ def send_clips(pid, progress=None):
             mine["fa"], mine["tech"] = sync.fa_values(p, c, e, meta), sync.tech_sig(props)
             results[c["id"]] = mine
             x = export.find_scene(p, e["scene"]) if e["scene"] else None
+            lab = export.scene_label(x) if x else "no scene"
+            by_scene[lab] = by_scene.get(lab, 0) + 1
             if e["scene"] and not x:
                 no_scene.append(c["file"])
             if x and th:
@@ -644,6 +647,11 @@ def send_clips(pid, progress=None):
                 ep_pics.setdefault(e["episode"], []).append(c)
         except NotionError as err:
             failed.append({"id": c["id"], "file": c["file"], "message": err.friendly})
+    if results:  # one Sync log line per send, naming the scenes its clips went to
+        import sync
+        k = len(results)
+        sync.add_log(pid, [sync._row("out", "send", f"{k} clip{'s' if k != 1 else ''} sent", note=" · ".join(
+            f"{lab} {n}" for lab, n in sorted(by_scene.items(), key=lambda t: (t[0] == "no scene", t[0]))))])
     with L.LOCK:  # remember each clip's record, for Open in Notion and the next send
         cat = L.load_cat(pid)
         for cid, mine in results.items():
