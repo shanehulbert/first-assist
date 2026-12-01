@@ -565,7 +565,58 @@ def place_name(lat, lon):
 
 # ---------- ingest ----------
 def _set(pid, **kw):
-    STATUS.setdefault(pid, {}).update(kw)
+    st = STATUS.setdefault(pid, {})
+    # Each job gets a number, and the steps it has finished are kept, so the summary progress bar counts a
+    # step even when it's over between two of the page's checks (v1.18).
+    if kw.get("state") == "running" and st.get("state") != "running":
+        st["job"] = st.get("job", 0) + 1
+        st["steps"] = []
+    if "stage" in kw and kw["stage"] != st.get("stage") and st.get("state") == "running" and st.get("total"):
+        st.setdefault("steps", []).append({"stage": st.get("stage"), "total": st["total"]})
+    st.update(kw)
+
+
+def _plan(pid, after, extra=0, proxies=True):
+    """The import's steps still to come after `after`, each with how many clips it expects to do, so the
+    summary progress bar can show the whole run from the start (v1.18). `extra` is clips not read in yet."""
+    import export
+    order = ["read", "proxies", "motion", "faces", "describe"]
+    try:
+        with LOCK:
+            cs = list(load_cat(pid)["clips"].values())
+        st = {**export.DEFAULT_SETTINGS, **load_lib().get("settings", {})}
+        out = []
+        for step in order[order.index(after) + 1:] if after in order else order:
+            n = 0
+            if step == "read":
+                n, label = extra, "Reading clips"
+            elif step == "proxies":
+                if not proxies:
+                    continue
+                n, label = extra + sum(1 for c in cs if not c.get("proxy") and os.path.exists(clip_path(c))), "Making preview proxies"
+            elif step == "motion":
+                try:
+                    import motion
+                    motion.cv2  # noqa: B018
+                except Exception:
+                    continue
+                n, label = extra + sum(1 for c in cs if not c.get("motion")), "Measuring camera movement"
+            elif step == "faces":
+                if not st.get("faces_on"):
+                    continue
+                import faces
+                if not (faces.cv_ok() and faces.models_ready()):
+                    continue
+                n, label = extra + sum(1 for c in cs if "faces" not in c), "Finding people"
+            elif step == "describe":
+                if not st.get("ai_auto") or project_engine(pid, st) not in ("local", "claude"):
+                    continue
+                n, label = extra + sum(1 for c in cs if not (c.get("ai") or {}).get("description")), "Describing clips"
+            if n:
+                out.append({"stage": label, "total": n})
+        return out
+    except Exception:  # noqa: BLE001 - only a hint for the progress bar
+        return []
 
 
 def ingest(pid, proxies=True):
@@ -573,7 +624,7 @@ def ingest(pid, proxies=True):
     (so the grid fills quickly), then locations, then preview proxies."""
     if STATUS.get(pid, {}).get("state") == "running":
         return
-    _set(pid, state="running", stage="Scanning", done=0, total=0, message="", failed=0)
+    _set(pid, state="running", stage="Scanning", done=0, total=0, message="", failed=0, plan=[])
     try:
         missing = [k for k, v in tools().items() if not v]
         if missing:
@@ -605,7 +656,8 @@ def ingest(pid, proxies=True):
                                                       or (has_et and not c["meta"].get("et_checked")))
                  and os.path.exists(clip_path(c))]
         if stale:
-            _set(pid, stage="Updating clip details", total=len(stale), done=0)
+            _set(pid, stage="Updating clip details", total=len(stale), done=0,
+                 plan=_plan(pid, "update", len(new), proxies))
             for i, c in enumerate(stale, 1):
                 try:
                     m = probe(clip_path(c))
@@ -621,7 +673,7 @@ def ingest(pid, proxies=True):
                     cm["et_checked"] = m.get("et_checked", False)
                     save_cat(pid, cat)
                 _set(pid, done=i)
-        _set(pid, stage="Reading clips", total=len(new), done=0)
+        _set(pid, stage="Reading clips", total=len(new), done=0, plan=_plan(pid, "read", len(new), proxies))
         d = pdir(pid)
         for i, (src, f) in enumerate(new, 1):
             path = os.path.join(src, f)
@@ -666,9 +718,9 @@ def ingest(pid, proxies=True):
         analyse_motion(pid)
         auto_faces(pid)
         auto_describe(pid)
-        _set(pid, state="idle", stage="Done")
+        _set(pid, state="idle", stage="Done", plan=[])
     except Exception as e:
-        _set(pid, state="error", stage="Error", message=str(e))
+        _set(pid, state="error", stage="Error", message=str(e), plan=[])
 
 
 def locate(pid):
@@ -694,7 +746,7 @@ def make_proxies(pid):
     if not todo:
         return
     enc = proxy_encoder()
-    _set(pid, stage="Making preview proxies", done=0, total=len(todo))
+    _set(pid, stage="Making preview proxies", done=0, total=len(todo), plan=_plan(pid, "proxies"))
     d = pdir(pid)
     for i, c in enumerate(todo, 1):
         rel = f"proxies/{c['id']}.mp4"
@@ -725,7 +777,7 @@ def analyse_motion(pid):
     todo = [c for c in cat["clips"].values() if not c.get("motion")]
     if not todo:
         return
-    _set(pid, stage="Measuring camera movement", done=0, total=len(todo))
+    _set(pid, stage="Measuring camera movement", done=0, total=len(todo), plan=_plan(pid, "motion"))
     for i, c in enumerate(todo, 1):
         src = os.path.join(pdir(pid), c["proxy"]) if c.get("proxy") else clip_path(c)
         try:

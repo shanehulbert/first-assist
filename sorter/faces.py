@@ -382,7 +382,7 @@ def scan(pid, nested=False, redo=False):
     with L.LOCK:
         cat = L.load_cat(pid)
     todo = [c for c in cat["clips"].values() if redo or "faces" not in c]
-    L._set(pid, stage="Finding people", done=0, total=len(todo))
+    L._set(pid, stage="Finding people", done=0, total=len(todo), plan=L._plan(pid, "faces") if nested else [])
     pf = load_pfaces(pid)
     for i, c in enumerate(todo, 1):
         try:

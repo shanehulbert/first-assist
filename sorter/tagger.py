@@ -444,7 +444,7 @@ def describe(pid, ids, engine, nested=False):
             return
         L._set(pid, state="running", failed=0, message="")
     label = engine_label(engine, st)
-    L._set(pid, stage=f"Describing clips ({label})", done=0, total=len(ids), cost=0.0, cancel=False)
+    L._set(pid, stage=f"Describing clips ({label})", done=0, total=len(ids), cost=0.0, cancel=False, plan=[])
     if engine == "claude":
         key = get_key()
         if not key:
@@ -652,7 +652,7 @@ def start_tidy(pid, engine=None):
         return {"error": "This project is busy. Try again when the current job finishes."}
 
     def run():
-        L._set(pid, state="running", stage="Tidying scenes", done=0, total=0, message="", failed=0)
+        L._set(pid, state="running", stage="Tidying scenes", done=0, total=0, message="", failed=0, plan=[])
         try:
             a, b = tidy_scenes(pid, engine)
             L._set(pid, state="idle", stage="Done", message=f"Scenes tidied: {a} → {b}")

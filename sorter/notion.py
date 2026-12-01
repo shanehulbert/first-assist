@@ -728,7 +728,7 @@ def start_send(pid):
     import library as L
 
     def run():
-        L._set(pid, state="running", stage="Sending to Notion", done=0, total=0, message="", failed=0)
+        L._set(pid, state="running", stage="Sending to Notion", done=0, total=0, message="", failed=0, plan=[])
         try:
             res = send_clips(pid, progress=lambda d, t: L._set(pid, done=d, total=t))
         except NotionError as err:

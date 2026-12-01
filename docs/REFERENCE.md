@@ -63,6 +63,15 @@ v1.17 is a layout change only: every control kept its behaviour, and the library
 - **Right: the clip panel (400 px)**, unchanged apart from 20 px side padding and the purple in/out range bar (`#9333ea`). Shown on Clips; hidden on Viewer (the Viewer carries it), Dashboard and Manage all.
 - The old filter dropdowns are still in the page, hidden: they hold the filter state the Filter section and Episode bar use.
 
+## Summary progress bar (v1.18)
+
+Above the per-job bars in the project summary, while more than one job (or step) is in the run: **All jobs**, a stacked 8px bar, and *34 of 80 · about 2 min left*.
+- **A run** lasts from the first job starting to the last finishing. Jobs still run one at a time per project; a job started within about 4 seconds of the last one ending (while *All done ✓* shows) joins the same run, and its work is added to the total (the bar may step back).
+- **Segments:** each job step's finished clips, in its section colour (`JOBCOL`: previews purple, metadata pink, AI indigo, people green, Send teal), in the order they ran. Steps with no count (Scanning, locations, Tidying scenes) aren't drawn.
+- **Status fields:** `job` (a number, new each time a job starts), `steps` (the steps this job has finished, `{stage, total}`, kept by `L._set` when the stage changes, so a step over between two of the page's 2-second checks still counts) and `plan` (an import's steps still to come, `{stage, total}`, from `L._plan`: reading, previews, camera movement, people, AI describing, each counted from the catalogue plus clips not read in yet). The job bar shows *Then: previews, camera movement… waiting* from `plan`.
+- **Time left** comes from the last 90 seconds' pace (at least 10 seconds and 2 clips of it), so nothing shows until there's enough to go on.
+- **When the run ends:** *All done ✓* for about 4 seconds, then the bars hide. A run that ends in an error just clears. With a single job, only its own bar shows, as before.
+
 ## Two-way Notion sync (v1.18)
 
 Built so far: **stage 1, Notion → First Assist**, **stage 2, First Assist → Notion**, **stage 3, conflicts**, **stage 4, Scenes from AI** and **stage 5, People ↔ Characters** (`sorter/sync.py`).
