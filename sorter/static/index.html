@@ -241,7 +241,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .azbar .sp{flex:1}.azbar button{font-size:11.5px;padding:3px 9px}
 .vletter{display:flex;align-items:center;gap:8px;padding:8px 6px;margin-top:6px;border-bottom:1px solid #333;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--bg,#141414);z-index:1}
 .vletter .L{font-size:16px;font-weight:800;width:22px;color:#fff}.vletter .c{font-size:11px;color:var(--muted)}.vletter .ch{margin-left:auto;color:#c9c6bf;transition:transform .15s;display:inline-flex}.vletter.shut .ch{transform:rotate(-90deg)}
-.vbody.shut{display:none}
+.vbody.shut{display:none}.nklogc .nklh{position:static;margin:0;padding:2px 0;border-bottom:none;background:none}.nklogc .nklh:not(.shut){border-bottom:1px solid #333;padding-bottom:7px;margin-bottom:6px}.nklogc .nklh{display:grid;grid-template-columns:1fr auto;row-gap:2px}.nklh .ch{grid-column:2;grid-row:1;margin-left:0}.nklh .nkln{grid-column:1/3;display:flex;gap:10px}.nklh .nkln:not(:has(.c:not(:empty))){display:none}.nklh .nkln .c:empty{display:none}.nklh .cfn{color:#e57373;font-weight:700}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:18px}.fgroup{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}.fcrops{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.fcrops img{width:56px;height:56px;object-fit:cover;border-radius:6px}.frow{display:flex;gap:5px;margin-top:6px}.frow input{flex:1;min-width:0}.frow button{font-size:12px;padding:4px 8px}
 .phopts{display:flex;flex-wrap:wrap;gap:6px}.phopts img{width:58px;height:58px;object-fit:cover;border-radius:50%;cursor:pointer;border:2px solid transparent}.phopts img:hover{border-color:var(--ppl)}
 .pnames{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px;align-items:flex-end}.pnames input{width:170px}
@@ -759,7 +759,7 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
     ${orph.map(([s,n,ep])=>`<div class="nis"><div class="n"><b>${esc(s)}</b><span>${n} clip${n===1?'':'s'}${ep?' · '+esc(epShort(ep)):''}</span></div><div class="a"><select data-nkmap="${esc(s)}"><option value="">Map to ▾</option>${nScenes(p).map(x=>`<option value="${esc(x.name)}">${esc(sceneLabel(x))}</option>`).join('')}</select><button data-nkren="${esc(s)}">Rename</button><button class="lib" data-nkmk="${esc(s)}">+ Create in Notion</button></div></div>`).join('')}
     ${orph.length>1?`<div style="margin-top:8px;display:flex;justify-content:flex-end"><button class="primary" id="nkMkAll">Create all ${orph.length} in Notion</button></div>`:''}
     <div class="pm" style="margin-top:6px">Creating makes a Scene page with the next free SC#, linked to this Production (and to the episode when all its clips share one). Heading and Time are filled when all its clips agree; Location is left for you.</div></div>`:''}
-   <div class="nkcard"><div class="t">Sync log <span class="pm">· last 30 days</span></div><div class="fslog" id="nkLog"><div class="x" style="display:block;border:none">Loading…</div></div></div>`}
+   <div class="nkcard nklogc"><div class="vletter nklh ${store.get('fs.synclog',false)?'':'shut'}" id="nkLogH"><span class="L" style="width:auto;font-size:13px;white-space:nowrap">Sync log <span class="pm" style="font-weight:400">· last 30 days</span></span><span class="nkln"><span class="c" id="nkLogN"></span><span class="c cfn" id="nkLogCf"></span></span><span class="ch"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div><div class="fslog vbody ${store.get('fs.synclog',false)?'':'shut'}" id="nkLog"><div class="x" style="display:block;border:none">Loading…</div></div></div>`}
 function bindNkLib(){const p=proj();if(!p)return;
   const go=$('#nkLinkBtn');if(go)go.onclick=async e=>{e.stopPropagation();NKPICK={loading:true};renderProjects();const r=await api('/api/notion/productions',{});NKPICK={list:r.productions||[],error:r.error,q:''};renderProjects()};
   const q=$('#nkQ');if(q){q.onclick=e=>e.stopPropagation();q.oninput=()=>{NKPICK.q=q.value;renderProjects();const n=$('#nkQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
@@ -770,7 +770,8 @@ function bindNkLib(){const p=proj();if(!p)return;
   const rf=$('#nkRefresh');if(rf)rf.onclick=e=>{e.stopPropagation();rf.textContent='Syncing…';syncNow()};
   const au=$('#nkAuto');if(au)au.onclick=async e=>{e.stopPropagation();paintSync(await api(`/api/p/${PID}/sync-settings`,{auto:SY().auto===false}));await refreshLib();renderProjects()};
   const ev=$('#nkEvery');if(ev){ev.onclick=e=>e.stopPropagation();ev.onchange=async()=>{paintSync(await api(`/api/p/${PID}/sync-settings`,{every:+ev.value}))}}
-  loadSyncLog();loadConflicts();
+  const lh=$('#nkLogH');if(lh)lh.onclick=e=>{e.stopPropagation();openSyncLog(lh.classList.contains('shut'))};
+  syncLogHead();if(syncLogOpen())loadSyncLog();loadConflicts();
   const ul=$('#nkUnlink');if(ul)ul.onclick=async e=>{e.stopPropagation();const l=nkLink();
     if(!confirm(`Unlink “${p.name}” from the Notion production “${l.name}”?\n\nEverything in First Assist stays: clips keep their scenes, and project details you typed are kept. Notion isn't changed.\n\nClip names that use the Project or SC# token go back to the project name and no scene number.`))return;
     await api(`/api/p/${PID}/notion/unlink`,{});await refreshLib();renderAll();toast('Unlinked from Notion.')};
@@ -977,8 +978,12 @@ document.addEventListener('click',e=>{const el=e.target.closest('#fsync');const 
   if(open&&!e.target.closest('.fsmenu')){open.remove();if(el)return}if(!el||e.target.closest('.fsmenu'))return;
   if(SYNC.conflicts){openConflicts();return}
   const s=SYNC,m=document.createElement('div');m.className='fsmenu';m.innerHTML=`<button data-fs="now"><b>↻ Sync now</b></button><button data-fs="log">Open Sync log</button><div class="m">${s.auto===false?'Automatic checks are off for this project.':`Checks every ${s.every||2} minute${(s.every||2)===1?'':'s'} while this project is open.`}${s.last_ok?' Last check '+new Date(s.last_ok).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':''}${s.message?'<br>'+esc(s.message):''}</div>`;
-  el.appendChild(m);m.onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fs]');if(!b)return;m.remove();if(b.dataset.fs==='now')syncNow();else{setShut(false);showSec('library','notion');setTimeout(()=>{const l=$('#nkLog');if(l)l.scrollIntoView({block:'center'})},200)}}});
-async function loadSyncLog(){const box=$('#nkLog');if(!box||!PID)return;let r;try{r=await api(`/api/p/${PID}/sync-log`)}catch(e){return}const rows=r.log||[];
+  el.appendChild(m);m.onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fs]');if(!b)return;m.remove();if(b.dataset.fs==='now')syncNow();else{store.set('fs.synclog',true);setShut(false);showSec('library','notion');setTimeout(()=>{openSyncLog(true);const l=$('#nkLogH');if(l)l.scrollIntoView({block:'start'})},200)}}});
+const syncLogOpen=()=>store.get('fs.synclog',false);
+function openSyncLog(on){store.set('fs.synclog',!!on);$('#nkLogH')?.classList.toggle('shut',!on);const b=$('#nkLog');if(b){b.classList.toggle('shut',!on);if(on)loadSyncLog()}}
+async function syncLogHead(){const n=$('#nkLogN'),c=$('#nkLogCf');if(c){const k=(SYNC&&SYNC.conflicts)||CFL.length;c.textContent=k?`${k} conflict${k===1?'':'s'}`:''}
+  if(!n||!PID)return;let r;try{r=await api(`/api/p/${PID}/sync-log?count=1`)}catch(e){return}n.textContent=r.today?`${r.today} today`:''}
+async function loadSyncLog(){const box=$('#nkLog');if(!box||!PID||box.classList.contains('shut'))return;let r;try{r=await api(`/api/p/${PID}/sync-log`)}catch(e){return}const rows=r.log||[];
   const one=x=>{const t=new Date(x.t),d=t.toDateString()===new Date().toDateString()?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):t.toLocaleDateString([],{day:'numeric',month:'short'});
     const arrow=x.dir==='in'?'<span class="in">↓</span>':x.dir==='out'?'<span class="out">↑</span>':x.lost_from?'<span class="ok">✓</span>':'<span class="cfx">!</span>';
     const cut=v=>{v=v||'(empty)';return v.length>90?`<span title="${esc(v)}">${esc(v.slice(0,88))}…</span>`:esc(v)};
@@ -998,7 +1003,7 @@ async function loadConflicts(){if(!PID||!nkLink())return;let r;try{r=await api(`
   const box=$('#nkConf');if(box){if(!CFL.length)box.innerHTML='';else{const x=CFL[0];
     box.innerHTML=`<div class="nkcard nkcf"><div class="t">${CFL.length} conflict${CFL.length===1?'':'s'}</div><div class="pm">${CFL.length===1?`<b>${esc(x.label)}</b> on <b>${esc(x.clip)}</b> changed in both apps${x.since?' since '+esc(cfWhen(x.since)):''}.`:`Fields changed in both apps since the last sync, on ${new Set(CFL.map(y=>y.cid)).size} clip${new Set(CFL.map(y=>y.cid)).size===1?'':'s'}. Until you choose, First Assist keeps its own value and writes neither.`}</div><button id="nkCfShow" style="margin-top:7px">Show</button></div>`;
     $('#nkCfShow').onclick=e=>{e.stopPropagation();openConflicts()}}}
-  if(document.querySelector('#nkLog'))loadSyncLog();
+  if(document.querySelector('#nkLog')){syncLogHead();loadSyncLog()}
   if(SEL&&CAT.clips[SEL])markConflicts(CAT.clips[SEL]);
   if($('#cfmodal').classList.contains('on'))paintConflict()}
 async function openConflicts(cid,field){await loadConflicts();if(!CFL.length){$('#cfmodal').classList.remove('on');return toast('No conflicts: everything is in step.')}

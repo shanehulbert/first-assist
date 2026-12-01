@@ -166,6 +166,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({**L.STATUS.get(pid, {"state": "idle"}), "sync": sync.state(pid)})
             if what == "sync-log":
                 import sync
+                if "count=1" in (urlparse(self.path).query or ""):  # the collapsed header only needs today's count
+                    return self.send_json({"today": sync.today_count(pid)})
                 return self.send_json({"log": sync.read_log(pid, 300)})
             if what == "conflicts":
                 import sync

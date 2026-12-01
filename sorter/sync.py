@@ -81,6 +81,11 @@ def read_log(pid, limit=None):
     return rows[:limit] if limit else rows
 
 
+def today_count(pid):
+    day = datetime.now().date().isoformat()
+    return sum(1 for r in read_log(pid) if (r.get("t") or "").startswith(day))
+
+
 def add_log(pid, rows):
     if not rows:
         return
