@@ -180,5 +180,5 @@ Details are in `docs/REFERENCE.md`. The decisions:
 - Workflow: plan in Notion first (Production, Episodes, Scenes, Characters), then create and link the First Assist project. Footage logged before the plan is mapped later with Scenes not in Notion › Map to. Scenes are only created or renamed in Notion.
 - Send has separate Resolve and Notion toggles; Managed Media moves files only with Resolve.
 - Schema changes: add only, never remove or rename; show Shane the list first.
-- Test against the "First Assist Test" Production in Notion, never a real one, and start test servers with `FA_NO_SCRIPT_INSTALL=1`.
+- Test against the "First Assist Test" Production in Notion, never a real one, and start throwaway test servers with `FA_NO_SCRIPT_INSTALL=1`. The hands-on v1.18 test server (port 8799, `library-sync-test`) runs without it, at the user's request (2 Dec 2026), because real projects are sent to Resolve from it.
 - Coming later: shoot dates to the Scene's Production Date, Scene Script in the Viewer, creating scenes, AI clips, Dialogue from transcription.

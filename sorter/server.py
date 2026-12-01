@@ -492,6 +492,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(out)
         if action == "test-export":
             return self.send_json(L.test_export(pid))
+        if action == "install-script":  # put the last send's own Resolve script in Workspace › Scripts (asked for by hand)
+            import export
+            last = ((L.project(pid) or {}).get("sends") or [{}])[-1]
+            fl = last.get("files") or {}
+            src = fl.get("script") or (os.path.join(fl["folder"], export.SCRIPT_NAME) if fl.get("folder") else "")
+            if not os.path.isfile(src):
+                return self.send_json({"error": "This send's Resolve script can't be found."})
+            with open(src, encoding="utf-8") as fh:
+                path = export.install_resolve_script(fh.read(), force=True)
+            if not path:
+                return self.send_json({"error": "Resolve's Scripts folder couldn't be written."})
+            with L.LOCK:
+                lib = L.load_lib()
+                for pr in lib["projects"]:
+                    if pr["id"] == pid and pr.get("sends"):
+                        pr["sends"][-1].setdefault("files", {})["script_installed"] = path
+                L.save_lib(lib)
+            return self.send_json({"ok": True, "path": path})
         if action == "remove":
             return self.send_json(L.remove_project(pid))
         if action == "move-back":

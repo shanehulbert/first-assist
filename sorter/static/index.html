@@ -275,7 +275,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .cfboth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cfboth>div{background:#151515;border:1px solid #333;border-radius:6px;padding:8px;font-size:12.5px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto}.cfboth b{display:block;font-size:10.5px;letter-spacing:.4px;color:var(--muted);margin-bottom:4px;font-weight:700;white-space:normal}.cfboth .empty{color:var(--muted);font-style:italic}
 .ncdot.cf{background:#e2b23a;cursor:pointer}.fslog .ok{color:#8fd9a3}
 .ncdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb6a8;margin-right:5px;vertical-align:middle}
-.nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.nkcard.nkmade{background:#12241f;border-color:#23514a;font-size:12.5px}.nkmade b{color:#fff}.nkmade .btns{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
+.nkcard{border:1px solid #2e2e34;border-radius:8px;padding:9px 10px;background:#141417;margin:8px 0}.noscript{margin-top:8px;font-size:12px;background:#2b2614;border:1px solid #4a3f1c;border-radius:7px;padding:7px 10px;color:#f0d27a}.noscript b{color:#ffe7a3}.noscript .link{color:#f0d27a}.noscript .nsInst{background:#1d1a10;border-color:#5a4c20;color:#f0d27a;padding:1px 8px}.nkcard.nkmade{background:#12241f;border-color:#23514a;font-size:12.5px}.nkmade b{color:#fff}.nkmade .btns{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}.nkcard .t,.nkorph .t{font-weight:700;font-size:13px}
 .nkcard .g{display:grid;grid-template-columns:82px 1fr;gap:3px 8px;font-size:12px;margin:6px 0;align-items:center}.nkcard .g>span:nth-child(odd){color:var(--muted)}.nkcard select{font-size:11.5px;padding:2px 6px;max-width:100%}
 .nis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #26262a}.nis .n{flex:1 1 120px;min-width:0}.nis .n b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}.nis .n span{color:var(--muted);font-size:11px}.nis .a{display:flex;gap:5px;flex-wrap:wrap}.nis .a select,.nis .a button{font-size:11.5px;padding:3px 7px;max-width:130px}.nis .a button.lib{background:#3b2161;border-color:#6b3fb0;color:#e9d5ff}
 #nkAis button.on{background:var(--sel);color:#fff}
@@ -1615,6 +1615,14 @@ function applyDim(v){v=Math.max(30,Math.min(100,+v||60));const r=document.docume
 let dimT=null;$('#dim').oninput=()=>{applyDim($('#dim').value);clearTimeout(dimT);dimT=setTimeout(async()=>{SET=(await api('/api/settings',{dim:+$('#dim').value})).settings},300)};
 
 // ---------- send panel ----------
+// A send that couldn't update Resolve's Workspace › Scripts copy (a test copy of First Assist, or the folder couldn't
+// be written): that copy is still an earlier send's, so say so, and point to this send's own script.
+// this send's own script (older sends only recorded the folder); '' when it had no approved clips
+const sendScript=f=>!f||f.script_installed?'':('script' in f?f.script:(f.folder||''));
+const noScriptMsg=f=>`<b>Resolve's script wasn't updated.</b> Workspace › Scripts › First Assist - Apply Last Send in Resolve is still an earlier send's, so don't run it yet. <button class="nsInst">Install in Resolve</button> puts this send's script there; then run it as usual. <button class="link nsShow" data-path="${esc(sendScript(f))}">Show in Finder</button>`;
+function bindNoScript(f){document.querySelectorAll('.nsShow').forEach(b=>b.onclick=async e=>{e.stopPropagation();const x=await api('/api/reveal',{path:b.dataset.path});if(!x.ok)toast(esc(b.dataset.path),8000)});
+  document.querySelectorAll('.nsInst').forEach(b=>b.onclick=async e=>{e.stopPropagation();b.disabled=true;const x=await api(`/api/p/${PID}/install-script`,{});
+    if(x.error){b.disabled=false;return toast(esc(x.error),8000)}await refreshAll();toast('Installed. In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>.',10000)})}
 function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="muted small">Create a project first.</div>';return}
   const cs=Object.values(CAT.clips),sel=cs.filter(isSel),ap=sel,moved=cs.filter(c=>c.review.status==='ingested').length,broll=sel.filter(c=>role(c)==='B-roll').length;
   const need=cs.filter(c=>c.review.status==='approved').filter(c=>['yellow','red'].includes(moveState(c).state)).length;
@@ -1637,7 +1645,9 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
    <div class="slinks">${arch?'<span>Clips stay where they are.</span>':`<span>Selects: <span class="p">${p.destination?short(p.destination):'<span style="color:#f0c987">no destination yet</span>'}</span></span><button class="link" id="chDest">${p.destination?'Change':'Choose…'}</button>`}
     <span>Resolve files: <span class="p">${rdir?short(rdir):'inside the app library'}</span></span>
     <button class="link" id="testExp" title="Write the Resolve files without moving any clips">Test export</button>
-    ${last?`<span>Last sent ${when} (${last.moved.length}${last.undone?', undone':''})</span><button class="link" id="showF">Show in Finder</button>`:''}</div>`;
+    ${last?`<span>Last sent ${when} (${last.moved.length}${last.undone?', undone':''})</span><button class="link" id="showF">Show in Finder</button>`:''}</div>
+   ${last&&sendScript(last.files)?`<div class="noscript">${noScriptMsg(last.files)}</div>`:''}`;
+  bindNoScript(last&&last.files);
   const sn=$('#showNeed');if(sn)sn.onclick=()=>{$('#fstatus').value='approved';$('#fmove').value='?needs';render()};
   if($('#chDest'))$('#chDest').onclick=async()=>{const path=await chooseFolder('Choose the destination folder',p.destination);if(!path)return;await api(`/api/p/${PID}/update`,{destination:path});await refreshAll()};
   $('#swRes').onclick=()=>{store.set('fs.sendR.'+p.id,!SR);renderSend()};
@@ -1649,7 +1659,7 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
     if(!arch&&!p.destination)return toast('Choose a destination folder first.');
     if(!confirm((SN?`Also sending to Notion (${lk.name}).\n\n`:'')+(arch?`Send ${ap.length} approved clip${ap.length===1?'':'s'} to Resolve?\n\nNothing is moved. The Resolve files are written to\n${rdir||'the app library'}`:todo?`Move ${todo} approved clip${todo===1?'':'s'} to\n${p.destination}\n\nand write the Resolve import files? You can undo this afterwards.`:'All approved clips are already in the destination. Rewrite the Resolve import files?')))return;
     const b=$('#sendBtn');b.textContent=arch?'Writing files…':'Moving clips…';b.disabled=true;const r=await api(`/api/p/${PID}/send`,{resolve:true,notion:SN});if(r.notion_started)startPoll();await refreshAll();
-    if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to 01_Selects.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:''),8000)};
+    if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to 01_Selects.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':sendScript(r.files)?'<br>'+noScriptMsg(r.files):'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:''),sendScript(r.files)?20000:8000);bindNoScript(r.files)};
   $('#testExp').onclick=async()=>{const r=await api(`/api/p/${PID}/test-export`,{});if(r.error)return toast(esc(r.error));
     const sh=await api('/api/reveal',{path:r.files.metadata});toast(sh.ok?'Test export written and shown in Finder. Nothing was moved.':'Test export written to:<br><code>'+esc(r.folder)+'</code>',8000)};
   const sf=$('#showF');if(sf)sf.onclick=async()=>{const r=await api('/api/reveal',{path:last.files.folder});if(!r.ok)toast(esc(last.files.folder),8000)};

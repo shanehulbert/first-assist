@@ -611,10 +611,11 @@ pm:SaveProject()
 """
 
 
-def install_resolve_script(text):
+def install_resolve_script(text, force=False):
     """Put the script where Resolve lists it under Workspace > Scripts (macOS).
-    FA_NO_SCRIPT_INSTALL=1 skips this, for test copies (so a test never replaces the real Apply Last Send)."""
-    if os.environ.get("FA_NO_SCRIPT_INSTALL"):
+    FA_NO_SCRIPT_INSTALL=1 skips this on Send, for test copies (so a test never replaces the real Apply Last Send);
+    force=True is Install in Resolve, asked for by hand."""
+    if os.environ.get("FA_NO_SCRIPT_INSTALL") and not force:
         return ""
     folder = os.path.expanduser("~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility")
     try:
@@ -679,4 +680,5 @@ def write_resolve_files(cat, dest, project, batch, people=None, settings=None, f
                         m.get("recorded", ""), m.get("timecode", ""), (c.get("location") or {}).get("name") or "",
                         path_of(c), "; ".join(c.get("flags", [])), e["notes"]])
     return {"folder": out, "script_installed": script_installed, "timeline_name": timeline_name(project),
+            "script": os.path.join(out, SCRIPT_NAME) if approved else "",  # this send's own copy, installed or not
             **{k: os.path.join(out, v) for k, v in names.items()}}
