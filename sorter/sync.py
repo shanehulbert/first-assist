@@ -582,6 +582,7 @@ def write_due(pid, force=False):
     link = (p or {}).get("notion")
     if not link:
         return []
+    fill_scene_episodes(pid)
     srows = write_people(pid) + write_scenes(pid, force)
     pend = pending(pid)
     mem = PEND.setdefault(pid, {})
@@ -1053,7 +1054,7 @@ def _create_scenes(pid, names):
     nums = [x["num"] for x in link.get("scenes") or [] if isinstance(x.get("num"), (int, float))]
     nxt = max([int(n) for n in nums] + [LAST_SC.get(pid, 0)]) + 1  # Notion's search can lag just behind a new page
     eps = {e["id"]: e["title"] for e in link.get("episodes") or []}
-    rows, made = [], []
+    rows, made, made_ids = [], [], []
     try:
         for name in names:
             g = orph[name]
@@ -1065,9 +1066,10 @@ def _create_scenes(pid, names):
                 props[N.P_SCENE["heading"]] = {"select": {"name": g["heading"]}}
             if g["time"]:
                 props[N.P_SCENE["time"]] = {"select": {"name": g["time"]}}
-            N._http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": N._ds("scenes")},
-                                      "properties": props})
+            pg = N._http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": N._ds("scenes")},
+                                           "properties": props})
             made.append(name)
+            made_ids.append(pg.get("id", ""))
             LAST_SC[pid] = nxt
             n = len(g["clips"])
             rows.append(_row("out", "scene", f"SC{nxt:02d} {name}", note=f"Created in Notion ({n} clip{'s' if n != 1 else ''}"
@@ -1079,8 +1081,56 @@ def _create_scenes(pid, names):
             _refresh_plan(pid)
         return {"error": f"Made {len(made)} of {len(names)} scenes, then Notion said: {err.friendly}", "made": made}
     add_log(pid, rows)
+    _remember_made(pid, made_ids)
     _refresh_plan(pid)
     return {"ok": True, "made": made, "link": (L.project(pid) or {}).get("notion")}
+
+
+def _remember_made(pid, ids):
+    ids = [i for i in ids if i]
+    if not ids:
+        return
+    with L.LOCK:
+        lib = L.load_lib()
+        pr = next(x for x in lib["projects"] if x["id"] == pid)
+        if pr.get("notion"):
+            m = pr["notion"].setdefault("sync", {}).setdefault("made_scenes", [])
+            m.extend(i for i in ids if i not in m)
+            L.save_lib(lib)
+
+
+_FILLED = {}
+
+
+def fill_scene_episodes(pid):
+    """A scene First Assist created without an episode (its clips had none, or different ones) gets its clips'
+    episode once they all share one. Only scenes First Assist made, and only while they have no episode."""
+    import export
+    if time.time() - _FILLED.get(pid, 0) < 30:
+        return
+    _FILLED[pid] = time.time()
+    p = L.project(pid) or {}
+    link = p.get("notion") or {}
+    made = {i.replace("-", "") for i in (link.get("sync") or {}).get("made_scenes") or []}
+    out = (link.get("sync") or {}).get("scene_out") or {}
+    todo = [x for x in link.get("scenes") or [] if x["id"].replace("-", "") in made and not x.get("episodes")
+            and x["id"] not in out]
+    if not todo:
+        return
+    eps = {e["id"] for e in link.get("episodes") or []}
+    cat = L.load_cat(pid)
+    clips = list(cat["clips"].values())
+    ctx = export.context(p, clips, L.load_lib().get("people"), L.load_lib().get("settings"))
+    seen = {}
+    for c in clips:
+        e = export.effective(c, ctx)
+        x = export.find_scene(p, e.get("scene"))
+        if x:
+            seen.setdefault(x["id"], set()).add(e.get("episode") or "")
+    for x in todo:
+        got = seen.get(x["id"]) or set()
+        if len(got) == 1 and next(iter(got)) in eps:
+            edit_scene(pid, x["id"], {"episodes": [next(iter(got))]})
 
 
 def _refresh_plan(pid):
