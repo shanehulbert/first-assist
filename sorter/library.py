@@ -304,6 +304,15 @@ def update_project(pid, **kw):
                     fe[v["folder"]] = v["episode"]
                 else:
                     fe.pop(v["folder"], None)
+            elif k == "episode_date" and isinstance(v, dict) and v.get("episode"):
+                # an episode's recording-date range, First Assist only (rule 3 of a clip's episode, v1.18)
+                ok = lambda d: d if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d or "")) else ""
+                ed = p.setdefault("episode_dates", {})
+                f, t = ok(v.get("from")), ok(v.get("to"))
+                if f or t:
+                    ed[v["episode"]] = {"from": f, "to": t}
+                else:
+                    ed.pop(v["episode"], None)
             elif k == "add_source_episode" and kw.get("add_source") and v:
                 p.setdefault("folder_episodes", {})[kw["add_source"]] = v
             elif k == "shoot_type" and v in ("scripted", "unscripted", "custom"):

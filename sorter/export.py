@@ -134,10 +134,23 @@ def folder_colour(project, folder):
     return FOLDER_COLOURS[srcs.index(folder) % len(FOLDER_COLOURS)] if folder in srcs else FOLDER_COLOURS[-1]
 
 
+def date_episode(project, clip, ok=None):
+    """The episode whose recording-date range holds the clip's recorded date (v1.18). Either end may be open.
+    Where ranges overlap, the one that starts first wins. Returns an episode ID or ""."""
+    rec = ((clip.get("meta") or {}).get("recorded") or "")[:10]
+    if not rec:
+        return ""
+    hits = sorted((r.get("from") or "", eid) for eid, r in ((project or {}).get("episode_dates") or {}).items()
+                  if (r.get("from") or r.get("to")) and (not r.get("from") or r["from"] <= rec)
+                  and (not r.get("to") or rec <= r["to"]) and (ok is None or ok(eid)))
+    return hits[0][1] if hits else ""
+
+
 def clip_episode(project, clip, scene):
     """A clip's episode and where it came from, first match wins: set by hand ("hand"), its Notion scene when the scene
-    is in exactly one episode ("scene"), its footage folder's episode ("folder"), else the episode it was last sent to
-    Notion with ("sent"). Returns (episode id or "", source or "")."""
+    is in exactly one episode ("scene"), the episode whose recording-date range holds it ("date"), its footage
+    folder's episode ("folder"), else the episode it was last sent to Notion with ("sent").
+    Returns (episode id or "", source or "")."""
     link = (project or {}).get("notion") or {}
     if not link:
         return "", ""
@@ -148,6 +161,9 @@ def clip_episode(project, clip, scene):
     x = find_scene(project, scene)
     if x and len(x.get("episodes") or []) == 1 and ok(x["episodes"][0]):
         return ok(x["episodes"][0])["id"], "scene"
+    de = date_episode(project, clip, ok)
+    if de:
+        return ok(de)["id"], "date"
     fe = ((project or {}).get("folder_episodes") or {}).get(folder_of(project, clip))
     if fe and ok(fe):
         return ok(fe)["id"], "folder"

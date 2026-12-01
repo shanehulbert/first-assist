@@ -371,7 +371,7 @@ class Handler(BaseHTTPRequestHandler):
         if action == "update":
             if data.get("add_source") and not os.path.isdir(data["add_source"]):
                 return self.send_json({"error": "Can't find that folder."}, 400)
-            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine", "folder_episode", "add_source_episode")})
+            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine", "folder_episode", "add_source_episode", "episode_date")})
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
