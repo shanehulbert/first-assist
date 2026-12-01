@@ -1022,13 +1022,15 @@ def orphans(pid):
         if not name or export.find_scene(p, name):
             continue
         meta = clip_meta(p, c, e)
-        g = out.setdefault(name, {"clips": [], "episodes": set(), "heading": set(), "time": set()})
+        g = out.setdefault(name, {"clips": [], "episodes": set(), "picked": set(), "heading": set(), "time": set()})
         g["clips"].append(c["id"])
         g["episodes"].add(e.get("episode") or "")
+        if c["review"].get("status") in L.SELECTED:  # approved clips decide the episode; rejected ones never go to Notion
+            g["picked"].add(e.get("episode") or "")
         g["heading"].add(N.ENVIRONMENT.get(meta.get("Environment", ""), ""))
         g["time"].add(N.day_night_for_notion(meta.get("Day / Night")))
     one = lambda xs: next(iter(xs)) if len(xs) == 1 else ""
-    return {k: {"clips": g["clips"], "episode": one(g["episodes"]), "heading": one(g["heading"]), "time": one(g["time"])}
+    return {k: {"clips": g["clips"], "episode": one(g["picked"] or g["episodes"]), "heading": one(g["heading"]), "time": one(g["time"])}
             for k, g in out.items()}
 
 
@@ -1136,7 +1138,8 @@ _FILLED = {}
 
 def fill_scene_episodes(pid):
     """A scene First Assist created without an episode (its clips had none, or different ones) gets its clips'
-    episode once they all share one. Only scenes First Assist made, and only while they have no episode."""
+    episode once they all share one. Only scenes First Assist made, and only while they have no episode. Rejected
+    clips don't count (they never go to Notion), unless none of the scene's clips is approved."""
     import export
     if time.time() - _FILLED.get(pid, 0) < 30:
         return
@@ -1153,14 +1156,16 @@ def fill_scene_episodes(pid):
     cat = L.load_cat(pid)
     clips = list(cat["clips"].values())
     ctx = export.context(p, clips, L.load_lib().get("people"), L.load_lib().get("settings"))
-    seen = {}
+    seen, picked = {}, {}  # every clip's episode, and the approved clips' (only they go to Notion)
     for c in clips:
         e = export.effective(c, ctx)
         x = export.find_scene(p, e.get("scene"))
         if x:
             seen.setdefault(x["id"], set()).add(e.get("episode") or "")
+            if c["review"].get("status") in L.SELECTED:
+                picked.setdefault(x["id"], set()).add(e.get("episode") or "")
     for x in todo:
-        got = seen.get(x["id"]) or set()
+        got = picked.get(x["id"]) or seen.get(x["id"]) or set()
         if len(got) == 1 and next(iter(got)) in eps:
             edit_scene(pid, x["id"], {"episodes": [next(iter(got))]})
 

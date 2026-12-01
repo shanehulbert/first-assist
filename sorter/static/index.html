@@ -749,9 +749,12 @@ const sceneLabel=x=>[scCode(x),x.name].filter(Boolean).join(' ');
 const sceneShown=name=>{const x=findScene(name);return x?sceneLabel(x):name};
 const sceneSort=(a,b)=>{const x=findScene(a),y=findScene(b),n=v=>v&&typeof v.num==='number'?v.num:1e9;return n(x)-n(y)||a.localeCompare(b)};
 function findScene(name,p){const n=String(name||'').trim().toLowerCase();if(!n||!nkLink(p))return null;return (nkLink(p).scenes||[]).find(x=>x.name.toLowerCase()===n||sceneLabel(x).toLowerCase()===n)||null}
-function nkOrphans(){const m={},ep={},ap={},sn={},l=nkLink();Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s)){m[s]=(m[s]||0)+1;const id=epOf(c).id||'';ep[s]=ep[s]===undefined?id:(ep[s]===id?id:null);
-    if(isSel(c)){ap[s]=(ap[s]||0)+1;if((c.notion||{}).page)sn[s]=(sn[s]||0)+1}}});
-  return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([s,n])=>[s,n,ep[s]&&l?(l.episodes||[]).find(e=>sameId(e.id,ep[s])):null,ap[s]||0,sn[s]||0])}
+function nkOrphans(){const m={},ep={},epA={},ap={},sn={},l=nkLink(),one=(o,s,id)=>{o[s]=o[s]===undefined?id:(o[s]===id?id:null)};
+  Object.values(CAT.clips).forEach(c=>{const s=eff(c,'scene');if(s&&!findScene(s)){m[s]=(m[s]||0)+1;const id=epOf(c).id||'';one(ep,s,id);
+    if(isSel(c)){one(epA,s,id);ap[s]=(ap[s]||0)+1;if((c.notion||{}).page)sn[s]=(sn[s]||0)+1}}});
+  // the scene's episode: shared by its approved clips (rejected ones never go to Notion), else by all its clips
+  const epOfS=s=>s in epA?epA[s]:ep[s];
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([s,n])=>[s,n,epOfS(s)&&l?(l.episodes||[]).find(e=>sameId(e.id,epOfS(s))):null,ap[s]||0,sn[s]||0])}
 // Its clips show on a Scene page only once they're sent, so say so on each scene row (approved / sent).
 const nkSent=(ap,sn)=>ap?`${ap} approved, ${sn?sn+' sent':'none sent'}`:'none approved yet';
 // Straight after creating scenes: their pages stay empty until their clips are sent. Offer the send (Notion only).
