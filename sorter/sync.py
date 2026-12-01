@@ -1067,7 +1067,9 @@ def _create_scenes(pid, names):
             if g["time"]:
                 props[N.P_SCENE["time"]] = {"select": {"name": g["time"]}}
             pg = N._http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": N._ds("scenes")},
+                                           "template": {"type": "default"},  # the Scenes database's own template
                                            "properties": props})
+            _scene_still(pid, pg.get("id"), g["clips"])
             made.append(name)
             made_ids.append(pg.get("id", ""))
             LAST_SC[pid] = nxt
@@ -1084,6 +1086,28 @@ def _create_scenes(pid, names):
     _remember_made(pid, made_ids)
     _refresh_plan(pid)
     return {"ok": True, "made": made, "link": (L.project(pid) or {}).get("notion")}
+
+
+def _scene_still(pid, page_id, cids):
+    """The new scene's Still (what Notion's galleries show): its first clip in timeline order, as Send does."""
+    import export
+    if not page_id or not cids:
+        return
+    p = L.project(pid) or {}
+    cat = L.load_cat(pid)
+    clips = [cat["clips"][c] for c in cids if c in cat["clips"] and cat["clips"][c].get("thumbs")]
+    if not clips:
+        return
+    c = export.timeline_order(p, clips)[0]
+    path = os.path.join(L.pdir(pid), c["thumbs"][len(c["thumbs"]) // 2]["src"])
+    if not os.path.exists(path):
+        return
+    try:
+        fid = N.upload_file(path)
+        N._http("PATCH", f"pages/{page_id}", {"properties": {"Still": {"files": [
+            {"type": "file_upload", "file_upload": {"id": fid}, "name": os.path.basename(path)}]}}})
+    except N.NotionError:
+        pass  # a missing picture never stops the scene being made
 
 
 def _remember_made(pid, ids):
