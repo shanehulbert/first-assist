@@ -100,6 +100,7 @@ Built so far: **stage 1, Notion → First Assist**, **stage 2, First Assist → 
 - **The other clips dim** to the **Dim** setting, with a matching desaturation (about 0.66 at 60%). Nothing selected: nothing dims. Changes animate in 0.18 s.
 - **Multi-select:** ticked clips stay at full brightness with their blue ✓; only unticked clips dim. The clip in the right panel also gets the lift, bar and badge.
 - **Viewer filmstrip:** the current clip lifts 3 px with a 3 px purple bar under its thumbnail; the others dim the same way.
+- **Keys after a dropdown:** a dropdown in the clip panel (Shot type, Angle, Camera movement…) lets go of the keyboard once a choice is made, or when anything else in the panel is clicked (a Mac button click doesn't take focus), so A / X / U / B and the other keys work straight after. Text fields still keep their keys.
 - **Dim slider:** in the Episode bar to the right of Sort, next to the thumbnail size slider. 30–100% in 5% steps, 100% = off. App-wide, saved in library settings as `dim` (default 60). The thumbnail size stays per project in the browser, as before.
 
 ## Removing clips from a project (v1.17)

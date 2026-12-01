@@ -1862,6 +1862,10 @@ function update(patch,debounce,nameChanged){const c=CAT.clips[SEL];Object.assign
   if(nameChanged||patch.people){$('#dname').textContent=clipName(c);const en=$('#ename');if(en&&!c.review.clip_name)en.placeholder=autoName(c)}
   clearTimeout(renT);renT=setTimeout(()=>{render();renderSend()},debounce?800:0)}
 document.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='k')kDown=false});
+// A dropdown in the clip panel lets go of the keyboard once a choice is made, or when something else in the panel is
+// clicked (on a Mac a button click doesn't take focus), so A / X / U and the other keys work straight after.
+document.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.closest('#detail'))setTimeout(()=>{if(document.activeElement===t)t.blur()},0)},true);
+document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.tagName==='SELECT'&&a.closest('#detail')&&!e.target.closest('select'))a.blur()},true);
 document.addEventListener('keydown',e=>{
   if(!$('#clipsView').classList.contains('on')&&!$('#viewerView').classList.contains('on'))return;
   if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){if(e.key==='Escape')document.activeElement.blur();return}
