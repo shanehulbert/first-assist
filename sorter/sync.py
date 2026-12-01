@@ -853,7 +853,8 @@ def maybe_run(pid):
             _st(pid, wscan=time.time(), waiting=len(pending(pid)))
         return
     last = STATE.get(pid, {}).get("attempt", 0)
-    if not last:  # not checked since the app started: opening the project does a full check
+    if not last:  # not checked since the app started (e.g. just linked while open): a full check now
+        start(pid, full=True)
         return
     if time.time() - last >= s["every"] * 60:
         start(pid)
@@ -1025,7 +1026,17 @@ def orphans(pid):
             for k, g in out.items()}
 
 
+_CREATE_LK = threading.Lock()
+LAST_SC = {}           # pid -> highest SC# First Assist gave out this session
+
+
 def create_scenes(pid, names):
+    """One at a time, so scenes created in quick succession each get their own SC#."""
+    with _CREATE_LK:
+        return _create_scenes(pid, names)
+
+
+def _create_scenes(pid, names):
     """Make a Scene page in Notion for each name (Scenes not in Notion): Scene Name, the next free SC#, linked to the
     Production and to the clips' episode when they all share one, Slug: Heading / Time when all the clips agree.
     Location is left for you. The clips then link to it by page ID (their next write sends the Scene)."""
@@ -1040,7 +1051,7 @@ def create_scenes(pid, names):
     if not names:
         return {"error": "Those scenes are already in Notion."}
     nums = [x["num"] for x in link.get("scenes") or [] if isinstance(x.get("num"), (int, float))]
-    nxt = int(max(nums)) + 1 if nums else 1
+    nxt = max([int(n) for n in nums] + [LAST_SC.get(pid, 0)]) + 1  # Notion's search can lag just behind a new page
     eps = {e["id"]: e["title"] for e in link.get("episodes") or []}
     rows, made = [], []
     try:
@@ -1057,6 +1068,7 @@ def create_scenes(pid, names):
             N._http("POST", "pages", {"parent": {"type": "data_source_id", "data_source_id": N._ds("scenes")},
                                       "properties": props})
             made.append(name)
+            LAST_SC[pid] = nxt
             n = len(g["clips"])
             rows.append(_row("out", "scene", f"SC{nxt:02d} {name}", note=f"Created in Notion ({n} clip{'s' if n != 1 else ''}"
                              + (f", {eps[g['episode']]}" if g["episode"] in eps else "") + ")"))
