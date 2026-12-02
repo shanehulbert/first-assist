@@ -244,6 +244,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .vbody.shut{display:none}#nkDates .eprow{border-top:1px solid #2a2a2a;padding:7px 0 3px}#nkDates .eprow .n{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}#nkDates .eprow .n b{font-weight:600}#nkDates .eprow .n b b{margin-right:5px}#nkDates .eprow .n span{color:var(--muted);font-size:11.5px;white-space:nowrap}#nkDates .dates{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:11.5px;color:#a09c94}#nkDates input[type=date]{width:0;flex:1;min-width:0;color-scheme:dark;font-size:11.5px;padding:2px 4px}.epwarn{color:var(--yellow);font-size:11.5px;margin-top:3px}.nklogc .nklh{position:static;margin:0;padding:2px 0;border-bottom:none;background:none}.nklogc .nklh:not(.shut){border-bottom:1px solid #333;padding-bottom:7px;margin-bottom:6px}.nklogc .nklh{display:grid;grid-template-columns:1fr auto;row-gap:2px}.nklh .ch{grid-column:2;grid-row:1;margin-left:0}.nklh .nkln{grid-column:1/3;display:flex;gap:10px}.nklh .nkln:not(:has(.c:not(:empty))){display:none}.nklh .nkln .c:empty{display:none}.nklh .cfn{color:#e57373;font-weight:700}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:18px}.fgroup{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}.fcrops{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.fcrops img{width:56px;height:56px;object-fit:cover;border-radius:6px}.frow{display:flex;gap:5px;margin-top:6px}.frow input{flex:1;min-width:0}.frow button{font-size:12px;padding:4px 8px}
 .phopts{display:flex;flex-wrap:wrap;gap:6px}.phopts img{width:58px;height:58px;object-fit:cover;border-radius:50%;cursor:pointer;border:2px solid transparent}.phopts img:hover{border-color:var(--ppl)}
+.nmres .nmh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.nmres .nmh h5{margin:0}.nmr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid #242426;align-items:center;font-size:12.5px}.nmr b{display:block;color:#fff;font-weight:600}.nmr .o{display:block;color:#7a776f;font-size:11.5px;text-decoration:line-through}.nmr .w{display:block;color:var(--muted);font-size:11.5px}.nmsrc{font-size:11px;color:#a8a6f5;margin-top:3px}.nmsrc .link{color:#a8a6f5}.pborn{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 4px}.pborn input{width:170px}.agechip{display:inline-block;background:#1c1c33;border:1px solid #34346a;color:#cfcffb;border-radius:12px;padding:1px 9px;font-size:11.5px;margin-bottom:6px}
 .pnames{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px;align-items:flex-end}.pnames input{width:170px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.pcard.on{border-color:var(--ppl);outline:1px solid var(--ppl)}
@@ -343,7 +344,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
    <div class="tband lib">Project details</div><div id="detBasic"></div><div id="detMeta"></div>
   </div>
   <div class="tp sec-ai" id="bp-ai-describe" data-sec="ai" data-pan="describe">
-   <div class="tband ai">AI describer</div><div id="aiProj"></div><div class="aiact"><button class="big" data-proxy="aiOpen">✦ Describe with AI…</button><div class="pm" style="margin-top:6px">Choose which clips next. The estimated cost (Claude) or time (Local) shows before anything starts.</div></div><div id="aiDesc"></div>
+   <div class="tband ai">AI describer</div><div id="aiProj"></div><div class="aiact"><button class="big" data-proxy="aiOpen">✦ Describe with AI…</button><div class="pm" style="margin-top:6px">Choose which clips next. The estimated cost (Claude) or time (Local) shows before anything starts.</div></div><div id="aiDesc"></div><div id="aiNames"></div>
   </div>
   <div class="tp sec-ai" id="bp-ai-scenes" data-sec="ai" data-pan="scenes">
    <div class="tband ai">Scenes</div><div class="aiact"><button data-proxy="aiTidy">Tidy scenes</button></div><div class="pm">Merges similar scene names across the whole project. Notion scenes are kept as they are.</div>
@@ -1114,7 +1115,7 @@ function markNotionChanged(c){const ch=(c.notion||{}).changed;if(!ch||!nkLink())
 async function refreshAll(){await refreshLib();await loadCat();renderSide();renderSend()}
 let wasRun=false,doneT=null;
 // one thin bar per running job, in the colour of the section doing it (v1.17)
-const JOBCOL=[[/^Describing|^Tidying/,'#818cf8','AI describing'],[/people/i,'#46b866','Finding people'],[/Notion/,'#3fb6a8','Sending to Notion'],[/^Reading|^Updating clip|^Looking up|movement/i,'#e879a8',null],[/preview|^Scanning/i,'#a855f7',null]];
+const JOBCOL=[[/^Naming people/,'#818cf8','Naming people'],[/^Describing|^Tidying/,'#818cf8','AI describing'],[/people/i,'#46b866','Finding people'],[/Notion/,'#3fb6a8','Sending to Notion'],[/^Reading|^Updating clip|^Looking up|movement/i,'#e879a8',null],[/preview|^Scanning/i,'#a855f7',null]];
 function jobOf(stage){const j=JOBCOL.find(x=>x[0].test(stage||''));return {col:j?j[1]:'#a855f7',label:(j&&j[2])||stage||'Working'}}
 // The summary bar (v1.18): one run lasts from the first job starting to the last one finishing; a job started
 // within a few seconds of the last one ending joins the same run. Each job (stage) is a segment in its colour;
@@ -1164,7 +1165,7 @@ function startPoll(){clearInterval(poll);lastKey=null;wasRun=false;clearTimeout(
   if(run){wasRun=true;clearTimeout(doneT);setProgress(s)}
   else if(s.state==='error'){if(wasRun||lastKey===null)setProgress(s);wasRun=false}
   else if(wasRun){wasRun=false;setProgress(s)}
-  const key=run?s.stage+s.done:'idle';if(key!==lastKey){const first=lastKey===null;lastKey=key;if(!first||run)await refreshAll()}},2000)}
+  const key=run?s.stage+s.done:'idle';if(key!==lastKey){const first=lastKey===null;lastKey=key;if(!first||run)await refreshAll();if(!run&&!first)renderNames()}},2000)}
 async function chooseFolder(prompt_,current){const r=await api('/api/choose-folder',{prompt:prompt_});
   if(r.path)return r.path;if(r.path==='')return null;return prompt("The folder picker couldn't open. Type or paste the folder path:",current||'')||null}
 $('#newProj').onclick=()=>{npReset();$('#modal').classList.add('on');$('#npErr').textContent='';$('#npName').focus()};
@@ -1256,7 +1257,9 @@ function renderAIPanel(){const on=engOf(proj())!=='off';
     ${on?`<div class="sw ${SET.ai_auto?'on':''}" id="aiAuto"><span class="tr"></span><span>Automatic: describe new footage as it's processed${SET.ai_auto?' (on)':' (off)'}</span></div>
     <label class="pm" style="margin-top:10px;display:block">Image size sent to AI</label>
     <div class="aiseg" id="aiPx">${[768,1024,1536].map(v=>`<button data-v="${v}" class="${(+SET.ai_px||768)===v?'on':''}">${v} px</button>`).join('')}</div>
-    <div class="pm">Long edge of each frame. Bigger shows more detail but is slower on Local and costs more on Claude. Above 960 px the frames are read from the original footage, so its drive needs to be connected (otherwise the preview is used).</div>`
+    <div class="pm">Long edge of each frame. Bigger shows more detail but is slower on Local and costs more on Claude. Above 960 px the frames are read from the original footage, so its drive needs to be connected (otherwise the preview is used).</div>
+    <div class="sw ${SET.ai_names!==false?'on':''}" id="aiNm" style="margin-top:10px"><span class="tr"></span><span>Use people's names in titles and descriptions${SET.ai_names!==false?' (on)':' (off)'}</span></div>
+    <div class="pm">First names only, for people recognised with a green light or tagged by you. Amber and unknown faces stay as “a woman”, “a child”. Add a date of birth in People so the AI can tell who is who.</div>`
     :'<div class="pm">The AI describer is off for this project. Choose Local or Claude above.</div>'}
     <div class="pm" style="margin-top:6px">Your own edits are never overwritten.</div></div>`;
   $('#aiDefBox').innerHTML=`<div class="blk"><h5>AI describer for new projects</h5>
@@ -1269,6 +1272,8 @@ function renderAIPanel(){const on=engOf(proj())!=='off';
    </div>`;
   document.querySelectorAll('#aiDef button').forEach(b=>b.onclick=async()=>{SET=(await api('/api/settings',{ai_engine:b.dataset.e})).settings;renderAIPanel();renderTact(proj());renderSettings()});
   document.querySelectorAll('#aiPx button').forEach(b=>b.onclick=async()=>{SET=(await api('/api/settings',{ai_px:+b.dataset.v})).settings;renderAIPanel()});
+  const nm=$('#aiNm');if(nm)nm.onclick=async()=>{SET=(await api('/api/settings',{ai_names:SET.ai_names===false})).settings;renderAIPanel()};
+  renderNames();
   const au=$('#aiAuto');if(au)au.onclick=async()=>{const on=!SET.ai_auto;SET=(await api('/api/settings',{ai_auto:on})).settings;renderAIPanel();
     if(on&&PID){const n=Object.values(CAT.clips).filter(c=>!(c.ai&&c.ai.description)).length;
       if(n&&confirm(`Automatic describing will run on new footage from now on.\n\n${n} clip${n===1?'':'s'} in this project don't have a description yet. Describe them now?`)){
@@ -1278,6 +1283,37 @@ function renderAIPanel(){const on=engOf(proj())!=='off';
     if(on&&PID&&FC&&FC.models){const n=Object.values(CAT.clips).filter(c=>!c.faces).length;
       if(n&&confirm(`${n} clip${n===1?'':'s'} in this project haven't been checked for people yet. Look for people now?`)){const r=await api(`/api/p/${PID}/faces/scan`,{});if(r.error)toast(esc(r.error));else{toast('Looking for people…');startPoll()}}}};
 }
+// ---------- People's names in titles (v1.18) ----------
+let NMALL=false;
+async function renderNames(){const box=$('#aiNames');if(!box)return;const pid=PID;if(!pid||engOf(proj())==='off'){box.innerHTML='';return}
+  let r;try{r=await api(`/api/p/${pid}/describe/names-info`,{})}catch(e){return}if(pid!==PID)return;
+  const run=r.run,eng=engOf(proj());let h='';
+  if(run&&run.rows){const rows=run.rows,n=rows.filter(x=>x.changed&&!x.undone).length,show=NMALL?rows:rows.slice(0,5);
+    h+=`<div class="blk nmres"><div class="nmh"><h5>Named people in ${n} of ${rows.length} clip${rows.length===1?'':'s'}</h5><span>${n?'<button class="link" id="nmUndoAll">Undo all</button> &nbsp; ':''}<button class="link" id="nmClose">Close</button></span></div>
+      ${show.map(x=>`<div class="nmr" data-c="${esc(x.id)}"><div>${x.changed&&!x.undone?`<b>${esc(x.title_new)}</b>${x.title_new!==x.title_old?`<span class="o">${esc(x.title_old)}</span>`:''}${x.reason?`<span class="w">${esc(x.reason)}</span>`:''}`
+        :`<b>${esc(x.title_old)}</b><span class="w">${x.undone?'Undone: back as it was.':'Unchanged: '+esc(x.reason)}</span>`}</div>${x.changed&&!x.undone?'<button class="small nmU">Undo</button>':'<span></span>'}</div>`).join('')}
+      ${rows.length>5?`<div class="pm" style="margin-top:6px">Showing ${show.length} of ${rows.length} · <button class="link" id="nmAll">${NMALL?'Show fewer':'Show all'}</button></div>`:''}</div>`}
+  h+=`<div class="blk"><h5>Name people in this project's clips</h5>${r.count?`<div style="font-size:12.5px"><b>${r.count} clip${r.count===1?'':'s'}</b> ${r.count===1?'has':'have'} recognised people and an AI title without their names yet.</div>
+    <div class="pm" style="margin:4px 0 8px">Rewrites the AI title and description only, from the text: the video isn't sent again. Clips you've given your own title keep it. ${eng==='claude'?`About US$${Math.max(r.cost,0.001).toFixed(3)} with Claude.`:'Free with Local.'}</div>
+    <button class="primary" id="nmGo">Name people in ${r.count} clip${r.count===1?'':'s'}</button>`
+    :`<div class="pm">Every clip with recognised people has had their names offered. New clips get names as they're described while the switch above is on.</div>`}</div>`;
+  box.innerHTML=h;
+  const go=$('#nmGo');if(go)go.onclick=async()=>{go.disabled=true;const x=await api(`/api/p/${PID}/describe/names`,{});if(x.error){go.disabled=false;return toast(esc(x.error))}NMALL=false;toast(`Naming people in ${x.count} clips…`);startPoll()};
+  const cl=$('#nmClose');if(cl)cl.onclick=async()=>{await api(`/api/p/${PID}/describe/names-close`,{});renderNames()};
+  const al=$('#nmAll');if(al)al.onclick=()=>{NMALL=!NMALL;renderNames()};
+  const ua=$('#nmUndoAll');if(ua)ua.onclick=()=>{if(confirm('Put back every title and description from before the names were added?'))undoNames(null)};
+  box.querySelectorAll('.nmU').forEach(b=>b.onclick=()=>undoNames([b.closest('[data-c]').dataset.c]));
+  box.querySelectorAll('.nmr b').forEach(b=>{b.style.cursor='pointer';b.onclick=()=>{const id=b.closest('[data-c]').dataset.c;if(CAT.clips[id]){setTab('clips');select(id)}}})}
+async function undoNames(ids){const x=await api(`/api/p/${PID}/describe/names-undo`,ids?{ids}:{});if(x.error)return toast(esc(x.error));
+  await loadCat();if(SEL&&CAT.clips[SEL])select(SEL);renderNames();toast(`Put back ${x.undone} clip${x.undone===1?'':'s'} as ${x.undone===1?'it was':'they were'}.`)}
+const bornShown=b=>!b?'':b.length===4?b:b.length===7?`${+b.slice(5,7)}/${b.slice(0,4)}`:`${+b.slice(8,10)}/${+b.slice(5,7)}/${b.slice(0,4)}`;
+function ageChip(person){if(!person.born||!PID)return'';const ds=Object.values(CAT.clips).filter(c=>pids(c).includes(person.id)).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean).sort();
+  if(!ds.length)return'';const a=ageText(person.born,ds[0]),b=ageText(person.born,ds[ds.length-1]);if(!a&&!b)return'';
+  return `<span class="agechip">In ${esc((proj()||{}).name||'this project')}: ${a===b||!b?esc(a):!a?esc(b):esc(a)+' to '+esc(b)}</span>`}
+// Age on a recording date, as the server tells the AI (tagger.age_text)
+function ageText(born,rec){if(!born||!rec)return'';const ry=+rec.slice(0,4),rm=+rec.slice(5,7),rd=+rec.slice(8,10),by=+born.slice(0,4);
+  if(born.length>=7){const bm=+born.slice(5,7),bd=born.length>=10?+born.slice(8,10):1,m=(ry-by)*12+(rm-bm)-(rd<bd?1:0);if(m<0)return'';return m<24?`${m} month${m===1?'':'s'} old`:`${Math.floor(m/12)} years old`}
+  const d=ry-by;return d<0?'':d===0?'under 1 year old':d===1?'under 2 years old':`about ${d-1} to ${d} years old`}
 // ---------- Notion (optional) ----------
 let NT=null,NTRES={},NTOPEN=false;
 async function renderNotion(){const box=$('#notionPanel');if(!box)return;try{NT=await api('/api/notion')}catch(e){box.innerHTML='';return}
@@ -1728,7 +1764,7 @@ function select(id){if(SEL&&SEL!==id&&((CAT.clips[SEL]||{}).notion||{}).changed)
   <div class="fl"><span>Episode ${epOf(c).from==='hand'?'<em>edited</em>':''}</span></div><div id="epPick">${epPickerHtml(epOf(c).id,epOf(c).from==='hand')}</div><div class="epsrc">${epNote(c)}</div>`
   :`<div class="fl">Scene ${c.review.scene?'<em>edited</em>':''}</div><input class="full" id="escene" list="sceneList" value="${esc(eff(c,'scene'))}">
   <datalist id="sceneList">${[...new Set(Object.values(CAT.clips).map(x=>eff(x,'scene')).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
-  <div class="fl">Title ${c.review.title?'<em>edited</em>':''}</div><input class="full" id="etitle" value="${esc(eff(c,'title'))}" placeholder="2–4 words">
+  <div class="fl">Title ${c.review.title?'<em>edited</em>':''}</div><input class="full" id="etitle" value="${esc(eff(c,'title'))}" placeholder="2–4 words">${c.ai.names_undo&&!(c.review.title&&c.review.description)?`<div class="nmsrc">AI ${c.review.title?'description':'title'}, with names from People · <button class="link" id="undoNames">Undo names</button></div>`:''}
   <div class="fl">Clip name in Resolve <span>${c.review.clip_name?'<button class="link" id="autoName">use automatic name</button>':'automatic, from Settings'}</span></div>
   <input class="full" id="ename" value="${esc(c.review.clip_name||'')}" placeholder="${esc(autoName(c))}">
   <div class="fl">Description ${c.review.description?'<em>edited</em>':''}<button class="link" id="aiOne" style="float:right">✦ Describe again</button></div><textarea id="edesc" class="grow">${esc(eff(c,'description'))}</textarea>
@@ -1762,6 +1798,7 @@ function select(id){if(SEL&&SEL!==id&&((CAT.clips[SEL]||{}).notion||{}).changed)
   $('#ename').oninput=e=>update({clip_name:e.target.value||null},true,true);
   const an=$('#autoName');if(an)an.onclick=()=>{update({clip_name:null});select(SEL)};
   $('#edesc').oninput=e=>{grow(e.target);update({description:e.target.value},true)};
+  {const un=$('#undoNames');if(un)un.onclick=()=>undoNames([c.id])}
   $('#aiOne').onclick=async()=>{const eng=engOf(proj());if(!['local','claude'].includes(eng))return toast('Choose Local or Claude in AI › Describe first.');
     const r=await api(`/api/p/${PID}/describe`,{scope:'ids',ids:[SEL],engine:eng});if(r.error)return toast(esc(r.error));toast('Describing this clip…');startPoll()};
   $('#enotes').oninput=e=>{grow(e.target);update({notes:e.target.value},true)};
@@ -2023,6 +2060,9 @@ async function renderPeoplePage(){PUSE=await api('/api/people/usage');const face
      <div style="margin-left:auto;display:flex;gap:6px"><button class="small" id="pmg">Merge into…</button><button class="small" id="pdl">Delete</button><button class="small" id="pcl">Close</button></div></div>
      <div class="pnames"><div><label class="pm">First name</label><input id="pnG" value="${esc(sel.given||'')}"></div><div><label class="pm">Family name</label><input id="pnF" value="${esc(sel.family||'')}"></div>
        <div class="sw ${sel.family_first?'on':''}" id="pnO" style="align-self:flex-end;margin:0 0 6px"><span class="tr"></span><span>Family name written first${sel.family_first?' (on)':' (off)'} <span class="muted">e.g. Chinese, Japanese, Korean names</span></span></div></div>
+     <div class="pborn"><div><label class="pm">Born <span class="muted">· optional</span></label><input id="pnB" value="${esc(bornShown(sel.born))}" placeholder="2013 or 14/5/2013"></div>${ageChip(sel)}</div>
+     <div class="pm">A year, or a full date. Used only to tell the AI how old someone was in each clip, so it can tell who is who. It stays on this Mac and never goes to Notion or Resolve.</div>
+     <div class="sw ${sel.name_ai===false?'':'on'}" id="pnAI" style="margin-top:10px"><span class="tr"></span><span>Use this name in AI titles and descriptions${sel.name_ai===false?' (off)':' (on)'} <span class="muted">Turn off for people you'd rather not name, such as crew. They're still tagged in People.</span></span></div>
      <div id="pPhotos"></div>
      <div class="pclips">${(PUSE[sel.id]||[]).map(u=>`<div class="pclip" data-proj="${esc(u.project)}" data-clip="${esc(u.clip)}"><img src="${mp(u.thumb,u.project)}" alt=""><div>${u.conf!=null?`<span class="dot ${confState(u.conf)}" title="${u.conf}% match"></span> `:''}${esc(u.project_name)} · ${esc(u.clip.slice(-4))} · ${esc(u.status)}</div></div>`).join('')||'<div class="muted">Not on any clips yet.</div>'}</div></div>`:'';
   const fShut=shut.has('faces');
@@ -2047,6 +2087,8 @@ async function renderPeoplePage(){PUSE=await api('/api/people/usage');const face
   if(sel){const saveParts=async extra=>{const r=await api('/api/people',{action:'parts',id:sel.id,...extra});if(r.error)return toast(esc(r.error));await refreshLib();await loadCat();renderPeoplePage()};
     $('#pnG').onchange=e=>saveParts({given:e.target.value,family:$('#pnF').value});$('#pnF').onchange=e=>saveParts({given:$('#pnG').value,family:e.target.value});
     $('#pnO').onclick=()=>saveParts({family_first:!sel.family_first});
+    const about=async d=>{const r=await api('/api/people',{action:'about',id:sel.id,...d});if(r.error){toast(esc(r.error));return renderPeoplePage()}await refreshLib();renderPeoplePage();renderNames()};
+    $('#pnB').onchange=e=>about({born:e.target.value});$('#pnAI').onclick=()=>about({name_ai:sel.name_ai===false});
     api('/api/people/photo-options',{id:sel.id}).then(r=>{const box=$('#pPhotos');if(!box)return;const fs=r.faces||[];
       box.innerHTML=fs.length?`<div class="pm" style="margin:10px 0 4px">Photo: click a face to use it instead${fs.length>1?` (${fs.length} found, clearest first)`:''}</div><div class="phopts">${fs.map((f,i)=>`<img src="${mp(f.crop,f.project)}" data-i="${i}" title="${esc(f.project_name)} · ${esc(f.clip.slice(-6))}">`).join('')}</div>`
         :'<div class="pm" style="margin:10px 0 4px">To change the photo, use <b>Crop face</b> on a better frame and type this name. Faces found by people recognition will also appear here to choose from.</div>';

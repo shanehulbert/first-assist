@@ -1059,6 +1059,29 @@ def _ensure_parts(p):
     return p
 
 
+def parse_born(v):
+    """A date of birth as typed: 2013, 5/2013, 14/5/2013 (Australian order) or 2013-05-14. Returns (value, error);
+    the value is "YYYY", "YYYY-MM" or "YYYY-MM-DD", or "" to clear it."""
+    v = str(v or "").strip()
+    if not v:
+        return "", ""
+    m = re.fullmatch(r"(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?", v) or None
+    if m:
+        y, mo, d = m.group(1), m.group(2), m.group(3)
+    else:
+        m = re.fullmatch(r"(?:(\d{1,2})[/.])?(\d{1,2})[/.](\d{4})", v)
+        if not m:
+            return "", "Type a year (2013) or a date (14/5/2013)."
+        d, mo, y = m.group(1), m.group(2), m.group(3)
+    try:
+        datetime(int(y), int(mo or 1), int(d or 1))
+    except ValueError:
+        return "", "That date doesn't exist."
+    if not 1880 <= int(y) <= datetime.now().year:
+        return "", "That year doesn't look right."
+    return y + (f"-{int(mo):02d}" if mo else "") + (f"-{int(d):02d}" if d else ""), ""
+
+
 def people_action(data):
     act = data.get("action")
     with LOCK:
@@ -1103,6 +1126,20 @@ def people_action(data):
                 p["family"] = (data.get("family", p.get("family")) or "").strip()
             p["family_first"] = ff
             p["name"] = display_name(p) or p["name"]
+        elif act == "about":  # v1.18: date of birth (only to tell the AI each person's age) and the AI-name toggle
+            if "born" in data:
+                born, err = parse_born(data.get("born"))
+                if err:
+                    return {"error": err}
+                if born:
+                    p["born"] = born
+                else:
+                    p.pop("born", None)
+            if "name_ai" in data:
+                if data["name_ai"]:
+                    p.pop("name_ai", None)
+                else:
+                    p["name_ai"] = False
         elif act == "delete":
             ppl.remove(p)
             if p.get("notion_char"):  # deleting stays local: its Notion Character isn't brought back into People
@@ -1232,6 +1269,8 @@ def update_settings(data):
             lib["settings"]["ai_auto"] = bool(data["ai_auto"])
         if "faces_on" in data:
             lib["settings"]["faces_on"] = bool(data["faces_on"])
+        if "ai_names" in data:
+            lib["settings"]["ai_names"] = bool(data["ai_names"])
         if str(data.get("ai_px", "")) in ("768", "1024", "1536"):
             lib["settings"]["ai_px"] = int(data["ai_px"])
         if str(data.get("ollama_keep", "")) in ("5", "15", "30", "60"):

@@ -462,6 +462,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(tagger.cancel(pid))
             if arg == "tidy":
                 return self.send_json(tagger.start_tidy(pid, data.get("engine")))
+            if arg == "names":  # v1.18: people's first names in the AI title and description
+                return self.send_json(tagger.start_names(pid, data.get("engine"), data.get("ids")))
+            if arg == "names-info":
+                n = len(tagger.names_due(pid))
+                return self.send_json({"count": n, "cost": tagger.names_estimate(n), "run": tagger.names_result(pid)})
+            if arg == "names-undo":
+                return self.send_json(tagger.names_undo(pid, data.get("ids")))
+            if arg == "names-close":
+                return self.send_json(tagger.names_close(pid))
             if arg == "estimate":
                 n = len(tagger.pick_clips(pid, data.get("scope", "untagged"), data.get("ids")))
                 return self.send_json({"count": n, "cost": tagger.estimate(n, data.get("model")), "px": tagger.image_size()})

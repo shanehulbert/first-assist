@@ -271,7 +271,7 @@ def _planned(project, name):
     return bool(export.find_scene(project, name))
 
 
-def prompt(project, clip, times, vocab, scenes):
+def prompt(project, clip, times, vocab, scenes, names=None):
     m = clip["meta"]
     planned = notion_scene_text(project)
     loc = (clip.get("location") or {}).get("name")
@@ -283,7 +283,12 @@ def prompt(project, clip, times, vocab, scenes):
         + (f" Recorded {m.get('recorded', '')[:16].replace('T', ' ')}." if m.get("recorded") else ""),
         "",
         "Describe the clip as a whole and fill in every field:",
-        "- description: one or two plain, factual sentences about what is seen and happening. Don't guess anyone's name or identity.",
+        "- description: one or two plain, factual sentences about what is seen and happening. "
+        + ("Face recognition has identified these people in the clip: " + people_line(names) + ". Where you can tell "
+           "which person on screen is which (for example by age), call them by these first names in the description "
+           "and the title. The ages are approximate, only to help tell people apart. Never name anyone else, and if you "
+           "can't tell them apart, describe them without names."
+           if names else "Don't guess anyone's name or identity."),
         "- title: 2 to 5 words naming what this clip is, specific enough to tell it apart from similar clips (e.g. \"Lute and handpan duo\").",
         ("- scene: the scene from the production's plan that this clip belongs to. Choose exactly one of these, "
          "and give only its name, spelled exactly as shown: " + "; ".join(planned[:80])
@@ -484,7 +489,8 @@ def describe(pid, ids, engine, nested=False):
             scenes = sorted({(c["review"].get("scene") or c["ai"].get("scene") or "") for c in cat["clips"].values()} - {""})
             t0 = time.time()   # the clock starts at the frames, not while waiting for the catalogue
             fr = frames(pid, clip, FRAMES[engine], px)
-            text = prompt(p, clip, [t for t, _ in fr], vocab, scenes)
+            names = named_people(clip, lib, st) if st.get("ai_names", True) else []
+            text = prompt(p, clip, [t for t, _ in fr], vocab, scenes, names)
             imgs = [b for _, b in fr]
             res, cost = ask_claude(imgs, text, model, key) if engine == "claude" else ask_local(imgs, text, model, url)
             returned = len(res.get("keywords") or [])
@@ -505,6 +511,11 @@ def describe(pid, ids, engine, nested=False):
                     c["ai"]["source"] = label
                     c["ai"]["cost"] = round(cost or 0, 5)
                     c["ai"]["described"] = datetime.now().isoformat(timespec="seconds")
+                    c["ai"].pop("names_undo", None)  # a fresh description: the old names undo no longer applies
+                    if names:
+                        c["ai"]["names_for"] = sorted(x["id"] for x in names)
+                    else:
+                        c["ai"].pop("names_for", None)
                     L.save_cat(pid, cat)
             with lock:
                 totals["cost"] += cost
@@ -556,6 +567,269 @@ def describe(pid, ids, engine, nested=False):
         L._set(pid, message=msg)
     else:
         L._set(pid, state="error" if totals["fatal"] else "idle", stage="Done", message=msg, cancel=False)
+
+
+# ---------- people's names in titles and descriptions (v1.18) ----------
+NAMES_TOKENS = {"in": 500, "out": 160}  # per clip, text only, for the cost estimate
+
+
+def first_name(person):
+    return ((person.get("given") or person.get("name") or "").split() or [""])[0]
+
+
+def age_text(born, recorded):
+    """How old someone was in a clip: "8 months old", "3 years old", or from a year alone "about 1 to 2 years old"."""
+    if not born or not recorded:
+        return ""
+    try:
+        ry, rm, rd = int(recorded[:4]), int(recorded[5:7]), int(recorded[8:10])
+        by = int(born[:4])
+    except (ValueError, IndexError):
+        return ""
+    if len(born) >= 7:
+        bm, bd = int(born[5:7]), int(born[8:10]) if len(born) >= 10 else 1
+        months = (ry - by) * 12 + (rm - bm) - (1 if rd < bd else 0)
+        if months < 0:
+            return ""
+        if months < 24:
+            return f"{months} month{'s' if months != 1 else ''} old"
+        return f"{months // 12} years old"
+    d = ry - by
+    if d < 0:
+        return ""
+    return "under 1 year old" if d == 0 else "under 2 years old" if d == 1 else f"about {d - 1} to {d} years old"
+
+
+def named_people(clip, lib, st=None):
+    """The people the AI may name in this clip: tagged by you, or recognised with a green light, and not turned off
+    in People. [{"id", "first", "age"}]."""
+    st = st or settings()
+    green = st.get("conf_green", 70)
+    rv, ai = clip.get("review") or {}, clip.get("ai") or {}
+    removed = set(rv.get("people_removed") or [])
+    ids = list(dict.fromkeys((rv.get("people") or []) + [x["id"] for x in ai.get("people") or []
+                                                          if (x.get("conf") or 0) >= green]))
+    byid = {p["id"]: p for p in lib.get("people") or []}
+    out = []
+    for i in ids:
+        p = byid.get(i)
+        if not p or i in removed or p.get("name_ai") is False or not first_name(p):
+            continue
+        out.append({"id": i, "first": first_name(p), "age": age_text(p.get("born"), clip["meta"].get("recorded") or "")})
+    return out
+
+
+def people_line(names):
+    return ", ".join(f"{x['first']} ({x['age'] or 'age not given'})" for x in names)
+
+
+def names_due(pid, cat=None, lib=None, st=None):
+    """Clips with an AI description and recognised people that haven't been offered those names yet."""
+    cat = cat or L.load_cat(pid)
+    lib, st = lib or L.load_lib(), st or settings()
+    out = []
+    for cid, c in cat["clips"].items():
+        ai, rv = c.get("ai") or {}, c.get("review") or {}
+        if c.get("removed") or not ai.get("description") or (rv.get("title") and rv.get("description")):
+            continue
+        names = named_people(c, lib, st)
+        if names and sorted(x["id"] for x in names) != ai.get("names_for"):
+            out.append(cid)
+    return out
+
+
+def names_estimate(n, model=None):
+    st = settings()
+    price = CLAUDE_MODELS.get(model or st.get("claude_model") or "claude-haiku-5-5") or CLAUDE_MODELS["claude-haiku-5-5"]
+    return round(n * (NAMES_TOKENS["in"] * price["in"] + NAMES_TOKENS["out"] * price["out"]) / 1e6, 4)
+
+
+NAMES_SCHEMA = {
+    "type": "object",
+    "properties": {"title": {"type": "string"}, "description": {"type": "string"}, "named": {"type": "boolean"},
+                   "reason": {"type": "string"}},
+    "required": ["title", "description", "named", "reason"], "additionalProperties": False,
+}
+
+
+def _names_file(pid):
+    return os.path.join(L.pdir(pid), "names-run.json")
+
+
+def names_result(pid):
+    try:
+        with open(_names_file(pid), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _save_names_result(pid, run):
+    with open(_names_file(pid), "w", encoding="utf-8") as f:
+        json.dump(run, f, indent=1)
+
+
+def names_close(pid):
+    try:
+        os.remove(_names_file(pid))
+    except OSError:
+        pass
+    return {"ok": True}
+
+
+def names_text(names, title, desc):
+    return "\n".join([
+        "You are an assistant editor. Below are the title and description an AI wrote for one video clip.",
+        "Face recognition has identified these people in the clip: " + people_line(names) + ".",
+        "Rewrite the title and description so they call these people by their first names, wherever the text clearly "
+        "refers to them and you can tell which person is which (for example by age: a baby, a toddler, a man). "
+        "Keep everything else the same: the same facts, length and plain style. The title stays 2 to 6 words. "
+        "Don't add people or facts that aren't in the text, and don't name anyone you can't match for certain. "
+        "A name can replace a word like man or child, or be added to it (\"baby Sam\"). "
+        "Face recognition is reliable: these people are in the clip. The ages are approximate and only help tell people "
+        "apart, so don't hold back because an age seems a little off for what someone is doing. When only one recognised "
+        "person fits a person in the text (the only child, the only adult), name them.",
+        "Set named to true if you used at least one name. If you used none, set named to false, return the text "
+        "unchanged, and give the reason in one short sentence, e.g. \"Two toddlers and the text doesn't say which is which.\" "
+        "Otherwise leave reason empty.",
+        "",
+        f"Title: {title}",
+        f"Description: {desc}",
+    ])
+
+
+def name_people(pid, ids, engine):
+    """Rewrite the AI title and description of these clips with people's first names. Text only. Background thread."""
+    st = settings()
+    L._set(pid, state="running", stage="Naming people", done=0, total=len(ids), cost=0.0, cancel=False, plan=[],
+           failed=0, message="")
+    label = engine_label(engine, st)
+    if engine == "claude":
+        key, model = get_key(), st.get("claude_model") or "claude-haiku-5-5"
+        if not key:
+            L._set(pid, state="error", message="No Claude API key yet. Add one in Settings › AI describer.")
+            return
+    else:
+        url, model = st.get("ollama_url") or "http://localhost:11434", st.get("ollama_model") or ""
+        if not model:
+            L._set(pid, state="error", message="Choose a local model in Settings › AI describer.")
+            return
+    lib = L.load_lib()
+    rows, tot, lock = {}, {"done": 0, "cost": 0.0, "failed": 0, "fatal": ""}, threading.Lock()
+
+    def one(cid):
+        if tot["fatal"] or L.STATUS.get(pid, {}).get("cancel"):
+            return
+        try:
+            with L.LOCK:
+                c = L.load_cat(pid)["clips"].get(cid)
+            if not c:
+                return
+            names = named_people(c, lib, st)
+            ai, rv = c["ai"], c["review"]
+            if not names or not ai.get("description"):
+                return
+            mine_t, mine_d = bool(rv.get("title")), bool(rv.get("description"))
+            title, desc = rv.get("title") or ai.get("title") or "", rv.get("description") or ai.get("description") or ""
+            text = names_text(names, title, desc)
+            res, cost = (ask_claude([], text, model, key, fmt=NAMES_SCHEMA) if engine == "claude"
+                         else ask_local([], text, model, url, fmt=NAMES_SCHEMA))
+            nt, nd = str(res.get("title") or "").strip()[:60], str(res.get("description") or "").strip()
+            named = bool(res.get("named")) and nt and nd
+            row = {"id": cid, "file": c.get("file", cid), "title_old": title, "title_new": title, "changed": False,
+                   "reason": "", "your_title": mine_t}
+            with L.LOCK:
+                cat = L.load_cat(pid)
+                cc = cat["clips"].get(cid)
+                if cc:
+                    old = {"title": cc["ai"].get("title", ""), "description": cc["ai"].get("description", "")}
+                    new = {"title": old["title"] if mine_t else nt, "description": old["description"] if mine_d else nd}
+                    if named and new != old:
+                        cc["ai"].update(new)
+                        cc["ai"]["names_undo"] = {**old, "named": new}
+                        row.update(changed=True, title_new=title if mine_t else nt)
+                        if mine_t:
+                            row["reason"] = "Your title kept; the description now has the names."
+                        elif new["title"] == old["title"]:
+                            row["reason"] = "The title stays as it was; the description now has the names."
+                    else:
+                        row["reason"] = str(res.get("reason") or "").strip() or "The AI couldn't tell who is who."
+                    cc["ai"]["names_for"] = sorted(x["id"] for x in names)
+                    L.save_cat(pid, cat)
+            with lock:
+                rows[cid] = row
+                tot["cost"] += cost
+        except ApiError as e:
+            with lock:
+                tot["failed"] += 1
+                if e.status in (0, 401, 403, 404) or "credit" in e.friendly.lower():
+                    tot["fatal"] = e.friendly
+                L._set(pid, message=e.friendly)
+        except Exception as e:  # noqa: BLE001 - one clip shouldn't stop the run
+            with lock:
+                tot["failed"] += 1
+                L._set(pid, message=f"{cid}: {e}")
+        finally:
+            with lock:
+                tot["done"] += 1
+                L._set(pid, done=tot["done"], cost=round(tot["cost"], 4), failed=tot["failed"])
+
+    with ThreadPoolExecutor(3 if engine == "claude" else 1) as ex:
+        list(ex.map(one, ids))
+    out = [rows[i] for i in ids if i in rows]
+    n = sum(r["changed"] for r in out)
+    _save_names_result(pid, {"when": datetime.now().isoformat(timespec="seconds"), "engine": label,
+                             "cost": round(tot["cost"], 4), "failed": tot["failed"], "rows": out})
+    msg = f"Named people in {n} of {len(out)} clip{'s' if len(out) != 1 else ''} with {label}"
+    if engine == "claude":
+        msg += f" · cost about US${tot['cost']:.3f}"
+    if tot["failed"]:
+        msg += f" · {tot['failed']} failed"
+    if L.STATUS.get(pid, {}).get("cancel"):
+        msg += " · stopped"
+    if tot["fatal"]:
+        msg = tot["fatal"] + (f" ({n} named before that)" if n else "")
+    L._set(pid, state="error" if tot["fatal"] else "idle", stage="Done", message=msg, cancel=False)
+
+
+def start_names(pid, engine=None, ids=None):
+    engine = engine or L.project_engine(pid)
+    if engine not in ("claude", "local"):
+        return {"error": "Choose Local or Claude first, in Settings › AI describer."}
+    if L.STATUS.get(pid, {}).get("state") == "running":
+        return {"error": "This project is busy. Try again when the current job finishes."}
+    todo = [i for i in (ids or names_due(pid))]
+    if not todo:
+        return {"error": "No clips need names: every clip with recognised people has had them offered."}
+    threading.Thread(target=name_people, args=(pid, todo, engine), daemon=True).start()
+    return {"ok": True, "count": len(todo)}
+
+
+def names_undo(pid, ids=None):
+    """Put back the title and description from before the names were added (all of the last run's, or these clips).
+    A clip described again since then is left alone."""
+    run = names_result(pid) or {"rows": []}
+    want = set(ids) if ids else {r["id"] for r in run["rows"] if r.get("changed") and not r.get("undone")}
+    done = []
+    with L.LOCK:
+        cat = L.load_cat(pid)
+        for cid in want:
+            c = cat["clips"].get(cid)
+            u = (c or {}).get("ai", {}).get("names_undo")
+            if not u:
+                continue
+            if {"title": c["ai"].get("title", ""), "description": c["ai"].get("description", "")} == u.get("named"):
+                c["ai"]["title"], c["ai"]["description"] = u["title"], u["description"]
+                done.append(cid)
+            c["ai"].pop("names_undo", None)  # names_for stays, so the clip isn't offered the same names again
+        L.save_cat(pid, cat)
+    if run["rows"]:
+        for r in run["rows"]:
+            if r["id"] in done:
+                r["undone"] = True
+        if os.path.exists(_names_file(pid)):
+            _save_names_result(pid, run)
+    return {"ok": True, "undone": len(done)}
 
 
 TIDY_SCHEMA = {
