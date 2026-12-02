@@ -504,6 +504,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
  <label>Which clips</label>
  <div class="opt"><input type="radio" name="aiscope" value="untagged" checked id="sc1"><label for="sc1" style="margin:0;color:inherit">Clips without a description yet</label></div>
  <div class="opt"><input type="radio" name="aiscope" value="shown" id="sc2"><label for="sc2" style="margin:0;color:inherit">The clips shown now (current filters)</label></div>
+ <div class="opt"><input type="radio" name="aiscope" value="sel" id="sc4"><label for="sc4" id="sc4l" style="margin:0;color:inherit">The selected clips</label></div>
  <div class="opt"><input type="radio" name="aiscope" value="all" id="sc3"><label for="sc3" style="margin:0;color:inherit">All clips in this project (redo existing descriptions)</label></div>
  <div class="help" id="aiEng" style="margin-top:12px"></div>
  <div class="help" id="aiEst"></div>
@@ -1296,9 +1297,14 @@ async function renderNames(){const box=$('#aiNames');if(!box)return;const pid=PI
   h+=`<div class="blk"><h5>Name people in this project's clips</h5>${r.count?`<div style="font-size:12.5px"><b>${r.count} clip${r.count===1?'':'s'}</b> ${r.count===1?'has':'have'} recognised people and an AI title without their names yet.</div>
     <div class="pm" style="margin:4px 0 8px">Rewrites the AI title and description only, from the text: the video isn't sent again. Clips you've given your own title keep it. ${eng==='claude'?`About US$${Math.max(r.cost,0.001).toFixed(3)} with Claude.`:'Free with Local.'}</div>
     <button class="primary" id="nmGo">Name people in ${r.count} clip${r.count===1?'':'s'}</button>`
-    :`<div class="pm">Every clip with recognised people has had their names offered. New clips get names as they're described while the switch above is on.</div>`}</div>`;
+    :`<div class="pm">Every clip with recognised people has had their names offered. New clips get names as they're described while the switch above is on.</div>`}
+    <div class="pm" style="margin-top:10px">Or just the clips you've picked (ticked, or the one in the player), even if they've been done before:</div>
+    <button style="margin-top:4px" id="nmSel">Name people in the selected clips</button></div>`;
   box.innerHTML=h;
   const go=$('#nmGo');if(go)go.onclick=async()=>{go.disabled=true;const x=await api(`/api/p/${PID}/describe/names`,{});if(x.error){go.disabled=false;return toast(esc(x.error))}NMALL=false;toast(`Naming people in ${x.count} clips…`);startPoll()};
+  const ns=$('#nmSel');if(ns)ns.onclick=async()=>{const ids=rmIds().filter(i=>pids(CAT.clips[i]).length);
+    if(!ids.length)return toast(rmIds().length?'None of the selected clips has anyone tagged or recognised.':'Select a clip first: click one, or ⌘-click to tick several.');
+    ns.disabled=true;const x=await api(`/api/p/${PID}/describe/names`,{ids});if(x.error){ns.disabled=false;return toast(esc(x.error))}NMALL=false;toast(`Naming people in ${x.count} clip${x.count===1?'':'s'}…`);startPoll()};
   const cl=$('#nmClose');if(cl)cl.onclick=async()=>{await api(`/api/p/${PID}/describe/names-close`,{});renderNames()};
   const al=$('#nmAll');if(al)al.onclick=()=>{NMALL=!NMALL;renderNames()};
   const ua=$('#nmUndoAll');if(ua)ua.onclick=()=>{if(confirm('Put back every title and description from before the names were added?'))undoNames(null)};
@@ -1427,8 +1433,11 @@ function renderTact(p){const t=$('#tact');if(!t)return;if(!p){t.innerHTML='';ret
     const r=await api(`/api/p/${PID}/describe/tidy`,{});if(r.error)return toast(esc(r.error));toast('Tidying scene names across the project…');startPoll()}}
 async function openAI(){if(!PID)return;
   if(!aiReady()){toast(engOf(proj())==='local'?'Choose a local model in Settings › AI first.':'Choose Local or Claude in AI › Describe first.',6000);return}
-  if(!AI)AI=await api('/api/ai');$('#aiErr').textContent='';$('#aimodal').classList.add('on');aiRefresh()}
-function aiScope(){const v=document.querySelector('input[name=aiscope]:checked').value;return v==='shown'?{scope:'ids',ids:LIST.map(c=>c.id)}:{scope:v}}
+  if(!AI)AI=await api('/api/ai');$('#aiErr').textContent='';
+  {const ids=rmIds(),c=ids.length===1?CAT.clips[ids[0]]:null;$('#sc4').disabled=!ids.length;if(!ids.length&&$('#sc4').checked)$('#sc1').checked=true;
+   $('#sc4l').textContent=ids.length>1?`The selected clips (${ids.length})`:c?`The clip in the player: ${eff(c,'title')||c.file}`:'The selected clips (none selected)';$('#sc4l').style.opacity=ids.length?'':'.5'}
+  $('#aimodal').classList.add('on');aiRefresh()}
+function aiScope(){const v=document.querySelector('input[name=aiscope]:checked').value;return v==='shown'?{scope:'ids',ids:LIST.map(c=>c.id)}:v==='sel'?{scope:'ids',ids:rmIds()}:{scope:v}}
 async function aiRefresh(){const aiEngine=engOf(proj());$('#aiEng').innerHTML=`Using <b>${esc(aiLabel())}</b> <span class="muted">(change in AI › Describe)</span>`;
   const r=await api(`/api/p/${PID}/describe/estimate`,{...aiScope(),model:SET.claude_model});
   $('#aiEst').innerHTML=`${r.count} clip${r.count===1?'':'s'}. `+(aiEngine==='claude'?`Estimated cost about <b>US$${r.cost<0.01?r.cost.toFixed(3):r.cost.toFixed(2)}</b> with ${esc((AI&&AI.claude_models[SET.claude_model||'claude-haiku-5-5']||{}).label||'Claude')}.`:`Free, on this Mac${SET.ollama_model?' with '+esc(SET.ollama_model):''}. Allow roughly 10 to 60 seconds a clip.`)+` <span class="muted">Frames sent at ${r.px||768} px.</span>`;
