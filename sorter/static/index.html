@@ -425,7 +425,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
     <div class="pbars" id="pbars"></div>
     <div class="stats" id="stats"></div>
    </div>
-   <div class="epbar" id="epbar"><span class="eplbl" id="eplbl">EPISODE</span><span class="epchips" id="epchips"></span><input id="q" placeholder="Search names, people, descriptions, keywords…"><span class="sp"></span><select id="fsort"><option value="recorded">Sort: date recorded</option><option value="rating">Sort: rating</option><option value="duration">Sort: duration</option><option value="added">Sort: date added (newest)</option></select><label class="size" title="Thumbnail size"><span style="font-size:9px">■</span><input type="range" id="size" min="140" max="380" step="10" value="210"><span style="font-size:15px">■</span></label><label class="dimc" title="How much the clips that aren't selected are dimmed.">Dim<input type="range" id="dim" min="30" max="100" step="5" value="60"><span id="dimV">60%</span></label></div>
+   <div class="epbar" id="epbar"><span class="eplbl" id="eplbl">EPISODE</span><span class="epchips" id="epchips"></span><input id="q" placeholder="Search names, people, descriptions, keywords…"><span class="sp"></span><select id="fsort"><option value="recorded">Sort: date recorded</option><option value="scene">Sort: scene number</option><option value="rating">Sort: rating</option><option value="duration">Sort: duration</option><option value="added">Sort: date added (newest)</option></select><label class="size" title="Thumbnail size"><span style="font-size:9px">■</span><input type="range" id="size" min="140" max="380" step="10" value="210"><span style="font-size:15px">■</span></label><label class="dimc" title="How much the clips that aren't selected are dimmed.">Dim<input type="range" id="dim" min="30" max="100" step="5" value="60"><span id="dimV">60%</span></label></div>
    <div class="ephint" id="ephint" hidden></div>
    <div class="xfchip" id="xfChip" style="display:none"></div>
    <div class="tools" hidden>
@@ -1573,7 +1573,12 @@ function render(){
   const p=proj();$('#ptitle').textContent=p?p.name:'No project selected';{const ls=p?(p.sends||[]).filter(x=>!x.undone).slice(-1)[0]:null;$('#pmeta').innerHTML=p?`${p.mode?`<span class="mtag ${p.mode}">${p.mode==='shoot'?'Managed':'Linked'}</span>`:''} <span class="fsync" id="fsync" hidden></span><span style="margin-left:8px">${ls?'Last sent '+dDate(ls.batch.slice(0,10)):'Not sent to Resolve yet'}</span>`:''}paintSync();renderTact(p);
   renderStats();renderTerms();renderEpBar();setTimeout(()=>{renderFilterPanel();renderFilm()},0);if($('#dashView').classList.contains('on')&&DPID!==PID&&DSCOPE==='project')renderDash();
   const q=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),f=id=>$(id).value,act=[...ACTIVE];
-  const sorters={recorded:(a,b)=>((a.meta.recorded||'')+a.file).localeCompare((b.meta.recorded||'')+b.file),rating:(a,b)=>(b.review.rating||0)-(a.review.rating||0),duration:(a,b)=>b.meta.duration-a.meta.duration,added:(a,b)=>(b.added||'').localeCompare(a.added||'')};
+  const sorters={recorded:(a,b)=>((a.meta.recorded||'')+a.file).localeCompare((b.meta.recorded||'')+b.file),rating:(a,b)=>(b.review.rating||0)-(a.review.rating||0),duration:(a,b)=>b.meta.duration-a.meta.duration,added:(a,b)=>(b.added||'').localeCompare(a.added||''),
+    // SC01 first (the Notion scene's number), then scenes without a number by name, then clips with no scene;
+    // within a scene, by date recorded
+    scene:(a,b)=>{const k=c=>{const s=eff(c,'scene')||'',x=findScene(s),n=x&&typeof x.num==='number'?x.num:null;
+      return [s?(n!==null?0:1):2,n||0,s.toLowerCase(),(c.meta.recorded||'')+c.file]};
+      const x=k(a),y=k(b);return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2])||x[3].localeCompare(y[3])}};
   LIST=Object.values(CAT.clips).filter(c=>{
     if(f('#fscene')&&eff(c,'scene')!==f('#fscene'))return false;
     if(f('#fepisode')&&(f('#fepisode')==='?none'?!!epOf(c).id:!sameId(epOf(c).id,f('#fepisode'))))return false;
