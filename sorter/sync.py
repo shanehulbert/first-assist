@@ -1035,7 +1035,7 @@ def orphans(pid):
 
 
 _CREATE_LK = threading.Lock()
-LAST_SC = {}           # pid -> highest SC# First Assist gave out this session
+LAST_SC = {}           # (pid, episode or "") -> highest SC# First Assist gave out this session
 
 
 def create_scenes(pid, names):
@@ -1046,7 +1046,7 @@ def create_scenes(pid, names):
 
 def _create_scenes(pid, names):
     """Make a Scene page in Notion for each name (Scenes not in Notion): Scene Name, the next free SC#, linked to the
-    Production and to the clips' episode when they all share one, Slug: Heading / Time when all the clips agree.
+    Production and to the clips' episode when they all share one (SC# then counts within that episode), Slug: Heading / Time when all the clips agree.
     Location is left for you. The clips then link to it by page ID (their next write sends the Scene)."""
     p = L.project(pid) or {}
     link = p.get("notion")
@@ -1058,14 +1058,22 @@ def _create_scenes(pid, names):
     names = [n for n in names if n in orph]
     if not names:
         return {"error": "Those scenes are already in Notion."}
-    nums = [x["num"] for x in link.get("scenes") or [] if isinstance(x.get("num"), (int, float))]
-    nxt = max([int(n) for n in nums] + [LAST_SC.get(pid, 0)]) + 1  # Notion's search can lag just behind a new page
     eps = {e["id"]: e["title"] for e in link.get("episodes") or []}
+    bare = lambda i: str(i or "").replace("-", "")
+
+    def next_num(ep):
+        """SC# runs per episode: the next after the highest among that episode's scenes, so a new episode starts at
+        SC01. A scene with no episode (yet) takes the next after the highest in the whole Production."""
+        key = ep if ep in eps else ""
+        nums = [x["num"] for x in link.get("scenes") or [] if isinstance(x.get("num"), (int, float))
+                and (not key or bare(key) in {bare(i) for i in x.get("episodes") or []})]
+        return max([int(n) for n in nums] + [LAST_SC.get((pid, key), 0)]) + 1  # Notion's search can lag a new page
     rows, made, made_ids = [], [], []
     sent = {cid for cid, c in L.load_cat(pid)["clips"].items() if (c.get("notion") or {}).get("page")}
     try:
         for name in names:
             g = orph[name]
+            nxt = next_num(g["episode"])
             props = {N.P_SCENE["name"]: {"title": [{"text": {"content": name[:200]}}]}, N.P_SCENE["num"]: {"number": nxt},
                      N.P_SCENE["production"]: {"relation": [{"id": link["production"]}]}}
             if g["episode"] and g["episode"] in eps:
@@ -1080,13 +1088,12 @@ def _create_scenes(pid, names):
             _scene_still(pid, pg.get("id"), g["clips"])
             made.append(name)
             made_ids.append(pg.get("id", ""))
-            LAST_SC[pid] = nxt
+            LAST_SC[(pid, g["episode"] if g["episode"] in eps else "")] = nxt
             n = len(g["clips"])
             k = sum(1 for cid in g["clips"] if cid in sent)  # its clips show on the Scene page only once sent
             rows.append(_row("out", "scene", f"SC{nxt:02d} {name}", note="Created in Notion"
                              + (f" · {eps[g['episode']]}" if g["episode"] in eps else "")
                              + f" · {n} clip{'s' if n != 1 else ''}, " + (f"{k} sent" if k else "none sent yet")))
-            nxt += 1
     except N.NotionError as err:
         add_log(pid, rows)
         if made:
