@@ -514,7 +514,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 <div id="toast"></div>
 
 <script>
-let LIB={projects:[],vocab:[],people:[],options:{},settings:{}},OPT={},SET={},PID=null,CAT={clips:{}},LIST=[],SEL=null,ACTIVE=new Set(),MATCH='any',poll=null,lastKey=null,USAGE={},PUSE={},DAYS={},PSEL=null;
+let LIB={projects:[],vocab:[],people:[],options:{},settings:{}},OPT={},SET={},PID=null,CAT={clips:{}},LIST=[],SEL=null,ACTIVE=new Set(),MATCH='any',FLOAD=false,poll=null,lastKey=null,USAGE={},PUSE={},DAYS={},PSEL=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1007,7 +1007,7 @@ $('#openPeople').onclick=()=>openManage('people');
 $('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!n)return;const r=await api('/api/people',{action:'add',name:n,project:PID});if(r.error)return toast(esc(r.error));await refreshLib();buildFilters();if($('#peopleView').classList.contains('on'))renderPeoplePage()};
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
-  {const l=nkLink();$('#fepisode').value='';await loadCat();if(l&&l.episode&&[...$('#fepisode').options].some(o=>o.value===l.episode)){$('#fepisode').value=l.episode;render()}}
+  FLOAD=true;try{await loadCat()}finally{FLOAD=false}loadFilt();render();
   renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
@@ -1568,7 +1568,16 @@ $('#grid').addEventListener('dragend',()=>{DRAGIDS=null;document.querySelectorAl
 async function setEpView(v){$('#fepisode').value=v;const l=nkLink(),want=v==='?none'?'':v;render();
   if(l&&(l.episode||'')!==want){l.episode=want;const r=await api(`/api/p/${PID}/notion/episode`,{episode:want});if(r&&r.error)toast(esc(r.error))}}
 let XF='';const XFL={nodesc:'clips without a description',unsent:'selects not yet sent'};
+// Filters, search and sort belong to each project (kept in this browser). A new project starts with none set.
+const FILT_IDS=['#q','#fscene','#fepisode','#ffolder','#fstatus','#frate','#flens','#frole','#fperson','#fshot','#fmove','#fsort'];
+const FILT_DEF={'#frate':'0','#fsort':'recorded'};
+function saveFilt(){if(!PID||FLOAD)return;const o={XF,MATCH};FILT_IDS.forEach(s=>o[s]=$(s).value);store.set('fs.filt.'+PID,o)}
+function loadFilt(){const o=store.get('fs.filt.'+PID,null),l=nkLink();GROUPF=null;
+  const put=(s,v)=>{const el=$(s);if(el.tagName==='INPUT'||[...el.options].some(x=>x.value===v))el.value=v;else el.value=FILT_DEF[s]||''};
+  FILT_IDS.forEach(s=>put(s,o&&o[s]!=null?o[s]:(FILT_DEF[s]||'')));XF=(o&&XFL[o.XF])?o.XF:'';MATCH=o&&o.MATCH==='all'?'all':'any';
+  if(!o&&l&&l.episode)put('#fepisode',l.episode)}  // first open of a linked project: show its episode
 function render(){
+  saveFilt();
   {const x=$('#xfChip');if(x){x.style.display=XF?'':'none';x.innerHTML=XF?`Showing only ${XFL[XF]} <button id="xfClear">× Show all</button>`:'';const b=$('#xfClear');if(b)b.onclick=()=>{XF='';render()}}}
   const p=proj();$('#ptitle').textContent=p?p.name:'No project selected';{const ls=p?(p.sends||[]).filter(x=>!x.undone).slice(-1)[0]:null;$('#pmeta').innerHTML=p?`${p.mode?`<span class="mtag ${p.mode}">${p.mode==='shoot'?'Managed':'Linked'}</span>`:''} <span class="fsync" id="fsync" hidden></span><span style="margin-left:8px">${ls?'Last sent '+dDate(ls.batch.slice(0,10)):'Not sent to Resolve yet'}</span>`:''}paintSync();renderTact(p);
   renderStats();renderTerms();renderEpBar();setTimeout(()=>{renderFilterPanel();renderFilm()},0);if($('#dashView').classList.contains('on')&&DPID!==PID&&DSCOPE==='project')renderDash();
