@@ -522,7 +522,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const hms=s=>{s=Math.round(s||0);return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
 const api=async(url,body)=>{const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()};
-function toast(m,ms=4000){const t=$('#toast');t.innerHTML=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms)}
+function toast(m,ms=4000){const t=$('#toast');t.innerHTML=m;t.style.display='block';clearTimeout(t._t);t._ms=ms;if(!t.matches(':hover'))t._t=setTimeout(()=>t.style.display='none',ms);
+  if(!t._hov){t._hov=1;t.onmouseenter=()=>clearTimeout(t._t);t.onmouseleave=()=>{clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',Math.min(t._ms||4000,4000))}}}  // stays while the pointer is over it
 const SHOT_NAMES={EST:'Establishing',EWS:'Extreme wide',WS:'Wide',MWS:'Medium wide',MS:'Medium',MCU:'Medium close-up',CU:'Close-up',ECU:'Extreme close-up',OTS:'Over the shoulder',Insert:'Insert'};
 function eff(c,k){const r=c.review[k];return r!==null&&r!==undefined&&r!==''?r:c.ai[k]}
 const kws=c=>(c.review.keywords!=null?c.review.keywords:c.ai.keywords)||[];
@@ -1612,6 +1613,8 @@ $('#grid').addEventListener('dragend',()=>{DRAGIDS=null;document.querySelectorAl
   $('#epchips').addEventListener('drop',e=>{const b=chipOf(e);if(!b)return;e.preventDefault();b.classList.remove('drop');const ids=DRAGIDS;DRAGIDS=null;assignEpisode(ids,b.dataset.ep)})}
 async function setEpView(v){$('#fepisode').value=v;const l=nkLink(),want=v==='?none'?'':v;render();
   if(l&&(l.episode||'')!==want){l.episode=want;const r=await api(`/api/p/${PID}/notion/episode`,{episode:want});if(r&&r.error)toast(esc(r.error))}}
+// Status filter to Sent (Ingested in Managed Media): offered when a Send has emptied an Approved view; never automatic
+let SENTHID=0;function showSentClips(){$('#fstatus').value='ingested';render()}
 let XF='';const XFL={nodesc:'clips without a description',unsent:'selects not yet sent'};
 // Filters, search and sort belong to each project (kept in this browser). A new project starts with none set.
 const FILT_IDS=['#q','#fscene','#fepisode','#ffolder','#fstatus','#frate','#flens','#frole','#fperson','#fshot','#fmove','#fsort'];
@@ -1633,17 +1636,19 @@ function render(){
     scene:(a,b)=>{const k=c=>{const s=eff(c,'scene')||'',x=findScene(s),n=x&&typeof x.num==='number'?x.num:null;
       return [s?(n!==null?0:1):2,n||0,s.toLowerCase(),(c.meta.recorded||'')+c.file]};
       const x=k(a),y=k(b);return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2])||x[3].localeCompare(y[3])}};
-  LIST=Object.values(CAT.clips).filter(c=>{
+  const keep=(c,st=f('#fstatus'))=>{
     if(f('#fscene')&&eff(c,'scene')!==f('#fscene'))return false;
     if(f('#fepisode')&&(f('#fepisode')==='?none'?!!epOf(c).id:!sameId(epOf(c).id,f('#fepisode'))))return false;
-    if(f('#ffolder')&&folderOf(c)!==f('#ffolder'))return false;if(f('#fstatus')&&vstat(c)!==f('#fstatus'))return false;
+    if(f('#ffolder')&&folderOf(c)!==f('#ffolder'))return false;if(st&&vstat(c)!==st)return false;
     if(+f('#frate')&&(c.review.rating||0)<+f('#frate'))return false;if(f('#flens')&&camLens(c)!==f('#flens'))return false;
     if(f('#frole')&&role(c)!==f('#frole'))return false;if(f('#fshot')&&eff(c,'shot_type')!==f('#fshot'))return false;
     if(f('#fperson')&&!pids(c).includes(f('#fperson')))return false;if(GROUPF&&!GROUPF.includes(c.id))return false;
     if(XF==='nodesc'&&eff(c,'description'))return false;if(XF==='unsent'&&vstat(c)!=='approved')return false;
     if(f('#fmove')==='?needs'){if(!['yellow','red'].includes(moveState(c).state))return false}else if(f('#fmove')&&move(c)!==f('#fmove'))return false;
     if(act.length&&!(MATCH==='all'?act.every(t=>hasKw(c,t)):act.some(t=>hasKw(c,t))))return false;
-    const h=haystack(c);return q.every(w=>h.includes(w))}).sort(sorters[f('#fsort')]);
+    const h=haystack(c);return q.every(w=>h.includes(w))};
+  LIST=Object.values(CAT.clips).filter(c=>keep(c)).sort(sorters[f('#fsort')]);
+  SENTHID=!LIST.length&&f('#fstatus')==='approved'?Object.values(CAT.clips).filter(c=>keep(c,'ingested')).length:0;  // Approved filter emptied by a Send
   const total=Object.keys(CAT.clips).length;
   $('#showing').innerHTML=`Showing <b>${LIST.length}</b> of ${total}`+(GROUPF?` · clips with one unnamed face <button class="link" id="clearGroup">clear</button>`:'')+(ACTIVE.size?` · keywords: ${act.map(esc).join(MATCH==='all'?' + ':' or ')} <button class="link" id="clearTerms">clear</button>`:'')+'<span class="selbar"></span>';
   const ct=$('#clearTerms');if(ct)ct.onclick=()=>{ACTIVE.clear();saveActive();render()};
@@ -1659,8 +1664,10 @@ function render(){
      <div class="b"><div class="cat${c.review.scene?' me':''}">${esc(sceneShown(eff(c,'scene'))||'No scene yet')}</div><div class="ttl">${esc(eff(c,'title')||c.file)}</div>${pn.length?`<div class="ppl">${pn.map(esc).join(', ')}</div>`:''}<div class="d">${esc(eff(c,'description'))}</div>
      ${manyFolders()||(nkLink()&&epOf(c).id)?`<div class="cfold" title="${esc(folderOf(c))}">${manyFolders()?fdot(folderOf(c))+esc(folderName(folderOf(c))):''}${manyFolders()&&nkLink()&&epOf(c).id?' · ':''}${nkLink()&&epOf(c).id?esc(epShort(epById(epOf(c).id))):''}</div>`:''}
      <div class="row"><span>${esc((/(C\d{3,4})$/.exec(c.id)||[])[1]||c.file)}${camLens(c)?' · '+esc(camLens(c).replace(/^.* (\d+mm)$/,'$1')):''}</span><span class="stars">${'★'.repeat(c.review.rating||0)}</span></div></div></div>`}).join('')
+    ||(SENTHID?`<div class="empty">All ${SENTHID} approved clip${SENTHID===1?' has':'s have'} been ${sentWord()==='sent'?'sent':'moved to Selects'}. <button class="link" id="emShow">Show ${sentWord()} clips</button> · <button class="link" id="emClear">Clear filter</button></div>`:'')
     ||(total?'<div class="empty">No clips match these filters.</div>':`<div class="empty">${p?'No clips yet. Processing will fill this in.':'Create a project to begin: + New, under Projects.'}</div>`);
   g.scrollTop=st;paintSel();
+  {const a=$('#emShow');if(a)a.onclick=showSentClips;const b=$('#emClear');if(b)b.onclick=()=>{$('#fstatus').value='';render()}}
 }
 $('#grid').addEventListener('mousemove',e=>{const i=e.target.closest('.scrub i');if(!i)return;const card=i.closest('.card'),c=CAT.clips[card.dataset.id],im=card.querySelector('img');if(im)im.src=mp(c.thumbs[+i.dataset.i].src)});
 $('#grid').addEventListener('mouseout',e=>{const card=e.target.closest('.card');if(!card||card.contains(e.relatedTarget))return;const c=CAT.clips[card.dataset.id],im=card.querySelector('img');if(im&&c.thumbs.length)im.src=mp(c.thumbs[Math.floor(c.thumbs.length/2)].src)});
@@ -1717,8 +1724,9 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
       const r=await api(`/api/p/${PID}/send`,{resolve:false,notion:true});if(r.error)return toast(esc(r.error));startPoll();await refreshAll();return toast('Sending to Notion…')}
     if(!arch&&!p.destination)return toast('Choose a destination folder first.');
     if(!confirm((SN?`Also sending to Notion (${lk.name}).\n\n`:'')+(arch?`Send ${ap.length} approved clip${ap.length===1?'':'s'} to Resolve?\n\nNothing is moved. The Resolve files are written to\n${rdir||'the app library'}`:todo?`Move ${todo} approved clip${todo===1?'':'s'} to\n${p.destination}\n\nand write the Resolve import files? You can undo this afterwards.`:'All approved clips are already in the destination. Rewrite the Resolve import files?')))return;
-    const b=$('#sendBtn');b.textContent=arch?'Writing files…':'Moving clips…';b.disabled=true;const r=await api(`/api/p/${PID}/send`,{resolve:true,notion:SN});if(r.notion_started)startPoll();await refreshAll();
-    if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to 01_Selects.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':sendScript(r.files)?'<br>'+noScriptMsg(r.files):'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:''),sendScript(r.files)?20000:8000);bindNoScript(r.files)};
+    const b=$('#sendBtn'),wasAp=$('#fstatus').value==='approved';b.textContent=arch?'Writing files…':'Moving clips…';b.disabled=true;const r=await api(`/api/p/${PID}/send`,{resolve:true,notion:SN});if(r.notion_started)startPoll();await refreshAll();
+    if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to 01_Selects.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':sendScript(r.files)?'<br>'+noScriptMsg(r.files):'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:'')+(wasAp?`<div style="margin-top:8px"><button class="small" id="tsShow">Show ${sentWord()} clips</button></div>`:''),sendScript(r.files)?20000:8000);bindNoScript(r.files);
+    const ts=$('#tsShow');if(ts)ts.onclick=()=>{$('#toast').style.display='none';showSentClips()}};
   $('#testExp').onclick=async()=>{const r=await api(`/api/p/${PID}/test-export`,{});if(r.error)return toast(esc(r.error));
     const sh=await api('/api/reveal',{path:r.files.metadata});toast(sh.ok?'Test export written and shown in Finder. Nothing was moved.':'Test export written to:<br><code>'+esc(r.folder)+'</code>',8000)};
   const sf=$('#showF');if(sf)sf.onclick=async()=>{const r=await api('/api/reveal',{path:last.files.folder});if(!r.ok)toast(esc(last.files.folder),8000)};
