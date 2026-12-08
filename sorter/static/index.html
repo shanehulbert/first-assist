@@ -787,6 +787,7 @@ function nkLib(p){if(!p)return '';const l=nkLink(p);
      <span>Episodes</span><span>${eps.length}${(()=>{const n=Object.values(CAT.clips).filter(c=>!epOf(c,p).id).length;return n?` · <span class="epnone">${n} clip${n===1?'':'s'} without one</span>`:''})()}</span>
      <span>Scenes</span><span>${nScenes(p).length} from Notion</span><span>Characters</span><span>${(l.characters||[]).length?`${(l.characters||[]).filter(ch=>LIB.people.some(x=>sameId(x.notion_char,ch.id)||x.name.trim().toLowerCase()===ch.name.trim().toLowerCase())).length} of ${(l.characters||[]).length} matched to People`:'none yet'}</span></div>
     <div class="pm">${syncWhen()}. Choose which episode you see with the Episode bar above the clips.</div>
+    <div class="pm" id="nkErr" style="color:#e07a7a"${SY().state==='error'&&SY().message?'':' hidden'}>${esc(SY().state==='error'&&SY().message||'')}</div>
     <div class="addl" id="nkRefresh">↻ Sync now</div><a class="addl" style="display:block" href="${esc(l.url)}" target="_blank" rel="noopener">↗ Open in Notion</a><div class="addl" id="nkUnlink" style="color:#e07a7a">✕ Unlink…</div></div>
    <div id="nkConf"></div>
    ${eps.length?nkDatesHtml(p,eps):''}
@@ -1037,7 +1038,7 @@ function agoText(iso){if(!iso)return '';const m=Math.round((Date.now()-new Date(
 const SY=()=>({auto:true,every:2,...(((nkLink()||{}).sync)||{}),...Object.fromEntries(Object.entries(SYNC).filter(([k,v])=>v!==undefined&&v!==''))});
 function syncWhen(){const t=SY().last_ok;return t?`Last synced ${agoText(t)}`:'Not synced yet'}
 let CFN=null;
-function paintSync(st){if(st){if(CFN!==null&&st.conflicts!==CFN)setTimeout(loadConflicts,0);if(st.conflicts!=null)CFN=st.conflicts;SYNC=st}const el=$('#fsync');if(!el)return;const s=SYNC;if(!nkLink()||!s.state||s.state==='none'){el.hidden=true;return}el.hidden=false;
+function paintSync(st){if(st){if(CFN!==null&&st.conflicts!==CFN)setTimeout(loadConflicts,0);if(st.conflicts!=null)CFN=st.conflicts;SYNC=st}const rf=$('#nkRefresh'),ne=$('#nkErr');if(rf&&SYNC.state!=='busy')rf.textContent='↻ Sync now';if(ne){const m=SYNC.state==='error'&&SYNC.message||'';ne.hidden=!m;ne.textContent=m}const el=$('#fsync');if(!el)return;const s=SYNC;if(!nkLink()||!s.state||s.state==='none'){el.hidden=true;return}el.hidden=false;
   let cls='',tx;if(s.conflicts){cls='conf';tx=`${s.conflicts} conflict${s.conflicts===1?'':'s'}`}else if(s.state==='busy'){cls='busy';tx='Syncing…'}else if(s.state==='offline'){cls='off';tx='Offline: will sync when Notion is reachable'}else if(s.state==='error'){cls='err';tx='Sync stopped'}else if(s.waiting){cls='wait';tx=`${s.waiting} change${s.waiting===1?'':'s'} waiting`}else if(!s.token){cls='off';tx='Notion not connected'}else tx=s.last_ok?`Synced ${agoText(s.last_ok)} ✓`:'Not synced yet';
   el.className='fsync '+cls;el.title=s.message||'';if(!el.querySelector('.fsmenu'))el.innerHTML=`<i></i><span>${esc(tx)}</span>`;else el.querySelector('span').textContent=tx}
 async function syncNow(){paintSync({...SYNC,state:'busy'});paintSync(await api(`/api/p/${PID}/sync`,{full:true}))}
