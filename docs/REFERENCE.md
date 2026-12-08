@@ -74,7 +74,9 @@ Above the per-job bars in the project summary, while more than one job (or step)
 
 ## Two-way Notion sync (v1.18)
 
-Built so far: **stage 1, Notion → First Assist**, **stage 2, First Assist → Notion**, **stage 3, conflicts**, **stage 4, Scenes from AI** and **stage 5, People ↔ Characters** (`sorter/sync.py`).
+Five stages: **1, Notion → First Assist**, **2, First Assist → Notion**, **3, conflicts**, **4, Scenes from AI** and **5, People ↔ Characters** (`sorter/sync.py`). Live on the real library since 9 Dec 2026 (first sync wrote and brought in nothing; a Description change confirmed both ways).
+
+- **Production in Notion's trash:** a check stops with “This project's Production is in Notion's trash. Restore it in Notion, or unlink the project.” Nothing is written. The reason shows on the header's sync pill menu and in red on the Library › Notion card.
 
 - **When:** a full check when a linked project is opened and on **Sync now**; while it's open, a check every 1, 2 (default), 5 or 10 minutes (Library › Notion › Sync; *Sync automatically* off = Sync now only). The open project's status poll starts a check when one is due (`sync.maybe_run`), so only the open project is checked.
 - **Edited since:** after the first good check, a check asks Notion only for Scenes, Episodes, Characters and Production Assets records edited since the last good check, minus 3 minutes (Notion's edit times are to the minute). If any scene, episode or character changed, the Production is read again (`notion.pull`) and renames follow by page ID, as Refresh did. The last good check is `link["sync"]["last_ok"]`.
