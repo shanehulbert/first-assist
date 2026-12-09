@@ -19,3 +19,6 @@ bin/ffprobe
 *.mxf
 *.braw
 *.m4v
+
+# release builds (tools/make_release.sh)
+dist/
