@@ -17,6 +17,7 @@ First Assist (called Ingest Sorter until 23 November 2026) is a local macOS app 
 ```
 Open First Assist.command   backup launcher in Terminal: runs sorter/server.py, opens http://localhost:8765
 tools/make_app.sh            builds First Assist.app (default /Applications): starts the server in the background, opens a tab
+tools/launch.sh              the app's launcher script (copied into the app by make_app.sh, and by the release build)
 branding/                    the studio icon artwork (app icon 1024, tiles); sorter/static/icons/ holds the browser-tab copies
 Check Setup.command          runs sorter/check_setup.py
 sorter/server.py             HTTP server (Python standard library only), all /api routes
@@ -89,6 +90,7 @@ reloads itself when the app is back (the status poll also shows that page if the
 - No library yet ("new") or the saved one can't be found ("missing", usually a drive that isn't connected): the server runs in setup mode (`SETUP` in server.py) and refuses every other `/api/` call with 409 until `/api/setup/library` succeeds. Nothing is created until then.
 - The page shows the first-run setup (`#fsu`, `runSetup()` in index.html): library, AI, Notion, Resolve, Ready. Each step uses the normal endpoints. When a missing library comes back, it skips straight to the app.
 - `choose_library()` won't use a folder inside an app bundle, makes a `First Assist Library` folder inside a chosen folder that already holds other things, and checks it can write there.
+- **One launcher, two kinds of app** (`tools/launch.sh`, v1.19). If `Contents/Resources/app/sorter/server.py` exists it is the self-contained download: its own Python in `Contents/Resources/python`, ffmpeg/ffprobe in `Contents/Resources/app/bin` (ingest's `find_tool` already looks in `bin/` beside `sorter/` first), no `--library` (first-run setup decides), log in `~/Library/Logs/First Assist/first-assist.log`, and `PYTHONDONTWRITEBYTECODE` so nothing is written into the signed app. Otherwise it reads `Contents/Resources/dev.conf` (written by `make_app.sh`: code folder, port, library) and runs as before with `/usr/bin/python3 --library ../library`. `FA_TEST_PORT` / `FA_TEST_OPEN` exist only to test a built download from Terminal.
 
 ## Data model
 

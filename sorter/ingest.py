@@ -17,7 +17,7 @@ BM = "com.blackmagic-design."
 
 
 def find_tool(name):
-    """Find ffmpeg/ffprobe: a copy in the app's own bin folder first, then the usual Mac install locations."""
+    """Find ffmpeg/ffprobe: a copy in the app's own bin folder first (in the download, the bundled one), then the usual Mac install locations."""
     here = os.path.dirname(os.path.abspath(__file__))
     for cand in (os.path.join(here, "..", "bin", name), shutil.which(name), f"/opt/homebrew/bin/{name}",
                  f"/usr/local/bin/{name}", os.path.expanduser(f"~/bin/{name}")):
