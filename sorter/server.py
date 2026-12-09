@@ -543,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-RELEASE = "1.18"
+RELEASE = "1.19"
 SETUP = {"reason": ""}   # "new" or "missing" while the first-run setup page is needed (no library yet)
 RESOLVE_DIR = os.path.expanduser("~/Library/Application Support/Blackmagic Design/DaVinci Resolve")
 
