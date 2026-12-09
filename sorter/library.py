@@ -12,7 +12,68 @@ from datetime import datetime
 from ingest import VIDEO_EXT, probe, tech_flags, ffmpeg, proxy_encoder, tools, find_tool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.path.abspath(os.path.join(HERE, "..", "..", "library"))
+BESIDE = os.path.abspath(os.path.join(HERE, "..", "..", "library"))   # the library beside the code folder (a git copy)
+LIB = BESIDE
+SUGGESTED = os.path.expanduser("~/Movies/First Assist Library")       # first-run suggestion for the downloaded app
+
+
+# ---------- where the library is (v1.19) ----------
+# A library beside the code folder always wins, so a git copy works as it always has. Otherwise the downloaded app
+# remembers the library chosen on first run in Application Support, outside the app, so a new version keeps it.
+def config_dir():
+    return os.environ.get("FA_CONFIG_DIR") or os.path.expanduser("~/Library/Application Support/First Assist")
+
+
+def load_config():
+    return _read(os.path.join(config_dir(), "settings.json"), {})
+
+
+def save_config(**kw):
+    cfg = {**load_config(), **kw}
+    _write(os.path.join(config_dir(), "settings.json"), cfg)
+    return cfg
+
+
+def find_library():
+    """(path, reason). reason is "" when the library is ready, "new" when none has been chosen yet,
+    or "missing" when the chosen one can't be found (usually a drive that isn't connected)."""
+    saved = load_config().get("library")
+    if os.path.isfile(os.path.join(BESIDE, "library.json")) or (os.path.isdir(BESIDE) and not saved):
+        return BESIDE, ""
+    if not saved:
+        return SUGGESTED, "new"
+    return saved, "" if os.path.isfile(os.path.join(saved, "library.json")) else "missing"
+
+
+def choose_library(path, existing=False):
+    """First-run setup: use (or start) the library at path. Returns {"path"} or {"error"}."""
+    path = os.path.abspath(os.path.expanduser((path or "").strip()))
+    if not path or path == "/":
+        return {"error": "Choose a folder for the library."}
+    if ".app/" in path + "/":
+        return {"error": "That folder is inside an app. Choose a folder in your home folder or on a drive."}
+    has_lib = os.path.isfile(os.path.join(path, "library.json"))
+    if existing and not has_lib:
+        return {"error": "That folder doesn't have a First Assist library in it (no library.json). "
+                         "Choose the folder that has library.json and a projects folder inside."}
+    if not has_lib and os.path.isdir(path) and path != SUGGESTED and any(not n.startswith(".") for n in os.listdir(path)):
+        path = os.path.join(path, "First Assist Library")   # don't fill a folder that already holds other things
+        has_lib = os.path.isfile(os.path.join(path, "library.json"))
+    try:
+        os.makedirs(path, exist_ok=True)
+        test = os.path.join(path, ".fa-write-test")
+        with open(test, "w") as f:
+            f.write("ok")
+        os.remove(test)
+    except OSError as e:
+        return {"error": f"First Assist can't write to that folder ({e.strerror or e}). Choose another one."}
+    global LIB
+    LIB = path
+    if not has_lib:
+        _write(lib_file(), {"projects": [], "vocab": [], "people": [], "settings": {}})
+    if os.path.abspath(path) != BESIDE:
+        save_config(library=path)
+    return {"path": path, "existing": has_lib}
 LOCK = threading.RLock()
 STATUS = {}  # project id -> {"state", "stage", "done", "total", "message"}
 ROLES = ["A-roll", "B-roll"]

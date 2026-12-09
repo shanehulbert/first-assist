@@ -108,7 +108,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(os.path.join(HERE, "static", "icons", m.group(1)))
         if p == "/api/version":
             from ingest import tools
-            return self.send_json({"app": "first-assist", "version": 5, "release": RELEASE, "tools": tools(), "library": str(L.LIB)})
+            return self.send_json({"app": "first-assist", "version": 5, "release": RELEASE, "tools": tools(), "library": str(L.LIB),
+                                   "setup": SETUP["reason"] or None})
+        if p.startswith("/api/") and SETUP["reason"] and p != "/api/setup/status":
+            return self.send_json({"error": "Choose a library first."}, 409)
+        if p == "/api/setup/status":
+            return self.send_json(setup_status())
         if p == "/api/library":
             lib = L.load_lib()
             for pr in lib["projects"]:
@@ -204,6 +209,16 @@ class Handler(BaseHTTPRequestHandler):
         p = urlparse(self.path).path
         n = int(self.headers.get("Content-Length", 0))
         data = json.loads(self.rfile.read(n) or b"{}")
+        if SETUP["reason"] and p not in ("/api/quit", "/api/choose-folder", "/api/setup/library"):
+            return self.send_json({"error": "Choose a library first."}, 409)
+        if p == "/api/setup/library":
+            res = L.choose_library(data.get("path"), bool(data.get("existing")))
+            if res.get("path"):
+                SETUP["reason"] = ""
+                print(f"Library: {L.LIB}")
+                for pr in L.load_lib()["projects"]:
+                    L.start_ingest(pr["id"])
+            return self.send_json(res)
 
         # ----- Quit (the button at the foot of the sidebar) -----
         if p == "/api/quit":
@@ -529,6 +544,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 RELEASE = "1.18"
+SETUP = {"reason": ""}   # "new" or "missing" while the first-run setup page is needed (no library yet)
+RESOLVE_DIR = os.path.expanduser("~/Library/Application Support/Blackmagic Design/DaVinci Resolve")
+
+
+def setup_status():
+    """What the first-run setup page shows: the library state and whether Resolve is installed."""
+    return {"reason": SETUP["reason"] or None, "library": str(L.LIB), "suggested": L.SUGGESTED,
+            "resolve": os.path.isdir(RESOLVE_DIR) or os.path.isdir("/Applications/DaVinci Resolve")}
 SERVER = None            # set in main(), so Quit can stop it
 BUSY = [0]               # POST requests in progress (Send and friends move files inside one)
 BUSY_LOCK = threading.Lock()
@@ -542,9 +565,13 @@ def main():
     a = ap.parse_args()
     if a.library:
         L.LIB = os.path.abspath(a.library)
-    os.makedirs(L.LIB, exist_ok=True)
+        os.makedirs(L.LIB, exist_ok=True)
+    else:
+        L.LIB, SETUP["reason"] = L.find_library()
+        if not SETUP["reason"]:
+            os.makedirs(L.LIB, exist_ok=True)
     # pick up anything new in each project's source folders, plus missing locations/proxies
-    for pr in L.load_lib()["projects"]:
+    for pr in ([] if SETUP["reason"] else L.load_lib()["projects"]):
         L.start_ingest(pr["id"])
     server = None
     # 8766 is Keyword Generator's port (its Lightroom plug-in only talks to 8766), so never fall back onto it.
@@ -560,7 +587,9 @@ def main():
         sys.exit("Couldn't find a free port. Close other First Assist windows and try again.")
     url = f"http://localhost:{server.server_address[1]}"
     print(f"First Assist v{RELEASE} running at {url}")
-    print(f"Library: {L.LIB}")
+    print(f"Library: {L.LIB}" if not SETUP["reason"] else
+          "No library yet: the first-run setup page will ask where to keep it." if SETUP["reason"] == "new" else
+          f"Can't find the library at {L.LIB} (is its drive connected?). The page will ask.")
     print("Leave this window open while you work. Press Ctrl-C to stop.")
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

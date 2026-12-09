@@ -300,6 +300,25 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .npsrc{display:flex;gap:6px;align-items:center;background:#141416;border-radius:6px;padding:5px 8px;margin-bottom:4px;font-size:12px;overflow-wrap:anywhere}.npsrc button{margin-left:auto;font-size:11px;padding:1px 7px}
 .err{color:#f08a8a;font-size:12px;margin-top:8px;min-height:16px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000e;border:1px solid #444;padding:10px 16px;border-radius:8px;display:none;max-width:70vw;z-index:20}
+
+/* first-run setup (v1.19), prefix fsu */
+#fsu{position:fixed;inset:0;z-index:60;background:#0e0e0f;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:6vh 16px}#fsu[hidden]{display:none}
+.fsu-box{width:620px;max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fsu-top{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line)}.fsu-top img{width:26px;height:26px;border-radius:7px}.fsu-wm{font-weight:800;font-size:15px;color:var(--wordmark)}
+.fsu-dots{margin-left:auto;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:11.5px}.fsu-dots i{width:8px;height:8px;border-radius:50%;background:#333;display:inline-block}.fsu-dots i.on{background:var(--text)}.fsu-dots i.done{background:var(--ok)}
+.fsu-body{padding:20px 22px 8px}.fsu-body h3{margin:0 0 4px;font-size:17px}.fsu-body p{margin:0 0 12px;color:#c9c6bf}.fsu-sm{font-size:11.5px;color:var(--muted)}
+.fsu-path{display:flex;align-items:center;gap:8px;background:#161616;border:1px solid #333;border-radius:8px;padding:9px 11px;font:12px ui-monospace,Menlo,monospace;color:#fff;margin-bottom:8px;word-break:break-all}
+.fsu-btns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.fsu-err{color:#e57373;font-size:12.5px;margin:4px 0 8px}.fsu-err:empty{display:none}.fsu-msg{font-size:12px;margin-top:6px}.fsu-msg.ok{color:#7bd389}.fsu-msg.bad{color:#e57373}
+.fsu-foot{display:flex;align-items:center;gap:10px;padding:12px 22px 16px}.fsu-foot .sp{flex:1}.fsu-foot .fsu-skip{color:var(--muted);font-size:12px}
+.fsu-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.fsu-opt{display:flex;gap:11px;border:1px solid #333;border-radius:9px;padding:10px 12px;background:var(--panel);cursor:pointer}.fsu-opt.on{border-color:var(--text);background:#232220}
+.fsu-opt .r{width:16px;height:16px;border-radius:50%;border:2px solid #555;flex:0 0 16px;margin-top:2px}.fsu-opt.on .r{border-color:var(--text);background:radial-gradient(var(--text) 40%,transparent 45%)}
+.fsu-opt>div{flex:1;min-width:0}.fsu-opt b{display:block;font-size:13px}.fsu-opt span{font-size:12px;color:var(--muted)}.fsu-opt .fsu-x{margin-top:8px;cursor:default}.fsu-opt:not(.on) .fsu-x.only-on{display:none}
+.fsu-in{width:100%;background:#161616;border:1px solid #3a3a3a;border-radius:7px;color:var(--text);padding:7px 9px;font:12px ui-monospace,Menlo,monospace}
+.fsu-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;border-radius:14px;padding:2px 10px;border:1px solid #333;background:#1a1a1a}.fsu-st i{width:7px;height:7px;border-radius:50%;background:var(--ok)}.fsu-st.warn i{background:var(--yellow)}.fsu-st.warn{color:#f0d27a;border-color:#5a4c20;background:#2b2614}
+.fsu-tgl{display:flex;align-items:flex-start;gap:12px;padding:10px 0}.fsu-tgl>div{flex:1}.fsu-tgl b{display:block}.fsu-tgl span{font-size:12px;color:var(--muted)}
+.fsu-sw{width:34px;height:20px;border-radius:10px;background:#444;position:relative;flex:0 0 34px;margin-top:2px;cursor:pointer;border:0;padding:0}.fsu-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#ddd;transition:.15s}.fsu-sw.on{background:var(--ok)}.fsu-sw.on::after{left:16px;background:#fff}
+.fsu-sum div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid #262626;font-size:12.5px}.fsu-sum div span:last-child{color:#b8b5ae;text-align:right;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -515,6 +534,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 <datalist id="vocabList"></datalist><datalist id="peopleList"></datalist>
 <div id="toast"></div>
 
+<div id="fsu" hidden><div class="fsu-box"><div class="fsu-top"><img src="/icons/apple-touch-icon.png" alt=""><div class="fsu-wm">First Assist</div><div class="fsu-dots" id="fsuDots"></div></div><div id="fsuStep"></div></div></div>
 <script>
 let LIB={projects:[],vocab:[],people:[],options:{},settings:{}},OPT={},SET={},PID=null,CAT={clips:{}},LIST=[],SEL=null,ACTIVE=new Set(),MATCH='any',FLOAD=false,poll=null,lastKey=null,USAGE={},PUSE={},DAYS={},PSEL=null;
 const $=s=>document.querySelector(s);
@@ -714,8 +734,9 @@ async function renderDash(){const box=$('#dashView');if(!box.classList.contains(
 // ---------- library / projects ----------
 async function loadLib(){
   let ok=false,ver={};try{ver=await api('/api/version');ok=ver.version>=5}catch(e){}
-  if(ok&&ver.tools&&(!ver.tools.ffmpeg||!ver.tools.ffprobe))document.body.insertAdjacentHTML('afterbegin',`<div id="toolBanner" style="position:fixed;top:0;left:0;right:0;z-index:30;background:#7a2f2f;color:#fff;padding:10px 16px;font-size:13px;line-height:1.5"><b>ffmpeg isn't installed on this Mac</b>, so new footage can't be read or thumbnailed. Install it once (see the README, or ask Claude), then quit Terminal and relaunch. <button onclick="this.parentNode.remove()" style="margin-left:10px;font-size:11px;padding:2px 8px">Dismiss</button></div>`);
+  if(ok&&ver.tools&&(!ver.tools.ffmpeg||!ver.tools.ffprobe)&&!$('#toolBanner'))document.body.insertAdjacentHTML('afterbegin',`<div id="toolBanner" style="position:fixed;top:0;left:0;right:0;z-index:30;background:#7a2f2f;color:#fff;padding:10px 16px;font-size:13px;line-height:1.5"><b>ffmpeg isn't installed on this Mac</b>, so new footage can't be read or thumbnailed. Install it once (see the README, or ask Claude), then quit Terminal and relaunch. <button onclick="this.parentNode.remove()" style="margin-left:10px;font-size:11px;padding:2px 8px">Dismiss</button></div>`);
   if(!ok){document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;top:0;left:0;right:0;z-index:30;background:#7a2f2f;color:#fff;padding:10px 16px;font-size:13px">This page is connected to an <b>older engine</b>. Quit Terminal (Cmd-Q), then double-click <b>Open First Assist.command</b> again.</div>');return}
+  if(ver.setup)return runSetup(ver.setup);
   await refreshLib();
   if(!PID&&LIB.projects.length){const saved=store.get('fs.pid',null);await openProject(LIB.projects.some(p=>p.id===saved)?saved:LIB.projects[0].id)}
   else if(!LIB.projects.length){render();renderSide()}
@@ -2247,6 +2268,81 @@ function bindProjMeta(box){box.querySelectorAll('[data-pf]').forEach(i=>i.onchan
 // ---------- after a clip is selected ----------
 const _selectBase=select;
 select=function(id){_selectBase(id);arrangeViewer();renderFilm();renderMetaPanel()};
+
+// ---------- first-run setup (v1.19): only when there's no library yet, or the chosen one can't be found ----------
+const NOTION_HELP='https://github.com/shanehulbert/first-assist#notion';
+let FSU={};
+function fsuDots(n){$('#fsuDots').innerHTML=n>4?'All set '+'<i class="done"></i>'.repeat(4):`Step ${n} of 4 `+[1,2,3,4].map(i=>`<i class="${i<n?'done':i===n?'on':''}"></i>`).join('')}
+function fsuShow(n,html){fsuDots(n);$('#fsuStep').innerHTML=html;$('#fsu').hidden=false;$('#fsu').scrollTop=0}
+async function runSetup(reason){const st=await api('/api/setup/status');FSU={reason,path:reason==='missing'?st.library:st.suggested,saved:st.library,resolve:st.resolve};fsuLibrary()}
+async function fsuPick(prompt){const r=await api('/api/choose-folder',{prompt});return r.path||''}
+function fsuLibrary(){const miss=FSU.reason==='missing';
+  fsuShow(1,`<div class="fsu-body">${miss?`<h3>Can’t find your library</h3><p>First Assist was set to use the library below, but it isn’t there. If it’s on a drive, connect the drive and click <b>Check again</b>.</p>`
+      :`<h3>Welcome. Where should First Assist keep its library?</h3><p>The library holds your projects, tags, ratings, previews and people. <b>Your footage stays where it is</b>: First Assist only reads it, until you send selects to a destination folder.</p>`}
+    <div class="fsu-path">📁 <span id="fsuPath">${esc(FSU.path)}</span></div>
+    <div class="fsu-btns">${miss?'<button id="fsuAgain">Check again</button>':''}<button id="fsuOther">${miss?'Start a new library…':'Choose another folder…'}</button><button id="fsuExist">Use an existing library…</button></div>
+    <div class="fsu-err" id="fsuErr"></div>
+    <p class="fsu-sm">Previews take about 10 MB per clip (1,000 clips is about 10 GB), so choose a drive with room. To move the library later, quit First Assist, move the folder, then open First Assist and choose it with <b>Use an existing library</b>.</p></div>
+  <div class="fsu-foot"><span class="sp"></span>${miss?'':'<button class="primary" id="fsuGo">Continue</button>'}</div>`);
+  const use=async(path,existing)=>{$('#fsuErr').textContent='';const r=await api('/api/setup/library',{path,existing});
+    if(r.error){$('#fsuErr').textContent=r.error;return}FSU.path=r.path;FSU.found=r.existing;
+    if(miss&&r.existing){$('#fsu').hidden=true;return loadLib()}  // the drive is back: carry on as normal
+    await refreshLib();fsuAI()};
+  if($('#fsuGo'))$('#fsuGo').onclick=()=>use(FSU.path,false);
+  if($('#fsuAgain'))$('#fsuAgain').onclick=async()=>{await use(FSU.saved,true);if($('#fsuErr')&&$('#fsuErr').textContent)$('#fsuErr').textContent='Still can’t find it. Check the drive is connected and its name hasn’t changed.'};
+  $('#fsuOther').onclick=async()=>{const p=await fsuPick('Choose a folder for the First Assist library');if(!p)return;
+    if(miss)return use(p,false);FSU.path=p;$('#fsuPath').textContent=p;$('#fsuErr').textContent=''};
+  $('#fsuExist').onclick=async()=>{const p=await fsuPick('Choose the folder that holds your First Assist library');if(p)use(p,true)}}
+async function fsuAI(){let ai={};try{ai=await api('/api/ai')}catch(e){}const ol=ai.ollama||{},vis=(ol.models||[]).filter(m=>m.vision);
+  FSU.engine=FSU.engine||SET.ai_engine||'off';FSU.vis=vis;FSU.rec=ol.recommended;
+  const olSt=!ol.running?`<span class="fsu-st warn"><i></i>Ollama isn’t running or isn’t installed</span> <a href="https://ollama.com" target="_blank" rel="noopener" style="color:var(--text)">Get Ollama</a> · <button class="link" id="fsuOlRe">Check again</button>`
+    :vis.length?`<span class="fsu-st"><i></i>Ollama is running (${vis.length} model${vis.length>1?'s':''} that can see pictures)</span>`
+    :`<span class="fsu-st warn"><i></i>Ollama is running, but has no model that can see pictures</span><div class="fsu-sm" style="margin-top:5px">In Terminal: <code>ollama pull qwen3-vl:4b-instruct</code> (about 3 GB), then <button class="link" id="fsuOlRe">check again</button>.</div>`;
+  const opt=(k,t,d,x='')=>`<div class="fsu-opt ${FSU.engine===k?'on':''}" data-eng="${k}"><div class="r"></div><div><b>${t}</b><span>${d}</span>${x}</div></div>`;
+  fsuShow(2,`<div class="fsu-body"><h3>Would you like AI to describe your clips?</h3><p>It writes a description, keywords, shot type and a scene for each clip. You check and change them before anything goes to Resolve.</p>
+    ${FSU.found?`<p class="fsu-msg ok" style="margin-top:-4px">✓ Using the existing library you chose. Its settings are shown here.</p>`:''}
+    <div class="fsu-opts">${opt('off','Off','Tag everything yourself. You can turn AI on later.')}
+      ${opt('local','Local: free, stays on this Mac','Uses Ollama, a free app, and a model of about 3 GB that you download once, and it’s slower on Macs with less than 16 GB of memory.',`<div class="fsu-x only-on">${olSt}</div>`)}
+      ${opt('claude','Claude: fastest, paid per use','Sends a few still frames from each clip to Anthropic. Needs your own API key, which stays on this Mac.',
+        `<div class="fsu-x only-on"><input class="fsu-in" id="fsuKey" placeholder="${ai.has_key?'A key is already saved. Paste a new one to replace it':'Paste your API key (starts sk-ant-)'}"><div class="fsu-sm" style="margin-top:5px"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--text)">Get a key from Anthropic</a> · Anthropic charges for what you use</div></div>`)}</div>
+    <div class="fsu-err" id="fsuErr"></div></div>
+  <div class="fsu-foot"><span class="fsu-skip">You can change this any time in Settings › AI.</span><span class="sp"></span><button class="primary" id="fsuGo">Continue</button></div>`);
+  FSU.hasKey=!!ai.has_key;
+  $('#fsuStep').querySelectorAll('.fsu-opt').forEach(o=>o.onclick=e=>{if(e.target.closest('.fsu-x'))return;FSU.engine=o.dataset.eng;
+    $('#fsuStep').querySelectorAll('.fsu-opt').forEach(x=>x.classList.toggle('on',x===o));if(FSU.engine==='claude')$('#fsuKey').focus()});
+  if($('#fsuOlRe'))$('#fsuOlRe').onclick=()=>fsuAI();
+  $('#fsuGo').onclick=async()=>{const err=$('#fsuErr');err.textContent='';const eng=FSU.engine,set={ai_engine:eng};
+    if(eng==='claude'){const k=$('#fsuKey').value.trim();
+      if(k){$('#fsuGo').disabled=true;const r=await api('/api/ai/key',{key:k});$('#fsuGo').disabled=false;if(!r.ok){err.textContent=r.message||'That key didn’t work.';return}FSU.hasKey=true}
+      else if(!FSU.hasKey){err.textContent='Paste your API key, or choose Off for now.';return}}
+    if(eng==='local'&&!SET.ollama_model&&FSU.vis.length){const rec=(FSU.rec||[]).map(r=>r.name).find(n=>FSU.vis.some(m=>m.name===n));set.ollama_model=rec||FSU.vis[0].name}
+    await api('/api/settings',set);await refreshLib();fsuNotion()}}
+function fsuNotion(){FSU.notion=!!FSU.notion;
+  fsuShow(3,`<div class="fsu-body"><h3>Do you plan your shoots in Notion?</h3><p>First Assist can link a project to a Notion production, so your scenes and characters come in as tags, and the clips you send show up in Notion.</p>
+    <div class="fsu-tgl"><div><b>Link projects to Notion</b><span>Most people can leave this off. It needs the First Assist Notion template.</span></div><button class="fsu-sw ${FSU.notion?'on':''}" id="fsuNsw" aria-label="Link projects to Notion"></button></div>
+    <div id="fsuNbox" ${FSU.notion?'':'hidden'}><p style="font-size:12.5px">1. Copy the First Assist template into your Notion (<a href="${NOTION_HELP}" target="_blank" rel="noopener" style="color:var(--text)">how</a>).<br>2. Make a Notion connection and share the template with it.<br>3. Paste the connection’s secret here:</p>
+      <input class="fsu-in" id="fsuTok" placeholder="Paste the secret (starts ntn_)"><p class="fsu-sm" style="margin-top:6px">Then link each project to its production in Library › Notion.</p></div>
+    <div class="fsu-err" id="fsuErr"></div></div>
+  <div class="fsu-foot"><span class="fsu-skip">You can set this up later in Library › Notion.</span><span class="sp"></span><button id="fsuBack">Back</button><button class="primary" id="fsuGo">Continue</button></div>`);
+  $('#fsuNsw').onclick=()=>{FSU.notion=!FSU.notion;$('#fsuNsw').classList.toggle('on',FSU.notion);$('#fsuNbox').hidden=!FSU.notion};
+  $('#fsuBack').onclick=()=>fsuAI();
+  $('#fsuGo').onclick=async()=>{const err=$('#fsuErr');err.textContent='';
+    if(FSU.notion){const t=$('#fsuTok').value.trim();if(!t&&!FSU.notionOk){err.textContent='Paste the secret, or turn the switch off for now.';return}
+      if(t){$('#fsuGo').disabled=true;const r=await api('/api/notion/token',{token:t});$('#fsuGo').disabled=false;if(!r.ok){err.textContent=r.message||'Notion didn’t accept that secret.';return}FSU.notionOk=true}}
+    fsuResolve()}}
+function fsuResolve(){
+  fsuShow(4,`<div class="fsu-body"><h3>Sending selects to DaVinci Resolve</h3><p>First Assist sends your approved clips to Resolve with their names, keywords, ratings and in and out points.</p>
+    ${FSU.resolve?`<p><span class="fsu-st"><i></i>DaVinci Resolve found (free or Studio both work)</span></p><p style="font-size:12.5px">Each time you send, First Assist puts a script in Resolve’s <b>Workspace › Scripts</b> menu called <b>First Assist - Apply Last Send</b>. Run it in Resolve to bring the clips in.</p>`
+      :`<p><span class="fsu-st warn"><i></i>DaVinci Resolve isn’t installed</span></p><p style="font-size:12.5px">You can still sort, tag and approve footage. <a href="https://www.blackmagicdesign.com/products/davinciresolve" target="_blank" rel="noopener" style="color:var(--text)">Get DaVinci Resolve</a> (the free version works) and open it once before your first send.</p>`}</div>
+  <div class="fsu-foot"><span class="sp"></span><button id="fsuBack">Back</button><button class="primary" id="fsuGo">Finish</button></div>`);
+  $('#fsuBack').onclick=()=>fsuNotion();$('#fsuGo').onclick=()=>fsuReady()}
+function fsuReady(){const eng={off:'Off',local:'Local (Ollama)'+(SET.ollama_model?'':': choose a model in Settings › AI'),claude:'Claude'}[SET.ai_engine||'off'];
+  const row=(k,v)=>`<div><span>${k}</span><span>${v}</span></div>`;
+  fsuShow(5,`<div class="fsu-body"><h3>You’re ready to go</h3><div class="fsu-sum">${row('Library',esc(FSU.path))}${row('AI descriptions',esc(eng))}${row('Notion',FSU.notionOk?'<span style="color:#7bd389">Connected</span>':'Off')}
+      ${row('DaVinci Resolve',FSU.resolve?'<span style="color:#7bd389">Found</span>':'Not installed yet')}${row('People recognition','Off. Turn it on in Settings › Faces when you want it (its models, 37 MB, download then).')}</div>
+    <p class="fsu-sm" style="margin-top:10px">To stop First Assist, use <b>Quit</b> at the foot of the section bar. Closing the browser tab leaves it running.</p></div>
+  <div class="fsu-foot"><span class="sp"></span><button class="primary" id="fsuGo">${LIB.projects.length?'Open First Assist':'Make your first project'}</button></div>`);
+  $('#fsuGo').onclick=async()=>{const first=!LIB.projects.length;$('#fsu').hidden=true;await loadLib();if(first)$('#newProj').click()}}
 
 loadLib();
 </script>

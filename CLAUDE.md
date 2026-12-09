@@ -84,6 +84,12 @@ reloads itself when the app is back (the status poll also shows that page if the
 - Dashboard (one project): By episode and By folder (clips, approved, sent).
 - Unlinked projects have no episodes; with one folder they look exactly as before.
 
+## Where the library is, and first-run setup (v1.19, in progress)
+- `library.find_library()` at start-up: a library beside the code folder (`../library`) always wins, so a git copy works as before. Otherwise the library chosen on first run, saved in `~/Library/Application Support/First Assist/settings.json` (`FA_CONFIG_DIR` overrides the folder, for tests). `--library` skips all this.
+- No library yet ("new") or the saved one can't be found ("missing", usually a drive that isn't connected): the server runs in setup mode (`SETUP` in server.py) and refuses every other `/api/` call with 409 until `/api/setup/library` succeeds. Nothing is created until then.
+- The page shows the first-run setup (`#fsu`, `runSetup()` in index.html): library, AI, Notion, Resolve, Ready. Each step uses the normal endpoints. When a missing library comes back, it skips straight to the app.
+- `choose_library()` won't use a folder inside an app bundle, makes a `First Assist Library` folder inside a chosen folder that already holds other things, and checks it can write there.
+
 ## Data model
 
 - `library/library.json`: projects, vocabulary, people, settings, blocked keywords.

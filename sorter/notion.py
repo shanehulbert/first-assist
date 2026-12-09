@@ -230,7 +230,7 @@ def status():
 
 
 # ---------- reading the plan (link a project to a Production) ----------
-# Property names in Shane's Notion system. Kept here, in one place, so they're easy to change.
+# Property names in the First Assist Notion template. Kept here, in one place, so they're easy to change.
 P_PROD = {"name": "Name", "file_code": "File Code", "status": "Status", "series": "Video Series",
           "episodes": "Episodes➚", "scenes": "Scenes", "characters": "Characters ➚"}
 P_EP = {"title": "Episode Title", "num": "Episode #", "production": "Production ⇱"}
