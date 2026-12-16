@@ -6,7 +6,7 @@ Layout on disk (next to the first-assist code folder):
     library/geocache.json           GPS -> place name lookups (one per location)
     library/projects/<id>/catalogue.json, thumbs/, proxies/, moves.json
 """
-import hashlib, json, os, re, shutil, threading, time, urllib.parse, urllib.request
+import copy, hashlib, json, os, re, shutil, threading, time, urllib.parse, urllib.request
 from datetime import datetime
 
 from ingest import VIDEO_EXT, probe, tech_flags, ffmpeg, proxy_encoder, tools, find_tool
@@ -279,13 +279,78 @@ def resolve_dir_of(p):
     return os.path.join(pdir(p["id"]), "_Resolve Import")
 
 
-def create_project(name, source=None, destination=None, mode=None, root=None, sources=None, edit_dir=None, move_loose=False, meta=None):
+# ---------- projects made from a folder template (v1.20) ----------
+# p["folders"] is the folder map: template, version, the path of each role, episodes and content units (each with
+# its 00 Rushes and 01 Selects when Managed). Projects made before v1.20 have no map and use the old 01_Footage names.
+def fmap(p):
+    return (p or {}).get("folders") or None
+
+
+def _inside(path, folder):
+    a, f = os.path.abspath(path or ""), os.path.abspath(folder or "")
+    return bool(folder) and (a == f or a.startswith(f.rstrip(os.sep) + os.sep))
+
+
+def unit_of(p, path):
+    """The content unit (day, scene, event…) a path is in, for a project with a folder map."""
+    best = None
+    for u in (fmap(p) or {}).get("units") or []:
+        if _inside(path, u["path"]) and (not best or len(u["path"]) > len(best["path"])):
+            best = u
+    return best
+
+
+def skip_paths(p):
+    """Folders a scan never goes into: the Resolve Import, project, deliverables and shared folders, and every
+    Selects folder (clips moved there are already known)."""
+    m = fmap(p)
+    if not m:
+        d = p.get("destination")
+        return [d] if d else []
+    roles = m.get("roles") or {}
+    return [roles[k] for k in ("project", "resolve_import", "deliverables", "shared") if roles.get(k)] + \
+        [u["selects"] for u in m.get("units") or [] if u.get("selects")]
+
+
+def selects_for(p, clip):
+    """Where Send moves one Managed Media clip: (selects folder, the folder its sub-folders are kept relative to).
+    Template projects: the 01 Selects beside the 00 Rushes it came from. Older projects: the one destination."""
+    m = fmap(p)
+    if not m:
+        root = next((s for s in sorted(p["sources"], key=len, reverse=True) if _inside(clip["src_dir"], s)), None)
+        return p.get("destination") or "", root
+    u = unit_of(p, clip["src_dir"])
+    if not u or not u.get("selects"):
+        return "", None
+    return u["selects"], (u.get("rushes") if u.get("rushes") and _inside(clip["src_dir"], u["rushes"]) else u["path"])
+
+
+def create_from_template(name, tid, opts, location, meta=None):
+    """Make the folders from a template, then the project pointing at them. Returns (pid, map) or raises ValueError."""
+    import templates as T
+    tpl = folder_templates().get(tid)
+    if not tpl:
+        raise ValueError("Unknown folder template.")
+    o = {**(opts or {}), "name": name}
+    r = T.create(tpl, o, location)
+    if r.get("error"):
+        raise ValueError(r["error"])
+    m = T.folder_map(tpl, o, r["rows"])
+    pid, _ = create_project(name, mode="shoot" if m["managed"] else "archive", sources=T.footage_folders(m),
+                            meta=meta, folders=m)
+    return pid, m
+
+
+def create_project(name, source=None, destination=None, mode=None, root=None, sources=None, edit_dir=None, move_loose=False, meta=None, folders=None):
     """mode "shoot": root is the shoot's folder; footage lives in 01_Footage/00_Rushes, Send moves selects to 01_Selects.
     mode "archive": footage stays where it is (any number of folders); Send moves nothing."""
     entry = {"created": datetime.now().isoformat(timespec="seconds"), "sends": [],
              "meta": {k: str(v).strip() for k, v in (meta or {}).items() if str(v).strip()}}
     moved = 0
-    if mode == "shoot":
+    if folders:  # v1.20: folders already made from a template; nothing here touches the disk
+        entry.update(mode=mode, root=folders["root"], sources=list(sources or []), destination="",
+                     resolve_dir=folders["roles"].get("resolve_import", ""), folders=folders)
+    elif mode == "shoot":
         root = root.rstrip("/")
         rushes, selects = os.path.join(root, "01_Footage", RUSHES), os.path.join(root, "01_Footage", SELECTS)
         rdir = os.path.join(root, "02_Project", "_Resolve Import")
@@ -457,6 +522,8 @@ def icon_url(p, clips):
 def set_mode(pid, mode, root=None):
     """Switch a project between New shoot and From existing footage. Nothing on disk is moved by switching."""
     p = project(pid)
+    if fmap(p) and mode in ("shoot", "archive"):
+        return _set_mode_map(pid, mode)
     if mode == "archive":
         upd = {"mode": "archive", "resolve_dir": resolve_dir_of(p)}
     elif mode == "shoot":
@@ -478,6 +545,45 @@ def set_mode(pid, mode, root=None):
             pr["sources"].append(os.path.join(root, "01_Footage", RUSHES))
         save_lib(lib)
         return {"ok": True, "project": pr}
+
+
+def _set_mode_map(pid, mode):
+    """Template project: Managed gives each content unit a 00 Rushes and 01 Selects (made only where missing, never
+    moving anything) and adds each 00 Rushes as a footage folder unless its unit is already one. Linked just stops
+    moving files. Folders are never removed."""
+    p = project(pid)
+    m = copy.deepcopy(fmap(p))
+    tpl = folder_templates().get(m.get("template")) or {}
+    names = {r["role"]: r["name"] for r in _role_names(tpl.get("tree", []))}
+    if mode == "shoot":
+        for u in m["units"]:
+            if not os.path.isdir(u["path"]):
+                continue
+            for role, default in (("rushes", "00 Rushes"), ("selects", "01 Selects")):
+                if not u.get(role):
+                    u[role] = os.path.join(u["path"], names.get(role, default))
+                if not os.path.isdir(u[role]):
+                    os.mkdir(u[role])
+    m["managed"] = mode == "shoot"
+    with LOCK:
+        lib = load_lib()
+        pr = next(x for x in lib["projects"] if x["id"] == pid)
+        pr.update(mode=mode, folders=m)
+        if mode == "shoot":
+            for u in m["units"]:
+                if u.get("rushes") and os.path.isdir(u["rushes"]) and not any(_inside(u["rushes"], s) for s in pr["sources"]):
+                    pr["sources"].append(u["rushes"])
+        save_lib(lib)
+        return {"ok": True, "project": pr}
+
+
+def _role_names(nodes):
+    out = []
+    for n in nodes:
+        if n.get("role") and not n.get("each") and "{" not in n["name"]:
+            out.append({"role": n["role"], "name": n["name"]})
+        out += _role_names(n.get("kids", []))
+    return out
 
 
 # ---------- Controlled Vocabulary ----------
@@ -705,7 +811,7 @@ def ingest(pid, proxies=True):
         cat = load_cat(pid, removed=True)  # removed clips stay known: a check doesn't bring them back
         known = {(c["src_dir"], c["file"]) for c in cat["clips"].values()}
         cat = load_cat(pid)
-        dest = os.path.abspath(p.get("destination") or "/nonexistent") + os.sep
+        skips = [os.path.abspath(x) for x in skip_paths(p)]
         new, offline = [], []
         for src in p["sources"]:
             if not os.path.isdir(src):
@@ -713,7 +819,7 @@ def ingest(pid, proxies=True):
                 continue
             for root, dirs, files in os.walk(src):  # include subfolders (camera cards, day folders...)
                 dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.lower() not in SKIP_DIRS
-                                 and not (os.path.abspath(os.path.join(root, d)) + os.sep).startswith(dest))
+                                 and not any(_inside(os.path.join(root, d), x) for x in skips))
                 for f in sorted(files):
                     if f.startswith(".") or os.path.splitext(f)[1].lower() not in VIDEO_EXT:
                         continue
@@ -955,9 +1061,9 @@ def send(pid):
     p = project(pid)
     archive = p.get("mode") == "archive"
     dest = p.get("destination")
-    if not archive and not dest:
+    if not archive and not dest and not fmap(p):
         return {"error": "Choose a destination folder first."}
-    if dest and not archive:
+    if dest and not archive and not fmap(p):
         os.makedirs(dest, exist_ok=True)
     batch = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     moved, errors = [], []
@@ -975,10 +1081,13 @@ def send(pid):
                 save_cat(pid, cat)
             continue
         src = clip_path(c)
-        root = next((s for s in sorted(p["sources"], key=len, reverse=True)
-                     if os.path.abspath(c["src_dir"]).startswith(os.path.abspath(s))), None)
+        cdest, root = selects_for(p, c)
+        if not cdest:
+            errors.append(f"{c['file']} isn't inside one of this project's {(fmap(p) or {}).get('unit') or 'content'} folders, "
+                          "so First Assist doesn't know which 01 Selects it belongs in. It was left where it is.")
+            continue
         rel = os.path.relpath(c["src_dir"], root) if root else "."
-        dst = os.path.join(dest, rel, c["file"]) if rel not in (".", "") else os.path.join(dest, c["file"])
+        dst = os.path.join(cdest, rel, c["file"]) if rel not in (".", "") else os.path.join(cdest, c["file"])
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         try:
             how = safe_move(src, dst)
@@ -1326,6 +1435,14 @@ def folder_templates():
             lib["settings"]["folder_templates"] = T.all_templates(lib["settings"])
             save_lib(lib)
         return T.all_templates(lib["settings"])
+
+
+def remember_location(tp, loc):
+    """New Project remembers the last location used for each project type (v1.20)."""
+    with LOCK:
+        lib = load_lib()
+        lib["settings"].setdefault("last_location", {})[tp] = loc
+        save_lib(lib)
 
 
 def update_settings(data):

@@ -610,7 +610,7 @@ function partOf(s,sep){s=clean(s);if(sep==='-')return s.split(/[\s_-]+/).filter(
 const dayLabel=(i,n)=>'D'+String(i).padStart(n>99?3:2,'0');  // mirrors export.day_label
 const dayOf=c=>DAYS[(c.meta.recorded||'').slice(0,10)]||'';
 function autoName(c){const p=proj()||{},ppl=peopleOf(c).filter(x=>x.conf==null||x.conf>=SET.conf_green).map(x=>person(x.id).name),loc=p.location||(((c.location||{}).name)||'').split(',')[0];
-  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:(findScene(eff(c,'scene'),p)||{}).name||eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc,folder:folderName(folderOf(c,p))};
+  const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:(findScene(eff(c,'scene'),p)||{}).name||eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc,folder:folderName(folderOf(c,p),p)};
   const sep=p.name_sep??OPT.default_sep??'_';return (p.name_tokens||OPT.default_tokens||[]).map(t=>partOf(tok[t],sep)).filter(Boolean).join(sep)}
 const clipName=c=>clean(c.review.clip_name)||autoName(c);
 // In/out set by you (not the AI's suggestion): an orange bar along the foot of the thumbnail shows where
@@ -684,7 +684,7 @@ async function renderDash(){const box=$('#dashView');if(!box.classList.contains(
   if(!DASH)box.innerHTML='<div class="pm">Adding things up…</div>';
   DPID=PID;const d=DASH=await api('/api/dashboard'+(DSCOPE==='project'?`?pid=${encodeURIComponent(PID)}`:''));if(!d||d.error){box.innerHTML='<div class="pm">Couldn\'t load the dashboard.</div>';return}
   const all=d.scope==='all',st=d.status||{},n=d.clips,rev=n-(st.unreviewed||0),sel=(st.approved||0)+(st.ingested||0),td=d.todo||{},pl=d.pipeline||{},arch=p&&p.mode==='archive';
-  const sentLbl=all?'Sent or moved':arch?'Sent to Resolve':'Moved to 01_Selects',apprLbl=all?'Approved, to send':'Approved, to send';
+  const sentLbl=all?'Sent or moved':arch?'Sent to Resolve':(p&&p.folders?'Moved to 01 Selects':'Moved to 01_Selects'),apprLbl=all?'Approved, to send':'Approved, to send';
   const review=[[apprLbl||'Approved',st.approved||0,DC.bl,st.approved||0],[sentLbl,st.ingested||0,DC.gr,st.ingested||0],['Rejected',st.rejected||0,DC.rd,st.rejected||0],['To review',st.unreviewed||0,DC.gy,st.unreviewed||0]];
   const todo=(k,label,hint,col)=>{const v=td[k]||0;return `<div class="dtodo ${v?'':'zero'}"><span class="n" style="color:${col}">${v}</span><span class="t"><b>${label}</b><span>${hint}</span>${all&&v?`<div class="pj">${d.projects.filter(x=>(x.todo||{})[k]).map(x=>`<button data-pshow="${k}" data-pid="${esc(x.id)}" title="Open this project and show these clips">${esc(x.name)} <b>${x.todo[k]}</b></button>`).join('')}</div>`:''}</span>${!all&&v?`<button data-show="${k}">Show</button>`:''}</div>`};
   const U=d.usage||{},usage=[['Previews',U.Previews||0,DC.or],['Thumbnails',U.Thumbnails||0,DC.ye],['Face data',U['Face data']||0,DC.gr],['Catalogue',U.Catalogue||0,DC.pu],...(all?[['People and face models',d.shared_bytes||0,DC.te]]:[])].map(u=>[...u,dBytes(u[1])]);
@@ -884,7 +884,10 @@ const FOLDER_COLOURS=['#9aa0a6','#7f95a8','#b0a27a','#8f9f86','#b08d7e','#6f6f6f
 const sameId=(a,b)=>!!a&&!!b&&a.replace(/-/g,'')===b.replace(/-/g,'');
 function folderOf(c,p){p=p||proj()||{};const src=(c.src_dir||'').replace(/\/+$/,'');let best='';
   (p.sources||[]).forEach(s=>{const a=s.replace(/\/+$/,'');if((src===a||src.startsWith(a+'/'))&&a.length>best.replace(/\/+$/,'').length)best=s});return best||c.src_dir||''}
-const folderName=f=>(f||'').replace(/\/+$/,'').split('/').pop()||f||'';
+// a footage folder's name; a template project's Managed footage folder (a day's 00 Rushes) answers with the day (v1.20)
+const folderName=(f,p)=>{p=p||(LIB&&LIB.projects?proj():null);const u=p&&p.folders&&(p.folders.units||[]).find(x=>x.rushes===f||x.path===f);return u?u.name:(f||'').replace(/\/+$/,'').split('/').pop()||f||''};
+const UNITW={day:'day',scene:'scene',event:'event'};
+const selWhere=p=>p&&p.folders?`the 01 Selects in each ${UNITW[p.folders.unit]||'content'} folder`:'01_Selects';
 function folderColour(f,p){const srcs=(p||proj()||{}).sources||[],i=srcs.indexOf(f);return FOLDER_COLOURS[i<0?FOLDER_COLOURS.length-1:i%FOLDER_COLOURS.length]}
 const manyFolders=p=>((p||proj()||{}).sources||[]).length>1;
 const fdot=(f,p)=>`<span class="fadot" style="background:${folderColour(f,p)}"></span>`;
@@ -973,7 +976,7 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
     (LIB.projects.length>1?`<div class="plabel oth">OTHER PROJECTS · ${LIB.projects.length-1}</div>${others.map(x=>projRow(x,false)).join('')||'<div class="pm" style="padding:0 10px">No projects match that search.</div>'}`:'');
   const none='<div class="pm">Open or create a project first.</div>';
   $('#srcMode').innerHTML=!p?'':`<div class="blk"><h5>Footage</h5><div class="mseg2" id="modeSw"><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked Media<span>leaves in place</span></button><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed Media<span>moves selects</span></button></div>
-     <div class="pm" style="margin-top:4px">${p.mode==='archive'?'Linked Media leaves footage where it is.':'Managed Media moves selects to 01_Selects.'}</div></div>`;
+     <div class="pm" style="margin-top:4px">${p.mode==='archive'?'Linked Media leaves footage where it is.':'Managed Media moves selects to '+selWhere(p)+'.'}</div></div>`;
   $('#srcFolders').innerHTML=!p?none:`<div class="blk"><h5>${p.mode==='shoot'?'Rushes folder':'Footage folders'} <span class="pm">${p.sources.length}</span></h5>
        <div class="srcact"><div class="r2"><button id="addSrc">+ Add footage folder</button><button id="rescan">↻ Check for new clips</button></div>
         <button class="rmsel" id="rmSel" disabled><span>Remove selected clips</span><span class="n" id="rmSelN">none selected</span></button>
@@ -1008,11 +1011,12 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
   const rn=$('#renProj');if(rn)rn.onclick=async e=>{e.stopPropagation();const p=proj(),to=(prompt('Rename the project to:',p.name)||'').trim();if(!to||to===p.name)return;
     const res=await api(`/api/p/${PID}/update`,{name:to});if(res.error)return toast(esc(res.error));await refreshLib();renderProjects();renderSend();toast(`Renamed to “${esc(to)}”. Your folders keep their names.`)};
   document.querySelectorAll('#modeSw button').forEach(b=>b.onclick=async e=>{e.stopPropagation();const p=proj(),m=b.dataset.m;if(m===p.mode)return;let root;
-    if(m==='archive'){if(!confirm(`Switch “${p.name}” to Linked Media?\n\nFrom now on Send leaves the files in place: Resolve imports clips from where they are. Clips already moved to 01_Selects stay there.`))return}
+    if(m==='archive'){if(!confirm(`Switch “${p.name}” to Linked Media?\n\nFrom now on Send leaves the files in place: Resolve imports clips from where they are. Clips already moved to ${p.folders?'01 Selects':'01_Selects'} stay there.`))return}
+    else if(p.folders){if(!confirm(`Switch “${p.name}” to Managed Media?\n\nFirst Assist adds 00 Rushes and 01 Selects to each ${UNITW[p.folders.unit]||'content'} folder that doesn't have them (it only adds folders).\n\nFrom now on Send MOVES approved clips into ${selWhere(p)}. Nothing moves until you press Send.`))return}
     else{root=p.root;if(!root||!confirm(`Use this as the project folder?\n\n${root}\n\nCancel to choose a different folder.`)){root=await chooseFolder("Choose the project folder (it gets 01_Footage/00_Rushes and 01_Selects)",p.root||'');if(!root)return}
       if(!confirm(`Switch “${p.name}” to Managed Media?\n\nFrom now on Send MOVES approved clips out of their current folders into\n${root}/01_Footage/01_Selects\n\n`+((p.sources||[]).some(s=>!s.startsWith(root))?'Some of this project\'s footage folders are outside that folder (for example, in your archive). Their approved clips would be moved too.\n\n':'')+'Nothing moves until you press Send.'))return}
     const res=await api(`/api/p/${PID}/mode`,{mode:m,root});if(res.error)return toast(esc(res.error));await refreshLib();renderProjects();renderSend();
-    toast(m==='archive'?'Now Linked Media: Send leaves files in place.':'Now Managed Media: Send moves selects to 01_Selects.')});
+    toast(m==='archive'?'Now Linked Media: Send leaves files in place.':'Now Managed Media: Send moves selects to '+selWhere(proj())+'.')});
   const r=$('#rescan');if(r)r.onclick=e=>{e.stopPropagation();openScan()};
   const rs=$('#rmSel');if(rs)rs.onclick=e=>{e.stopPropagation();openRemove()};
   const sh=$('#rmShow');if(sh)sh.onclick=e=>{e.stopPropagation();RMSHOW=!RMSHOW;renderProjects()};
@@ -1719,10 +1723,10 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
   const arch=p.mode==='archive',todo=ap.length-moved,short=x=>x?esc(x.split('/').slice(-3).join('/')):'';
   const rdir=p.resolve_dir||(p.destination?p.destination+'/_Resolve import':'');
   const lk=nkLink(p),SR=store.get('fs.sendR.'+p.id,true),SN=!!lk&&store.get('fs.sendN.'+p.id,true),st=p.status||{},nrun=st.state==='running'&&st.stage==='Sending to Notion';
-  const btnTx=!SR&&!SN?'Turn on Resolve or Notion':!SR?`Send ${ap.length} select${ap.length===1?'':'s'} to Notion`:(arch?`Send ${ap.length} select${ap.length===1?'':'s'} to Resolve`:p.mode==='shoot'&&todo?`Move ${todo} select${todo===1?'':'s'} to 01_Selects`:'Send approved to Resolve')+(SN?' and Notion':'');
+  const btnTx=!SR&&!SN?'Turn on Resolve or Notion':!SR?`Send ${ap.length} select${ap.length===1?'':'s'} to Notion`:(arch?`Send ${ap.length} select${ap.length===1?'':'s'} to Resolve`:p.mode==='shoot'&&todo?`Move ${todo} select${todo===1?'':'s'} to ${p.folders?'01 Selects':'01_Selects'}`:'Send approved to Resolve')+(SN?' and Notion':'');
   $('#send').innerHTML=`
-   <div class="small" style="margin-bottom:4px;color:${arch?'#8fe0d4':'#d6d3cc'}">${arch?'Linked Media · leaves footage in place':'Managed Media · moves selects to 01_Selects'}</div>
-   <div class="small muted">${arch?`${ap.length} approved`:`${todo} approved to send${moved?` · ${moved} already in 01_Selects`:''}`} · ${ap.length-broll} A-roll, ${broll} B-roll · ${hms(apRuntime(ap))}</div>
+   <div class="small" style="margin-bottom:4px;color:${arch?'#8fe0d4':'#d6d3cc'}">${arch?'Linked Media · leaves footage in place':'Managed Media · moves selects to '+selWhere(p)}</div>
+   <div class="small muted">${arch?`${ap.length} approved`:`${todo} approved to send${moved?` · ${moved} already in ${p.folders?'01 Selects':'01_Selects'}`:''}`} · ${ap.length-broll} A-roll, ${broll} B-roll · ${hms(apRuntime(ap))}</div>
    ${need?`<div class="small" style="color:#f0c64e;margin-top:3px"><span class="dot yellow"></span> ${need} with unconfirmed camera movement <button class="link" id="showNeed">Show them</button></div>`:''}
    <div class="sw ${SR?'on':''}" id="swRes"><span class="tr"></span><span>Send to Resolve</span></div>
    ${lk?`<div class="sw ${SN?'on':''}" id="swNot"><span class="tr"></span><span>Send to Notion <span class="pm">· ${esc(lk.name)}</span></span></div>
@@ -1747,7 +1751,7 @@ function renderSend(){const p=proj();if(!p){$('#send').innerHTML='<div class="mu
     if(!arch&&!p.destination)return toast('Choose a destination folder first.');
     if(!confirm((SN?`Also sending to Notion (${lk.name}).\n\n`:'')+(arch?`Send ${ap.length} approved clip${ap.length===1?'':'s'} to Resolve?\n\nNothing is moved. The Resolve files are written to\n${rdir||'the app library'}`:todo?`Move ${todo} approved clip${todo===1?'':'s'} to\n${p.destination}\n\nand write the Resolve import files? You can undo this afterwards.`:'All approved clips are already in the destination. Rewrite the Resolve import files?')))return;
     const b=$('#sendBtn'),wasAp=$('#fstatus').value==='approved';b.textContent=arch?'Writing files…':'Moving clips…';b.disabled=true;const r=await api(`/api/p/${PID}/send`,{resolve:true,notion:SN});if(r.notion_started)startPoll();await refreshAll();
-    if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to 01_Selects.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':sendScript(r.files)?'<br>'+noScriptMsg(r.files):'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:'')+(wasAp?`<div style="margin-top:8px"><button class="small" id="tsShow">Show ${sentWord()} clips</button></div>`:''),sendScript(r.files)?20000:8000);bindNoScript(r.files);
+    if(r.error)return toast(esc(r.error));toast((r.archive?`Sent ${r.approved} select${r.approved===1?'':'s'}. Nothing was moved.`:`Moved ${r.moved} clip${r.moved===1?'':'s'} to ${selWhere(proj())}.`)+` The Resolve files are in “_Resolve Import”.`+(r.files&&r.files.script_installed?'<br>In Resolve: select your media bin, run <b>Workspace › Scripts › First Assist - Apply Last Send</b>. It imports the clips and writes their metadata.':sendScript(r.files)?'<br>'+noScriptMsg(r.files):'')+(r.errors.length?`<br>${r.errors.map(esc).join('<br>')}`:'')+(wasAp?`<div style="margin-top:8px"><button class="small" id="tsShow">Show ${sentWord()} clips</button></div>`:''),sendScript(r.files)?20000:8000);bindNoScript(r.files);
     const ts=$('#tsShow');if(ts)ts.onclick=()=>{$('#toast').style.display='none';showSentClips()}};
   $('#testExp').onclick=async()=>{const r=await api(`/api/p/${PID}/test-export`,{});if(r.error)return toast(esc(r.error));
     const sh=await api('/api/reveal',{path:r.files.metadata});toast(sh.ok?'Test export written and shown in Finder. Nothing was moved.':'Test export written to:<br><code>'+esc(r.folder)+'</code>',8000)};

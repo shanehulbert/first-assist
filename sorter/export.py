@@ -119,7 +119,7 @@ FOLDER_COLOURS = ["#9aa0a6", "#7f95a8", "#b0a27a", "#8f9f86", "#b08d7e", "#6f6f6
 
 def folder_of(project, clip):
     """The project footage folder (an entry of project["sources"]) a clip came from. Managed Media selects moved to
-    01_Selects keep src_dir, so they still answer with their original folder. Falls back to src_dir itself."""
+    the selects folder keep src_dir, so they still answer with their original folder. Falls back to src_dir itself."""
     src = os.path.abspath(clip.get("src_dir") or "")
     best = ""
     for s in (project or {}).get("sources") or []:
@@ -127,6 +127,15 @@ def folder_of(project, clip):
         if (src == a or src.startswith(a.rstrip(os.sep) + os.sep)) and len(a) > len(best):
             best = s
     return best or clip.get("src_dir") or ""
+
+
+def folder_label(project, folder):
+    """A footage folder's name on screen and in clip names. In a project made from a folder template (v1.20) a
+    Managed Media footage folder is a day's or scene's 00 Rushes, so it answers with the day or scene instead."""
+    for u in ((project or {}).get("folders") or {}).get("units") or []:
+        if folder and folder in (u.get("rushes"), u.get("path")):
+            return u.get("name") or os.path.basename(folder.rstrip(os.sep))
+    return os.path.basename((folder or "").rstrip(os.sep))
 
 
 def folder_colour(project, folder):
@@ -259,7 +268,7 @@ def effective(clip, ctx=None):
            "title": e["title"] or e["scene"], "scene": xs["name"] if xs else e["scene"],
            "shot": e["shot_type"], "day": e["day"], "date": date, "clip": cnum.group(1) if cnum else clip["id"],
            "camera": m.get("camera_id", ""), "reel": m.get("reel", ""), "role": role, "location": loc,
-           "folder": os.path.basename(e["folder"].rstrip(os.sep))}
+           "folder": folder_label(ctx["project"], e["folder"])}
     sep = ctx["sep"]
     auto = sep.join(p for p in (_part(tok.get(t, ""), sep) for t in ctx["tokens"]) if p)
     e["clip_name"] = _clean(rv.get("clip_name")) or auto

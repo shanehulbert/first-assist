@@ -301,24 +301,36 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(T.preview(tpl, data.get("opts") or {}, (data.get("location") or "").rstrip("/")))
         if p == "/api/projects/check":
             return self.send_json(L.check_folder(data.get("root")))
-        if p == "/api/projects" and data.get("mode") in ("shoot", "archive"):
-            name, mode = (data.get("name") or "").strip(), data["mode"]
+        if p == "/api/projects" and (data.get("mode") in ("shoot", "archive") or data.get("template")):
+            name, mode = (data.get("name") or "").strip(), data.get("mode")
             if not name:
                 return self.send_json({"error": "Give the project a name."}, 400)
-            if mode == "shoot" and not os.path.isdir(data.get("root") or ""):
-                return self.send_json({"error": "Choose the project folder."}, 400)
-            srcs = [s for s in data.get("sources") or [] if s]
-            if mode == "archive" and not srcs:
-                return self.send_json({"error": "Add at least one footage folder."}, 400)
-            bad = [s for s in srcs if not os.path.isdir(s)]
-            if bad:
-                return self.send_json({"error": "Can't find: " + "; ".join(bad)}, 400)
-            try:
-                pid, moved = L.create_project(name, mode=mode, root=data.get("root"), sources=srcs,
-                                              edit_dir=(data.get("edit_dir") or "").strip() or None, move_loose=bool(data.get("move_loose")),
-                                              meta=data.get("meta") if isinstance(data.get("meta"), dict) else None)
-            except Exception as e:  # noqa: BLE001
-                return self.send_json({"error": f"Couldn't set up the folders: {e}"}, 400)
+            if data.get("template"):  # v1.20: make the folders from a template, then the project
+                try:
+                    pid, fm = L.create_from_template(name, data["template"], data.get("opts") or {},
+                                                     (data.get("location") or "").rstrip("/"),
+                                                     meta=data.get("meta") if isinstance(data.get("meta"), dict) else None)
+                except ValueError as e:
+                    return self.send_json({"error": str(e)}, 400)
+                moved = 0
+                data.setdefault("shoot_type", (data.get("opts") or {}).get("shoot_type"))
+                L.remember_location(fm["type"], os.path.dirname(fm["root"]))
+                mode = "template"
+            if mode != "template":
+                if mode == "shoot" and not os.path.isdir(data.get("root") or ""):
+                    return self.send_json({"error": "Choose the project folder."}, 400)
+                srcs = [s for s in data.get("sources") or [] if s]
+                if mode == "archive" and not srcs:
+                    return self.send_json({"error": "Add at least one footage folder."}, 400)
+                bad = [s for s in srcs if not os.path.isdir(s)]
+                if bad:
+                    return self.send_json({"error": "Can't find: " + "; ".join(bad)}, 400)
+                try:
+                    pid, moved = L.create_project(name, mode=mode, root=data.get("root"), sources=srcs,
+                                                  edit_dir=(data.get("edit_dir") or "").strip() or None, move_loose=bool(data.get("move_loose")),
+                                                  meta=data.get("meta") if isinstance(data.get("meta"), dict) else None)
+                except Exception as e:  # noqa: BLE001
+                    return self.send_json({"error": f"Couldn't set up the folders: {e}"}, 400)
             # "Start with details from": the other project's clip name settings, client and location
             import export
             carry = data.get("carry") if isinstance(data.get("carry"), dict) else {}
