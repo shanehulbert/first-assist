@@ -849,8 +849,8 @@ def tidy_scenes(pid, engine, st=None):
         cat = L.load_cat(pid)
     clips = sorted(cat["clips"].values(), key=lambda c: (c["meta"].get("recorded", ""), c["file"]))
     import export
-    days = export.shoot_days(clips)
     proj = L.project(pid) or {}
+    days = export.shoot_days(clips, proj)
     planned = [x["name"] for x in export.notion_scenes(proj)]  # linked to Notion: its scenes are fixed anchors
     fixed = sorted({c["review"].get("scene") for c in clips if c["review"].get("scene")} | set(planned))
     groups = {}
@@ -863,7 +863,7 @@ def tidy_scenes(pid, engine, st=None):
         g["n"] += 1
         rec = c["meta"].get("recorded") or ""
         if rec:
-            g["times"].append(f"{days.get(rec[:10], '')} {rec[11:16]}")
+            g["times"].append(f"{export.clip_day(c, days, proj)} {rec[11:16]}")
         if len(g["titles"]) < 3 and c["ai"].get("title"):
             g["titles"].append(c["ai"]["title"])
     if len(groups) < (1 if planned else 2):

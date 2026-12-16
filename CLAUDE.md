@@ -63,6 +63,8 @@ reloads itself when the app is back (the status poll also shows that page if the
   `shoot_type` makes it custom. New projects default to Unscripted. Never change an existing project's tokens.
 - Day labels: `export.day_label()` / `shoot_days()` is the only rule (D01, three digits past 99 days); `tagger` uses it;
   `dayLabel` in index.html mirrors it.
+  v1.20: a clip in a `Day_NN` folder takes that number (`export.clip_day`, `dayOf` in index.html), and a project with
+  `project["days"]` numbers dates by those days, so D03 always means Day_03 (Day_00 → D00). Other projects: unchanged.
 - With a Notion scene, the Scene token is the plain Notion name and SC# the code (no doubling).
 - `project["ai_engine"]` (off/local/claude) overrides `settings.ai_engine` for that project: `library.project_engine()`
   in Python, `engOf()` in the front end. Model choice and keys stay app-wide in Settings › AI describer.
@@ -105,6 +107,7 @@ reloads itself when the app is back (the status poll also shows that page if the
 - Days: `project["days"]` = {"Day_01": "2026-12-09"}, shared by every episode, numbered in date order. The first import starts at Day_01. Later new dates take the next number, a date before Day_01 becomes Day_00, and anything earlier still is held until Shane picks a day. Existing day folders are never renamed. Shoot date = recording time minus `settings.day_start` hours (default 4). Times: ffprobe tags (UTC → local; BWF date + time are local), ExifTool for photos, else the file date.
 - Camera clocks: dates more than 30 days from the median are flagged, and default to the import's busiest date.
 - Safety: a card (volume with DCIM/PRIVATE/AVCHD … at the top) is only ever copied, even with Move. Every copy goes through a hidden `.name.fa-part` file, is read back and compared (blake2b) and then renamed into place. Nothing is overwritten: a clash gets `_2`, and the same name and size already in 02_Media is skipped. Move on the same drive is `os.rename` and can be moved back (the clips are then marked removed). Move from another drive copies and checks, then moves the original into that drive's `.Trashes/<uid>` (or `~/.Trash`), never deleting it. Each import writes `library/projects/<id>/imports/<time>.json`.
+- A stopped or failed import takes back any new day it put no files in.
 - Scans: `_scan_soon` waits for a running check and then runs one more, so every day's clips are added.
 - Also: `project["autocheck"]` {open, every} (default on for list projects): check for new clips when the project opens and every 5 minutes. `folders.tree_list` `loose` lists video outside the footage folders. For loose files only the files go to Import (never the EP folder).
 

@@ -680,7 +680,8 @@ const move=c=>{const s=moveState(c);return s.state==='done'||s.state==='green'?s
 const clean=s=>String(s||'').replace(/[\/\\:*?"<>|%#]/g,'').trim();
 function partOf(s,sep){s=clean(s);if(sep==='-')return s.split(/[\s_-]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');if(sep===' ')return s.replace(/\s+/g,' ');return s.replace(/\s+/g,'-').replace(/_+/g,'-')}
 const dayLabel=(i,n)=>'D'+String(i).padStart(n>99?3:2,'0');  // mirrors export.day_label
-const dayOf=c=>DAYS[(c.meta.recorded||'').slice(0,10)]||'';
+const dayOf=c=>{const m=(c.src_dir||'').split('/').reverse().map(x=>x.match(/^Day_(\d{2,3})$/)).find(Boolean);  // mirrors export.clip_day
+  if(m){const pd=Object.keys((proj()||{}).days||{}).map(k=>+k.slice(4)).filter(n=>!isNaN(n));return dayLabel(+m[1],Math.max(+m[1],...pd))}return DAYS[(c.meta.recorded||'').slice(0,10)]||''};
 function autoName(c){const p=proj()||{},ppl=peopleOf(c).filter(x=>x.conf==null||x.conf>=SET.conf_green).map(x=>person(x.id).name),loc=p.location||(((c.location||{}).name)||'').split(',')[0];
   const tok={project:(nkLink(p)||{}).file_code||p.name,sc:scCode(findScene(eff(c,'scene'),p)),person:ppl[0]||'',title:eff(c,'title')||eff(c,'scene'),scene:(findScene(eff(c,'scene'),p)||{}).name||eff(c,'scene'),shot:eff(c,'shot_type'),day:dayOf(c),date:(c.meta.recorded||'').slice(0,10),clip:(/(C\d{3,4})$/.exec(c.id)||[])[1]||c.id,camera:c.meta.camera_id||'',reel:c.meta.reel||'',role:role(c),location:loc,folder:folderName(folderOf(c,p),p)};
   const sep=p.name_sep??OPT.default_sep??'_';return (p.name_tokens||OPT.default_tokens||[]).map(t=>partOf(tok[t],sep)).filter(Boolean).join(sep)}
@@ -1116,7 +1117,7 @@ async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opene
   renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);loadFld(true);{const p=proj();if(p&&acOf(p).open)autoCheck(id)}
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
-  const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
+  const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};const pdy=(proj()||{}).days||{},pdk=Object.keys(pdy).filter(k=>!isNaN(+k.slice(4)));if(pdk.length){const n=Math.max(...pdk.map(k=>+k.slice(4)));pdk.forEach(k=>DAYS[pdy[k]]=dayLabel(+k.slice(4),n))}else ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
   buildFilters();render();renderSend()}
 // ---------- v1.18 two-way Notion sync: indicator, Sync now, log, changed-in-Notion dots ----------
 const SLUG_TIMES=['MORNING','MIDDAY','AFTERNOON','EVENING','UNKNOWN','NIGHT'];

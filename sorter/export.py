@@ -61,10 +61,30 @@ def day_label(i, total):
     return f"D{i:0{3 if total > 99 else 2}d}"
 
 
-def shoot_days(clips):
-    """Shoot Day per recording date: D01 = the earliest date in the project."""
+def shoot_days(clips, project=None):
+    """Shoot Day per recording date: D01 = the earliest date in the project.
+    v1.20: a project with Day folders from Import (project["days"], {"Day_03": "2026-12-14"}) uses their numbers
+    instead, so D03 always means Day_03; a clip inside a Day_NN folder takes that day (clip_day)."""
+    pd = (project or {}).get("days") or {}
+    if pd:
+        n = max([int(k[4:]) for k in pd if k[4:].isdigit()] or [0])
+        return {d: day_label(int(k[4:]), n) for k, d in pd.items() if k[4:].isdigit()}
     dates = sorted({(c["meta"].get("recorded") or "")[:10] for c in clips if c["meta"].get("recorded")})
     return {d: day_label(i, len(dates)) for i, d in enumerate(dates, 1)}
+
+
+DAY_DIR = re.compile(r"^Day_(\d{2,3})$")
+
+
+def clip_day(clip, days, project=None):
+    """The Day token for one clip: its Day_NN folder when it sits in one, else its recording date's day."""
+    for part in reversed((clip.get("src_dir") or "").split("/")):
+        mt = DAY_DIR.match(part)
+        if mt:
+            pd = (project or {}).get("days") or {}
+            n = max([int(k[4:]) for k in pd if k[4:].isdigit()] + [int(mt.group(1))])
+            return day_label(int(mt.group(1)), n)
+    return days.get(((clip.get("meta") or {}).get("recorded") or "")[:10], "")
 
 
 def shoot_type_of(project):
@@ -77,7 +97,7 @@ def shoot_type_of(project):
 
 
 def context(project, clips, people=None, settings=None):
-    return {"project": project or {}, "days": shoot_days(clips), "people": {p["id"]: p["name"] for p in people or []},
+    return {"project": project or {}, "days": shoot_days(clips, project), "people": {p["id"]: p["name"] for p in people or []},
             "tokens": (project or {}).get("name_tokens") or DEFAULT_TOKENS,
             "sep": (project or {}).get("name_sep", DEFAULT_SEP), "settings": {**DEFAULT_SETTINGS, **(settings or {})}}
 
@@ -257,7 +277,7 @@ def effective(clip, ctx=None):
     loc = ctx["project"].get("location") or ((clip.get("location") or {}).get("name") or "").split(",")[0]
     e = {"description": pick("description") or "", "scene": pick("scene") or "", "title": pick("title") or "",
          "keywords": pick("keywords") or [], "shot_type": pick("shot_type") or "", "angle": pick("angle") or "",
-         "movement": movement or "", "day": ctx["days"].get(date, ""), "date": date, "people": people,
+         "movement": movement or "", "day": clip_day(clip, ctx["days"], ctx["project"]), "date": date, "people": people,
          "in": i, "out": o, "role": role, "rating": rv.get("rating", 0), "status": status, "notes": rv.get("notes", "")}
     cnum = re.search(r"(C\d{3,4})$", clip["id"])  # camera clip number (Blackmagic/ARRI style), else the file name
     link = ctx["project"].get("notion") or {}

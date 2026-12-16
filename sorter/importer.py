@@ -520,6 +520,7 @@ def _run(pid, data, pl, job):
             job["stage"] = "Making folders"
             FD.action(pid, {"op": "make", "code": code})
         # days are saved before copying, so a stopped import keeps its numbering
+        before = dict((L.project(pid) or {}).get("days") or {})
         _save_days(pid, pl["proposed_days"])
         todo = [x for x in pl["files"] if not x["skip"] and not x.get("held")]
         by_day = {}
@@ -566,6 +567,12 @@ def _run(pid, data, pl, job):
         _write_record(pid, rec)
         job["record"] = rec["time"]
         job["moved_back_ok"] = any(f.get("op") == "rename" and f.get("ok") for f in rec["files"])
+        if job["state"] != "done" and "before" in locals():
+            # a day this import added but put nothing in (stopped or failed) is taken back off the list
+            used = {f["day"] for f in rec["files"] if f.get("ok")}
+            keep = {k: v for k, v in pl["proposed_days"].items() if k in before or k in used}
+            if keep != pl["proposed_days"]:
+                _save_days(pid, keep)
         _scan_soon(pid)
 
 
