@@ -522,7 +522,23 @@ def tree_list(pid):
                             "clips": count(s), "files": 0, "empty": True, "exists": False, "made": False, "on": True})
             out.append(missing[-1])
     nxt = {} if tpl.get("light") else {"episode": _next_list_ep(m)}
-    return {"kind": "list", "root": root, "rows": out, "missing": missing, "template": tpl.get("name", ""),
+    # video outside the footage folders (v1.20): loose in 02_Media or an EP folder, or in a folder added in Finder
+    from ingest import VIDEO_EXT
+    isvid = lambda f: os.path.splitext(f)[1].lower() in VIDEO_EXT and not f.startswith(".")
+    loose = []
+    for d in sorted(media):
+        try:
+            fs = sorted(os.path.join(d, f) for f in os.listdir(d) if isvid(f) and os.path.isfile(os.path.join(d, f)))
+        except OSError:
+            fs = []
+        if fs:  # only these files are offered to Import, never the folder (it holds the project's other folders)
+            loose.append({"path": d, "name": os.path.relpath(d, root), "videos": len(fs), "loose": True, "files": fs})
+    for x in out:
+        if x["kind"] == "new":
+            x["videos"] = sum(1 for _, _, fs in os.walk(x["path"]) for f in fs if isvid(f))
+            if x["videos"]:
+                loose.append({"path": x["path"], "name": os.path.relpath(x["path"], root), "videos": x["videos"], "loose": False})
+    return {"kind": "list", "root": root, "rows": out, "missing": missing, "loose": loose, "template": tpl.get("name", ""),
             "source": {"ai": "AI-generated", "camera": "Camera", "both": "AI and camera"}.get((m.get("answers") or {}).get("media"), ""),
             "unit": None, "episodes": [e["name"] for e in m["episodes"]], "next": nxt, "addons": [],
             "new": sum(1 for x in out if x["kind"] == "new"), "managed": False, "light": bool(tpl.get("light"))}

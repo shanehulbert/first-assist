@@ -290,6 +290,11 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .tplr{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:2px 6px;border-radius:5px;min-height:26px}.tplr:hover{background:#1b1b1b}.tplr .car{color:#77746e;cursor:pointer;font-size:10px;text-align:center}
 .tplr .nm{font:12.5px ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tplr.hid .nm{color:#55524d}.tplr .seg button{padding:2px 8px;font-size:11px}
 .npbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.npwhy{color:#f0d27a}
+.impsrc{display:flex;gap:8px;align-items:center;background:#1c1c1c;border:1px solid #2c2c2c;border-radius:8px;padding:7px 9px;margin-bottom:6px;cursor:pointer}.impsrc.on{border-color:#e8e6e1}.impsrc .x{flex:1;min-width:0}.impsrc b{display:block;font-size:12.5px}.impsrc .pm{word-break:break-all}
+.impday{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:9px;margin-bottom:9px;overflow:hidden}.impday.new{border-color:#4a5d3a}.impday .dh{display:flex;gap:10px;align-items:baseline;padding:8px 11px;cursor:pointer}.impday .dh .nm{font:600 13px ui-monospace,Menlo,monospace}.impday .dh .sp{flex:1}
+.impday .dd{padding:2px 11px 9px 30px;font:12px ui-monospace,Menlo,monospace;color:#c9c6bf}.impday .dd>div{padding:2px 0;display:flex;gap:10px}.impday .dd .c{color:var(--muted);font:11.5px -apple-system,sans-serif;margin-left:auto;text-align:right}.impday .dd .mk{color:#f0d27a}.impday .dd .lt{color:#77746e;font:11.5px -apple-system,sans-serif}
+.npc.nw{border-color:#6f9a4c;color:#a9d08a}.impbar{height:6px;background:#2a2a2a;border-radius:3px;overflow:hidden}.impbar i{display:block;height:100%;background:var(--lib,#a855f7)}
+.impok{background:#14251a;border:1px solid #2e5a3a;color:#a9d08a;border-radius:8px;padding:8px 11px;font-size:12px;margin-bottom:9px;line-height:1.45}#impForm.busy{opacity:.5;pointer-events:none}#impView{min-height:0}.fldwarn select{margin-left:6px;max-width:260px}.fldwarn.impflag{display:block;line-height:1.7}
 body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}.modal.on{display:flex}
 .box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px;max-height:calc(100vh - 40px);overflow-y:auto}
@@ -508,6 +513,22 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
   <div class="view page" id="vocabView"></div>
   <div class="view page" id="peopleView"></div>
   <div class="view page" id="dashView"></div>
+  <div class="view" id="impView">
+   <div class="npph"><h3>Import footage</h3><span class="pm" id="impSub"></span></div>
+   <div class="nppb">
+    <div class="npf" id="impForm">
+     <label>Copy from</label><div id="impCards"></div>
+     <button id="impPick">Choose a folder…</button>
+     <div class="help">Cards that are plugged in are listed: click to choose one or more (a camera and a sound recorder from the same day). iPhone: AirDrop or Image Capture the clips into a folder first, then choose it.</div>
+     <label>How</label><div class="seg nppseg" id="impHow"><button data-h="copy">Copy</button><button data-h="move">Move</button></div>
+     <div class="help" id="impHowTxt"></div>
+     <label>Into episode</label><select class="full" id="impEp"></select>
+     <div id="impOpts"></div>
+    </div>
+    <div class="npprev" id="impPlan"></div>
+   </div>
+   <div class="npfoot"><span class="pm" id="impMsg"></span><span class="sp"></span><button id="impCancel">Cancel</button><button class="primary" id="impGo" disabled>Import</button></div>
+  </div>
   <div class="view" id="tplView">
    <div class="npph"><h3 id="tplName">Template</h3><span class="pm">Settings › Templates</span><span style="flex:1"></span><button id="tplRename">Rename…</button><button id="tplReset">Reset to the built-in list</button><button id="tplBack">Back to clips</button></div>
    <div class="fldbody" id="tplBody"></div>
@@ -689,10 +710,10 @@ function fitAreas(){document.querySelectorAll('textarea.grow').forEach(grow)}
 window.addEventListener('resize',()=>requestAnimationFrame(fitAreas));
 if(window.ResizeObserver){let lastW=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==lastW){lastW=w;requestAnimationFrame(fitAreas)}}).observe(document.getElementById('detail'))}
 function setTab(t){const wasViewer=document.body.classList.contains('viewer');
-  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash'||t==='np'||t==='fld'||t==='tpl');document.body.classList.toggle('npmode',t==='np'||t==='fld'||t==='tpl');$('#newProj').classList.toggle('on',t==='np');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
+  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash'||t==='np'||t==='fld'||t==='tpl'||t==='imp');document.body.classList.toggle('npmode',t==='np'||t==='fld'||t==='tpl'||t==='imp');$('#newProj').classList.toggle('on',t==='np');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
   $('#mbackTx').textContent=t==='people'?'People › Manage all':t==='vocab'?'Vocabulary › Manage all':'';
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-  ['clips','viewer','vocab','people','dash','np','fld','tpl'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));if(!['np','fld','tpl'].includes(t))store.set('fs.tab',t);if(t==='fld')renderFldView();if(t==='tpl')renderTplView();if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
+  ['clips','viewer','vocab','people','dash','np','fld','tpl','imp'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));if(!['np','fld','tpl','imp'].includes(t))store.set('fs.tab',t);if(t==='fld')renderFldView();if(t==='tpl')renderTplView();if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
   const d=$('#detail');
   if(t==='viewer'){if(d.parentNode!==$('#vwMain'))$('#vwMain').appendChild(d);if(!SEL&&LIST.length)select(LIST[0].id);else if(SEL)select(SEL);renderFilm()}
   else if(wasViewer){$('aside.right').appendChild(d);if(SEL)select(SEL)}
@@ -1026,10 +1047,12 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
     (p?`<div class="plabel open">OPEN PROJECT</div>${projRow(p,true)}`:'')+
     (LIB.projects.length>1?`<div class="plabel oth">OTHER PROJECTS · ${LIB.projects.length-1}</div>${others.map(x=>projRow(x,false)).join('')||'<div class="pm" style="padding:0 10px">No projects match that search.</div>'}`:'');
   const none='<div class="pm">Open or create a project first.</div>';
-  $('#srcMode').innerHTML=!p?'':p.folders&&p.folders.kind==='list'?`<div class="blk"><h5>Footage</h5><div class="pm">Linked Media: footage stays where it is. Projects made from your folder list never move or rename files.</div></div>`:`<div class="blk"><h5>Footage</h5><div class="mseg2" id="modeSw"><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked Media<span>leaves in place</span></button><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed Media<span>moves selects</span></button></div>
+  $('#srcMode').innerHTML=!p?'':p.folders&&p.folders.kind==='list'?`<div class="blk"><h5>Footage</h5><div class="pm">Linked Media: Send leaves files where they are. To bring footage in, use Import footage (under Folders): it copies, or moves if you choose, into the project's Day folders.</div></div>`:`<div class="blk"><h5>Footage</h5><div class="mseg2" id="modeSw"><button data-m="archive" class="${p.mode==='archive'?'on':''}">Linked Media<span>leaves in place</span></button><button data-m="shoot" class="${p.mode==='shoot'?'on':''}">Managed Media<span>moves selects</span></button></div>
      <div class="pm" style="margin-top:4px">${p.mode==='archive'?'Linked Media leaves footage where it is.':'Managed Media moves selects to '+selWhere(p)+'.'}</div></div>`;
   $('#srcFolders').innerHTML=!p?none:`<div class="blk"><h5>${p.mode==='shoot'?'Rushes folder':'Footage folders'} <span class="pm">${p.sources.length}</span></h5>
        <div class="srcact"><div class="r2"><button id="addSrc">+ Add footage folder</button><button id="rescan">↻ Check for new clips</button></div>
+        <div class="npt"><div class="x"><b>Check when the project opens</b><span>Looks in the footage folders for new clips each time.</span></div><div class="sw ${acOf(p).open?'on':''}" data-ac="open"><span class="tr"></span></div></div>
+        <div class="npt"><div class="x"><b>Check every 5 minutes</b><span>While the project is open, for clips you copy in Finder.</span></div><div class="sw ${acOf(p).every?'on':''}" data-ac="every"><span class="tr"></span></div></div>
         <button class="rmsel" id="rmSel" disabled><span>Remove selected clips</span><span class="n" id="rmSelN">none selected</span></button>
         <div class="r2"><button id="renProj">✎ Rename project…</button><button class="rmproj" id="rmProj">✕ Remove project…</button></div>
         <div class="pm">Removing clips takes them out of this project only. Files on your drive are never touched.</div></div>
@@ -1069,6 +1092,8 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
     const res=await api(`/api/p/${PID}/mode`,{mode:m,root});if(res.error)return toast(esc(res.error));await refreshLib();renderProjects();renderSend();
     toast(m==='archive'?'Now Linked Media: Send leaves files in place.':'Now Managed Media: Send moves selects to '+selWhere(proj())+'.')});
   const r=$('#rescan');if(r)r.onclick=e=>{e.stopPropagation();openScan()};
+  document.querySelectorAll('[data-ac]').forEach(x=>x.onclick=async e=>{e.stopPropagation();const p=proj(),ac={...acOf(p),[x.dataset.ac]:!x.classList.contains('on')};
+    const res=await api(`/api/p/${PID}/update`,{autocheck:ac});if(res.error)return toast(esc(res.error));await refreshLib();keepScroll(renderProjects)});
   const rs=$('#rmSel');if(rs)rs.onclick=e=>{e.stopPropagation();openRemove()};
   const sh=$('#rmShow');if(sh)sh.onclick=e=>{e.stopPropagation();RMSHOW=!RMSHOW;renderProjects()};
   const ra=$('#rmAll');if(ra)ra.onclick=e=>{e.stopPropagation();restoreClips(null)};
@@ -1088,7 +1113,7 @@ $('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
   FLOAD=true;try{await loadCat()}finally{FLOAD=false}loadFilt();render();
-  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);loadFld(true);
+  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);loadFld(true);{const p=proj();if(p&&acOf(p).open)autoCheck(id)}
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
@@ -1423,9 +1448,13 @@ function renderFldCard(){const box=$('#srcTpl');if(!box)return;const p=proj();
   if(FLD.kind==='list'){const n=(FLD.rows||[]).filter(r=>r.kind==='off').length;
     box.innerHTML=`<div class="blk"><h5>Folders <span class="pm">${esc(FLD.template)}${FLD.source?' · '+esc(FLD.source):''}</span></h5>
       <div class="pm" style="word-break:break-all">${esc(FLD.root)}</div>${fldWarn(true)}
-      <div class="fldadd">${FLD.next&&FLD.next.episode?`<button data-fadd="episode">+ Add episode (${esc(FLD.next.episode)})</button><div class="pm">Makes ${esc(FLD.next.episode)} in 02_Media and 05_Deliverables with the same folders as the others, and adds its footage folders.</div>`:''}
+      <div class="fldadd"><button class="primary" id="fldImp">⤓ Import footage…</button><div class="pm">Copy or move a card or a folder into Day folders.</div><div id="fldRecs"></div>${FLD.next&&FLD.next.episode?`<button data-fadd="episode">+ Add episode (${esc(FLD.next.episode)})</button><div class="pm">Makes ${esc(FLD.next.episode)} in 02_Media and 05_Deliverables with the same folders as the others, and adds its footage folders.</div>`:''}
       <button id="fldOpen">Show all folders</button><div class="pm">${n} folder${n===1?'':'s'} from the template ${n===1?'is':'are'} off and can be switched on there.</div></div></div>`;
-    $('#fldOpen').onclick=openFld;const rv=$('#fldRev');if(rv)rv.onclick=openFld;
+    $('#fldOpen').onclick=openFld;const rv=$('#fldRev');if(rv)rv.onclick=openFld;$('#fldImp').onclick=()=>openImport();
+    const days=Object.entries(p.days||{}).sort((a,b)=>a[1].localeCompare(b[1]));
+    impRecords().then(rs=>{const el=$('#fldRecs');if(!el)return;const r=rs[0];
+      el.innerHTML=(days.length?`<div class="pm" style="margin-top:4px">Days: ${days.map(([k,v])=>`${esc(k)} ${esc(impDate(v))}`).join(' · ')}</div>`:'')+(r?`<div class="pm" style="margin-top:4px">Last import: ${esc(new Date(r.time).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}, ${r.files} file${r.files===1?'':'s'} into ${esc(r.episode||'')}${r.errors?`, ${r.errors} problem${r.errors===1?'':'s'}`:''}.${r.moved&&!r.moved_back?` <button class="link" id="fldMvBack">Move back ${r.moved} moved file${r.moved===1?'':'s'}</button>`:''}</div>`:'');
+      const mb=$("#fldMvBack");if(mb)mb.onclick=()=>impMoveBack(r.id,r.moved)});
     box.querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>fldDo({op:'add_episode'}));return}
   const eps=FLD.episodes||[],u=fldUnitW(),nx=FLD.next||{};let add='';
   const epSel=eps.length>1&&(u==='day'||u==='scene')?`<select id="fldEp" class="full">${eps.map((e,i)=>`<option value="${i}" ${i===FLDEP?'selected':''}>${esc(e)}</option>`).join('')}</select>`:'';
@@ -1474,10 +1503,101 @@ function renderFldView(){const p=proj();$('#fldCrumb').textContent='Library › 
     if(a==='forget'&&!confirm(`Forget “${nm}”? First Assist stops looking for it. Its clips stay in the project (shown offline), and nothing on the drive changes.`))return;
     fldDo({op:a,path})})}
 $('#fldBack').onclick=()=>setTab('clips');
+// ---------- Import footage (v1.20): copy or move a card or a folder into the project's Day folders ----------
+let IMP=null,IMPPL=null,impTimer=null,impPoll=null;
+const impDate=d=>{if(!d)return'';const t=new Date(d+'T12:00:00');return t.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:t.getFullYear()!==new Date().getFullYear()?'numeric':undefined})};
+const impGB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const impSw=(k,on,fixed,b,d)=>`<div class="npt"><div class="x"><b>${b}</b><span>${d}</span></div><div class="sw ${on?'on':''} ${fixed?'fixed':''}" data-ik="${k}"><span class="tr"></span></div></div>`;
+async function openImport(o){o=o||{};const p=proj();if(!p||!FLD||FLD.kind!=='list'){toast('Import works with projects made from a template in New Project.');return}
+  const r=await api(`/api/p/${PID}/import/sources`,{});const cards=(r&&r.sources)||[];
+  IMP={cards,sel:new Set(o.sources?[]:cards.map(c=>c.path).slice(0,1)),folders:o.sources?[...o.sources]:[],episode:o.episode||(FLD.episodes||[])[0]||'EP01',how:o.how||'',howSet:!!o.how,
+    types:{sound:true,photo:true,other:false},days:true,clock:true,assign:{},shut:{},running:false};
+  impAutoHow();IMPPL=null;setTab('imp');impRender();impPlan(0)}
+function impSources(){return [...IMP.sel,...IMP.folders]}
+function impAutoHow(){if(IMP.howSet)return;IMP.how=IMP.folders.length&&!IMP.sel.size?'move':'copy'}
+function impKeep(fn){const a=$('#impForm'),b=$('#impPlan'),x=a.scrollTop,y=b.scrollTop;fn();a.scrollTop=x;b.scrollTop=y}
+function impRender(){impKeep(()=>{const eps=FLD.episodes||[],nx=FLD.next&&FLD.next.episode;
+  $('#impSub').textContent=proj().name;
+  $('#impCards').innerHTML=IMP.cards.map(c=>`<div class="impsrc ${IMP.sel.has(c.path)?'on':''}" data-card="${esc(c.path)}"><div class="x"><b>${esc(c.name)}</b><span class="pm">${esc(c.path)}${c.size?' · '+impGB(c.size):''}</span></div><span class="npc">card</span></div>`).join('')
+    +IMP.folders.map((f,i)=>`<div class="impsrc on"><div class="x"><b>${esc(f.split('/').pop())}</b><span class="pm">${esc(f)}</span></div><span class="npc">${/\.[a-z0-9]{2,5}$/i.test(f)?'file':'folder'}</span><button data-rmf="${i}">Remove</button></div>`).join('')
+    +(!IMP.cards.length&&!IMP.folders.length?'<div class="pm" style="margin-bottom:6px">No camera cards connected. Choose a folder instead.</div>':'');
+  $('#impEp').innerHTML=eps.map(e=>`<option ${e===IMP.episode?'selected':''}>${esc(e)}</option>`).join('')+(nx?`<option value="${esc(nx)}" ${IMP.episode===nx?'selected':''}>+ New episode (${esc(nx)})</option>`:'');
+  document.querySelectorAll('#impHow button').forEach(b=>b.classList.toggle('on',b.dataset.h===IMP.how));
+  const card=IMP.sel.size>0;
+  $('#impHowTxt').innerHTML=IMP.how==='copy'?'Copy leaves the originals where they are.':`Move takes the files out of where they are now. On the same drive it's instant (nothing is copied, and Move back is offered afterwards); from another drive they're copied and checked first, then the originals go to that drive's Bin.${card?' <b>Cards are always copied.</b>':''}`;
+  $('#impOpts').innerHTML='<div class="npsec">Sort by type</div>'+impSw('video',true,true,'Video → 05_Footage','Scanned for clips. Camera sidecar files (Sony XML, THM) go with their clip.')
+    +impSw('sound',IMP.types.sound,false,'Sound → 06_Production Sound','WAV and other audio.'+(IMPPL&&IMPPL.make_names.includes('06_Production Sound')?' That folder is off in this project: Import will make it.':''))
+    +impSw('photo',IMP.types.photo,false,'Photos → 08_Stills','JPG, HEIC and RAW (ARW, CR3, DNG …).'+(IMPPL&&IMPPL.make_names.includes('08_Stills')?' That folder is off in this project: Import will make it.':''))
+    +impSw('other',IMP.types.other,false,'Anything else','Off: left where it is. On: copied with the video. Card system files are never copied.')
+    +'<div class="npsec">Days</div>'+impSw('days',IMP.days,false,'Day folders',`One per shoot date (Day_01, Day_02 …), shared by every episode, from each file's recording time (the file date if there's none). A day starts at ${(SET.day_start??4)}:00 am; change it in Settings › Defaults.`)
+    +impSw('clock',IMP.clock,false,'Check camera clocks','Flags clips dated far from the rest (a camera reset to 2020), so you can put them in the right day.')
+    +'<div class="npsec">Safety</div>'+impSw('check',true,true,'Check every copy','Each file is read back and compared with the original before it counts as copied. Nothing is ever overwritten.')
+    +impSw('skip',true,true,'Skip files already imported','Same name and size as a file already in the project’s media folders.');
+  $('#impCards').querySelectorAll('[data-card]').forEach(x=>x.onclick=()=>{const k=x.dataset.card;IMP.sel.has(k)?IMP.sel.delete(k):IMP.sel.add(k);impAutoHow();IMP.assign={};impRender();impPlan(0)});
+  $('#impCards').querySelectorAll('[data-rmf]').forEach(b=>b.onclick=e=>{e.stopPropagation();IMP.folders.splice(+b.dataset.rmf,1);impAutoHow();IMP.assign={};impRender();impPlan(0)});
+  $('#impOpts').querySelectorAll('[data-ik]').forEach(x=>x.onclick=()=>{if(x.classList.contains('fixed'))return;const k=x.dataset.ik,on=!x.classList.contains('on');
+    if(k in IMP.types)IMP.types[k]=on;else IMP[k]=on;impRender();impPlan(0)})});impDraw()}
+function impBody(){return {sources:impSources(),episode:IMP.episode,how:IMP.how,types:IMP.types,days:IMP.days,clock:IMP.clock,assign:IMP.assign}}
+function impPlan(wait=200){clearTimeout(impTimer);if(!impSources().length){IMPPL=null;impDraw();return}
+  $('#impMsg').textContent='Reading the files and their recording times…';$('#impGo').disabled=true;
+  impTimer=setTimeout(async()=>{const want=JSON.stringify(impBody());const r=await api(`/api/p/${PID}/import/plan`,impBody());if(!IMP||want!==JSON.stringify(impBody()))return;
+    IMPPL=r.error?{error:r.error}:r;impKeep(impRender)},wait)}
+function impDraw(){const pl=IMPPL,box=$('#impPlan'),go=$('#impGo'),msg=$('#impMsg');if(IMP.running)return;
+  if(!impSources().length){box.innerHTML='<div class="pm">Choose a card or a folder to copy from.</div>';go.disabled=true;msg.textContent='';return}
+  if(!pl){box.innerHTML='<div class="pm">Reading the files and their recording times…</div>';return}
+  if(pl.error){box.innerHTML=`<div class="fldwarn">${esc(pl.error)}</div>`;go.disabled=true;msg.textContent='';return}
+  const days=pl.days.filter(d=>d.files||d.skipped),pd=pl.proposed_days,nd=days.filter(d=>d.files).length;
+  const opts=g=>Object.entries(pd).filter(([k,v])=>v!==g.date).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${v}" ${g.choice===v?'selected':''}>Put them in ${k} (${esc(impDate(v))})</option>`).join('');
+  let h=`<div class="pm" style="margin-bottom:9px"><b style="color:#e8e6e1">${nd} day${nd===1?'':'s'}</b> · ${pl.count} file${pl.count===1?'':'s'} to ${pl.how==='move'?'bring in':'copy'} (${impGB(pl.bytes)}${pl.moves?`; ${pl.moves} moved`:''}) · ${pl.free?impGB(pl.free)+' free on the drive':''}</div>`;
+  h+=pl.flags.map(g=>g.early?`<div class="fldwarn impflag">${g.count} file${g.count===1?' is':'s are'} dated <b>${esc(impDate(g.date))}</b>, before Day_00. Which day should they go in? <select data-asg="${esc(g.group)}"><option value="">Choose…</option>${opts(g)}</select></div>`
+    :`<div class="fldwarn impflag">Camera clock? <b>${g.count} file${g.count===1?' is':'s are'}</b> dated <b>${esc(impDate(g.date))}</b>, far from the rest. <select data-asg="${esc(g.group)}">${opts(g)}<option value="keep" ${g.choice==='keep'?'selected':''}>Keep ${esc(impDate(g.date))} as their own day</option></select></div>`).join('');
+  h+=days.map(d=>{const k=d.day||'none',shut=IMP.shut[k];return `<div class="impday ${d.new&&d.files?'new':''}"><div class="dh" data-dshut="${esc(k)}"><span>${shut?'▸':'▾'}</span><span class="nm">${esc(d.day||'No day folder')}</span><span>${esc(impDate(d.date))}</span>${d.day?`<span class="npc ${d.new?'nw':''}">${d.new?'new day':'already a day'}</span>`:''}<span class="sp"></span><span class="pm">${d.files?`${d.files} file${d.files===1?'':'s'} · ${impGB(d.bytes)}`:'nothing new'}</span></div>
+     ${shut?'':`<div class="dd">${d.folders.map(f=>`<div class="${f.make?'mk':''}"><span>${esc(f.path)}</span><span class="c">${[f.video&&`${f.video} video`+(f.sidecar?` (+${f.sidecar} sidecar)`:''),f.sound&&`${f.sound} sound`,f.photo&&`${f.photo} photo${f.photo===1?'':'s'}`,f.other&&`${f.other} other`].filter(Boolean).join(', ')}${f.make?' · folder will be made':''}</span></div>`).join('')}
+      ${d.late?`<div class="lt">${d.late} file${d.late===1?'':'s'} recorded after midnight stay${d.late===1?'s':''} in this day (before ${pl.day_start}:00 am)</div>`:''}${d.skipped?`<div class="lt">${d.skipped} already in the project, skipped</div>`:''}</div>`}</div>`}).join('');
+  if(pl.cards_copied)h+='<div class="pm" style="margin:6px 0">Files on a card are copied even with Move: a card is never emptied.</div>';
+  if(pl.new_episode)h+=`<div class="pm" style="margin:6px 0">${esc(pl.episode)} will be made first, with the same folders as the others.</div>`;
+  h+='<div class="pm" style="margin-top:8px">Days are numbered for the whole project in date order, and every episode shares them. Existing day folders are never renamed.</div>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-dshut]').forEach(x=>x.onclick=()=>{const k=x.dataset.dshut;IMP.shut[k]=!IMP.shut[k];impKeep(impDraw)});
+  box.querySelectorAll('[data-asg]').forEach(s=>s.onchange=()=>{if(!s.value)return;IMP.assign[s.dataset.asg]=s.value;impPlan(0)});
+  go.disabled=!pl.ok;go.textContent='Import';
+  msg.className='pm'+(pl.ok?'':' bad');msg.textContent=!pl.count?'Nothing new to import.':pl.held?'Choose a day for the files dated before Day_00.':pl.bytes>=pl.free?'There isn’t enough space on the drive.':
+    `${pl.how==='move'?'Copies or moves':'Copies'} ${pl.count} file${pl.count===1?'':'s'} into ${esc(pl.root.split('/').pop())}. ${pl.how==='move'?'Nothing is deleted: originals from another drive go to its Bin.':'Nothing at the source is changed.'}`}
+async function impStart(){const r=await api(`/api/p/${PID}/import/start`,impBody());if(r.error){toast(esc(r.error),8000);return}
+  IMP.running=true;$('#impGo').textContent='Stop';$('#impGo').disabled=false;$('#impForm').classList.add('busy');impWatch()}
+function impWatch(){clearInterval(impPoll);const pid=PID;impPoll=setInterval(async()=>{const s=await api(`/api/p/${pid}/import/status`,{}).catch(()=>null);if(!s||!IMP)return;
+  const box=$('#impPlan');const pc=s.bytes?Math.round(100*s.bytes_done/s.bytes):(s.total?Math.round(100*s.done/s.total):0);
+  if(s.state==='running'){box.innerHTML=`<div class="pm" style="margin-bottom:6px"><b style="color:#e8e6e1">${s.done} of ${s.total} files</b> · ${impGB(s.bytes_done)} of ${impGB(s.bytes)}${s.seconds_left?` · about ${Math.max(1,Math.round(s.seconds_left/60))} minute${Math.round(s.seconds_left/60)>1?'s':''} left`:''}</div><div class="impbar"><i style="width:${pc}%"></i></div>
+    <div class="pm" style="margin-top:8px">${esc(s.stage||'')}${s.day?' · '+esc(s.day):''}</div>${s.days_done.length?`<div class="pm" style="margin-top:6px">Done: ${s.days_done.map(esc).join(', ')}</div>`:''}
+    <div class="pm" style="margin-top:14px">You can keep working on clips. Clips appear as each day finishes. Don't eject the card or the drive until it's done; if one comes out, Import stops and keeps what's been checked.</div>`;$('#impMsg').textContent='Importing…';return}
+  clearInterval(impPoll);IMP.running=false;$('#impForm').classList.remove('busy');const er=s.errors||[];
+  box.innerHTML=`<div class="${er.length?'fldwarn':'impok'}"><b>${s.done} file${s.done===1?'':'s'} ${s.state==='stopped'?'done before you stopped':'imported and checked'}.</b> ${er.length?er.length+' problem'+(er.length===1?'':'s')+':':'No problems.'}${er.length?'<br>'+er.slice(0,8).map(esc).join('<br>'):''}</div>
+    <div class="pm">${IMPPL&&IMPPL.card?'The card hasn’t been changed. Erase or format it in the camera when you’re ready: First Assist never does.':''}</div>
+    <div class="pm" style="margin-top:8px">A record of this import (each file, where it went, checked) is kept in the project's folder in the library.${s.moved_back_ok?' Files moved on the same drive can be moved back from Library › Source.':''}</div>`;
+  $('#impMsg').textContent=s.state==='stopped'?'Stopped.':'Done.';$('#impGo').textContent='Close';$('#impGo').disabled=false;IMP.done=true;loadFld()},800)}
+$('#impGo').onclick=async()=>{if(!IMP)return;if(IMP.done){setTab('clips');IMP=null;return}if(IMP.running){await api(`/api/p/${PID}/import/stop`,{});return}impStart()};
+$('#impCancel').onclick=()=>{if(IMP&&IMP.running){toast('The import carries on in the background. Its progress shows when you open Import again.');}setTab('clips')};
+$('#impEp').onchange=e=>{IMP.episode=e.target.value;impPlan(0)};
+$('#impHow').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;IMP.how=b.dataset.h;IMP.howSet=true;impRender();impPlan(0)};
+$('#impPick').onclick=async()=>{const pth=await chooseFolder('Choose a folder to import from','');if(!pth)return;if(!IMP.folders.includes(pth))IMP.folders.push(pth);impAutoHow();IMP.assign={};impRender();impPlan(0)};
+// last imports, and Move back, on the Folders card
+async function impRecords(){if(!PID||!FLD||FLD.kind!=='list')return [];const r=await api(`/api/p/${PID}/import/records`,{}).catch(()=>null);return (r&&r.records)||[]}
+async function impMoveBack(id,n){if(!confirm(`Move the ${n} file${n===1?'':'s'} from this import back to where they came from? Their clips leave the project (nothing is deleted). Copies aren't affected.`))return;
+  const r=await api(`/api/p/${PID}/import/move-back`,{id});if(r.error)return toast(esc(r.error),8000);toast(`${r.back} file${r.back===1?'':'s'} moved back.`+(r.left&&r.left.length?' Left alone: '+r.left.map(esc).join('; '):''),10000);loadFld()}
+// check for new clips by itself: when the project opens, and every 5 minutes while it's open (v1.20)
+const acOf=p=>p.autocheck||{open:!!(p.folders&&p.folders.kind==='list'),every:!!(p.folders&&p.folders.kind==='list')};
+async function autoCheck(pid){const n0=Object.keys((await api(`/api/p/${pid}/catalogue`).catch(()=>({clips:{}}))).clips||{}).length;
+  const r=await api(`/api/p/${pid}/rescan`,{quiet:true}).catch(()=>null);if(!r||r.busy)return;
+  for(let i=0;i<600;i++){await new Promise(z=>setTimeout(z,2000));const s=await api(`/api/p/${pid}/status`).catch(()=>null);if(!s||s.state!=='running')break}
+  if(pid!==PID)return;const n1=Object.keys((await api(`/api/p/${pid}/catalogue`).catch(()=>({clips:{}}))).clips||{}).length;
+  if(n1>n0)toast(`⤓ <b>${n1-n0} new clip${n1-n0===1?'':'s'}</b> found in the footage folders and added.`,8000)}
+setInterval(()=>{const p=proj();if(PID&&p&&acOf(p).every&&!STOPPED)autoCheck(PID)},300000);
+
 // Folders view for a project made from a folder list: every folder of its template, made or not, collapsible
 let FLDSHUT={};
 function renderFldListView(body){const rows=FLD.rows||[],kids=p=>rows.some(x=>x.path.startsWith(p+'/')),hid=p=>Object.keys(FLDSHUT).some(s=>FLDSHUT[s]&&p.startsWith(s+'/'));
-  body.innerHTML=fldWarn()+`<div class="fldwarn" style="background:#1c1c1c;border-color:#333;color:#c9c6bf">Switch a folder on to make it now (in every episode for episode folders). Switching off isn't offered: nothing is ever deleted, but an empty folder First Assist made can be removed.</div><div class="fldtree">${rows.filter(r=>!hid(r.path)).map(r=>{const k=r.kind;let ct='',acts='';
+  const lz=FLD.loose||[];
+  body.innerHTML=fldWarn()+(lz.length?`<div class="fldwarn">Found video outside the footage folders. Nothing has been moved.</div>`+lz.map((z,i)=>`<div class="fldr new"><span class="nm"><span class="fn">${esc(z.name)}</span></span><span class="ct">${z.videos} video file${z.videos===1?'':'s'}${z.loose?(z.videos===1?' sits':' sit')+' here directly':''}</span><span class="acts"><button data-lzi="${i}">Import into Day folders…</button>${z.loose?'':`<button data-lza="${i}">Add as footage folder</button>`}</span></div>`).join(''):'')+`<div class="fldwarn" style="background:#1c1c1c;border-color:#333;color:#c9c6bf">Switch a folder on to make it now (in every episode for episode folders). Switching off isn't offered: nothing is ever deleted, but an empty folder First Assist made can be removed.</div><div class="fldtree">${rows.filter(r=>!hid(r.path)).map(r=>{const k=r.kind;let ct='',acts='';
       if(k==='miss'){ct='missing'+(r.clips?` · ${r.clips} clip${r.clips===1?'':'s'}`:'');acts=r.footage?`<button data-fa="find">Find it…</button><button data-fa="forget">Forget</button>`:r.code?`<button data-fa="make">Make again</button>`:''}
       else if(k==='off'){ct='off · keeps its number';acts=`<span class="sw" data-make="${esc(r.code)}" title="Make this folder"><span class="tr"></span></span>`}
       else{ct=k==='new'?'new in Finder'+(r.files?` · ${r.files} file${r.files===1?'':'s'}`:''):r.footage?(r.clips?`${r.clips} clip${r.clips===1?'':'s'}`:r.files?`${r.files} file${r.files===1?'':'s'}`:'empty')+' · footage folder':r.depth?(r.files?`${r.files} file${r.files===1?'':'s'}`:'empty'):'';
@@ -1487,6 +1607,8 @@ function renderFldListView(body){const rows=FLD.rows||[],kids=p=>rows.some(x=>x.
       return `<div class="fldr ${k}${r.extra&&!k?' extra':''}" data-p="${esc(r.path)}" data-code="${esc(r.code||'')}"><span class="nm" style="padding-left:${r.depth*18}px"><span class="fg" data-fshut="${esc(r.path)}">${kids(r.path)?(FLDSHUT[r.path]?'▸':'▾'):''}</span><span class="fn">${r.depth?esc(r.name):'<b>'+esc(r.name)+'</b>'}</span></span><span class="ct">${ct}</span><span class="acts">${acts}</span></div>`}).join('')}</div>`;
   body.querySelectorAll('[data-fshut]').forEach(x=>x.onclick=()=>{const p=x.dataset.fshut;if(!kids(p))return;FLDSHUT[p]=!FLDSHUT[p];keepScroll(renderFldView)});
   body.querySelectorAll('[data-make]').forEach(x=>x.onclick=()=>fldDo({op:'make',code:x.dataset.make}));
+  body.querySelectorAll('[data-lzi]').forEach(b=>b.onclick=()=>{const z=lz[+b.dataset.lzi],ep=(z.name.match(/EP\d+/)||[])[0];openImport({sources:z.loose?z.files:[z.path],how:'move',episode:ep})});
+  body.querySelectorAll('[data-lza]').forEach(b=>b.onclick=()=>fldDo({op:'add_footage',path:lz[+b.dataset.lza].path}));
   body.querySelectorAll('[data-fa]').forEach(b=>b.onclick=async()=>{const a=b.dataset.fa,row=b.closest('.fldr'),path=row.dataset.p,nm=path.split('/').pop();
     if(a==='reveal')return api('/api/reveal',{path});
     if(a==='make')return fldDo({op:'make',code:row.dataset.code});
@@ -1649,8 +1771,11 @@ function renderSetLoc(){const box=$('#setLoc');if(!box||box.contains(document.ac
   box.innerHTML=`<div class="blk"><h5>Where new projects' folders are made</h5>
     <div class="pick"><input id="slLoc" value="${esc(SET.default_location||'')}" placeholder="The Video Drive, else the Movies folder"><button id="slPick">Choose…</button></div>
     <div class="pm">New Project starts here (for example /Volumes/Video Drive), then each template remembers the last place you used${Object.keys(last).length?': '+Object.entries(last).map(([k,v])=>`${esc(nm[k]||k)} → ${esc(v)}`).join(' · '):''}.</div>
-    ${SET.default_location?'<button class="link" id="slClr">Back to the Video Drive / Movies folder</button>':''}</div>`;
+    ${SET.default_location?'<button class="link" id="slClr">Back to the Video Drive / Movies folder</button>':''}</div>
+   <div class="blk"><h5>A shoot day starts at</h5><select id="slDay">${[0,1,2,3,4,5,6,7,8].map(h=>`<option value="${h}" ${(SET.day_start??4)===h?'selected':''}>${h===0?'midnight':h+':00 am'}</option>`).join('')}</select>
+    <div class="pm">Import footage makes a Day folder per shoot date. Anything recorded before this time counts as the day before, so a night shoot stays one day.</div></div>`;
   const save=async v=>{SET=(await api('/api/settings',{default_location:v})).settings;TPLS=null;renderSetLoc()};
+  $('#slDay').onchange=async e=>{SET=(await api('/api/settings',{day_start:+e.target.value})).settings;toast('Saved.')};
   $('#slLoc').onchange=e=>save(e.target.value.trim());
   $('#slPick').onclick=async()=>{const pth=await chooseFolder('Choose where new projects\' folders are made',SET.default_location||'');if(pth)save(pth)};
   const c=$('#slClr');if(c)c.onclick=()=>save('')}

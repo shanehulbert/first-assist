@@ -447,7 +447,7 @@ class Handler(BaseHTTPRequestHandler):
         if action == "update":
             if data.get("add_source") and not os.path.isdir(data["add_source"]):
                 return self.send_json({"error": "Can't find that folder."}, 400)
-            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine", "folder_episode", "add_source_episode", "episode_date")})
+            pr = L.update_project(pid, **{k: v for k, v in data.items() if k in ("name", "destination", "add_source", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir", "meta", "shoot_type", "ai_engine", "folder_episode", "add_source_episode", "episode_date", "autocheck")})
             if data.get("add_source"):
                 L.start_ingest(pid)
             return self.send_json(pr)
@@ -552,8 +552,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"count": n, "cost": tagger.estimate(n, data.get("model")), "px": tagger.image_size()})
             return self.send_json(tagger.start(pid, data.get("scope", "untagged"), data.get("ids"), data.get("engine")))
         if action == "rescan":
+            if data.get("quiet") and L.STATUS.get(pid, {}).get("state") == "running":
+                return self.send_json({"ok": True, "busy": True})
             L.start_ingest(pid, include_removed=bool(data.get("include_removed")))
             return self.send_json({"ok": True})
+        if action == "import":  # v1.20 Import footage
+            import importer as IM
+            try:
+                if arg == "plan":
+                    return self.send_json(IM.plan(pid, data))
+                if arg == "start":
+                    return self.send_json(IM.start(pid, data))
+                if arg == "stop":
+                    return self.send_json(IM.stop(pid))
+                if arg == "status":
+                    return self.send_json(IM.status(pid))
+                if arg == "records":
+                    return self.send_json({"records": IM.records(pid)})
+                if arg == "move-back":
+                    return self.send_json(IM.move_back(pid, data.get("id") or ""))
+                if arg == "sources":
+                    return self.send_json({"sources": IM.sources()})
+            except (ValueError, OSError) as e:
+                return self.send_json({"error": str(e)})
+            return self.send_json({"error": "unknown import action"}, 400)
         if action == "remove-clips":  # v1.17: marks them removed; the files are never touched
             return self.send_json(L.remove_clips(pid, [str(i) for i in data.get("ids") or []]))
         if action == "restore-clips":  # ids, or all of them when ids is left out

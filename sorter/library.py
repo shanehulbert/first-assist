@@ -445,6 +445,8 @@ def update_project(pid, **kw):
                     p["sources"].append(v)
             elif k == "meta":
                 p["meta"] = {mk: str(mv).strip() for mk, mv in (v or {}).items() if str(mv).strip()}
+            elif k == "autocheck" and isinstance(v, dict):  # v1.20: check for new clips on open / every 5 minutes
+                p["autocheck"] = {"open": bool(v.get("open")), "every": bool(v.get("every"))}
             elif k in ("name", "destination", "client", "location", "name_tokens", "name_sep", "mode", "resolve_dir"):
                 p[k] = v
                 if k == "name_tokens" and "shoot_type" not in kw:
@@ -1532,6 +1534,11 @@ def update_settings(data):
             lib["settings"]["default_location"] = str(data["default_location"] or "").strip().rstrip("/")
         if "last_template" in data:
             lib["settings"]["last_template"] = str(data["last_template"] or "")
+        if "day_start" in data:  # v1.20 Import: a shoot day starts at this hour (0–12, default 4 am)
+            try:
+                lib["settings"]["day_start"] = max(0, min(12, int(data["day_start"])))
+            except (TypeError, ValueError):
+                pass
         if "ai_auto" in data:
             lib["settings"]["ai_auto"] = bool(data["ai_auto"])
         if "faces_on" in data:
