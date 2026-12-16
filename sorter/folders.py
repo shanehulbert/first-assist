@@ -26,7 +26,7 @@ def _map(pid):
 
 
 def _tpl(m):
-    tpl = L.folder_templates().get(m.get("template"))
+    tpl = L.legacy_template(m)
     if not tpl:
         raise ValueError("This project's folder template can't be found.")
     return tpl
@@ -215,7 +215,7 @@ def tree(pid):
     for x in missing:  # place each missing folder in the tree under its parent
         x.update(kind="miss", depth=os.path.relpath(x["path"], root).count("/") + 1 if _under(x["path"], root) else 1,
                  clips=sum(v for k, v in clips.items() if _under(k, x["path"])))
-    tpl = L.folder_templates().get(m.get("template")) or {}
+    tpl = L.legacy_template(m)
     o = T.options(tpl, _opts(m))
     addons = [{**a, "on": T.addon_on(tpl, o, a["id"]), "forced": T.addon_forced(tpl, o, a["id"])} for a in tpl.get("addons", [])]
     return {"root": root, "rows": out, "missing": missing, "template": tpl.get("name", ""), "type": tpl.get("type", ""),

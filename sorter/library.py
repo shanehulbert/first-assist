@@ -332,6 +332,14 @@ def create_from_template(name, tid, opts, location, meta=None):
     if not tpl:
         raise ValueError("Unknown folder template.")
     o = {**(opts or {}), "name": name}
+    if tpl.get("kind") == "list":  # v1.20 folder lists: Linked Media only, footage is never moved
+        import folderlists as FL
+        r = FL.create(tpl, o, location)
+        if r.get("error"):
+            raise ValueError(r["error"])
+        m = FL.folder_map(tpl, o, r["rows"])
+        pid, _ = create_project(name, mode="archive", sources=[u["path"] for u in m["units"]], meta=meta, folders=m)
+        return pid, m
     r = T.create(tpl, o, location)
     if r.get("error"):
         raise ValueError(r["error"])
@@ -539,6 +547,8 @@ def icon_url(p, clips):
 def set_mode(pid, mode, root=None):
     """Switch a project between New shoot and From existing footage. Nothing on disk is moved by switching."""
     p = project(pid)
+    if fmap(p) and fmap(p).get("kind") == "list" and mode == "shoot":
+        return {"error": "Projects made from your folder list are Linked Media only: footage stays where it is."}
     if fmap(p) and mode in ("shoot", "archive"):
         return _set_mode_map(pid, mode)
     if mode == "archive":
@@ -570,7 +580,7 @@ def _set_mode_map(pid, mode):
     moving files. Folders are never removed."""
     p = project(pid)
     m = copy.deepcopy(fmap(p))
-    tpl = folder_templates().get(m.get("template")) or {}
+    tpl = legacy_template(m)
     names = {r["role"]: r["name"] for r in _role_names(tpl.get("tree", []))}
     if mode == "shoot":
         for u in m["units"]:
@@ -1442,16 +1452,58 @@ def people_usage():
 
 
 def folder_templates():
-    """The folder templates (v1.20), kept in the library settings as `folder_templates`. The built-in ones are
-    written there the first time they're asked for, so they can be edited like any other setting."""
+    """The folder lists New Project offers (v1.20): Studio (Everything), Educational, Family, Documentation. Built
+    into the code (folderlists.py); Settings › Templates saves only what Shane changes, as `folder_lists`."""
+    import folderlists as FL
+    return FL.all_templates(load_lib()["settings"])
+
+
+def legacy_template(m):
+    """The tree template an earlier v1.20 project was made from (Studio Video / Educational / Family, Dec 2026)."""
     import templates as T
+    if m.get("kind") == "list":
+        return m.get("tpl") or {}
+    return copy.deepcopy(T.DEFAULTS.get(m.get("template")) or {})
+
+
+def save_folder_list(tid, data):
+    """Settings › Templates: save a template's folder settings (rule / on / off / hide), its name, or reset it."""
+    import folderlists as FL
+    if tid not in FL.DEFAULTS:
+        raise ValueError("Unknown template.")
     with LOCK:
         lib = load_lib()
-        saved = lib["settings"].get("folder_templates")
-        if not isinstance(saved, dict) or any(t not in saved for t in T.TYPES):
-            lib["settings"]["folder_templates"] = T.all_templates(lib["settings"])
-            save_lib(lib)
-        return T.all_templates(lib["settings"])
+        saved = lib["settings"].setdefault("folder_lists", {})
+        if data.get("reset"):
+            saved.pop(tid, None)
+        else:
+            cur = saved.setdefault(tid, {})
+            if isinstance(data.get("set"), dict):
+                cur["set"] = {k: v for k, v in data["set"].items() if v in ("on", "off", "hide")}
+            if data.get("code") and data.get("mode") in ("rule", "on", "off", "hide"):
+                s = cur.setdefault("set", dict(FL.DEFAULTS[tid].get("set", {})))
+                if data["mode"] == "rule":
+                    s.pop(data["code"], None)
+                else:
+                    s[data["code"]] = data["mode"]
+            if str(data.get("name") or "").strip():
+                cur["name"] = str(data["name"]).strip()
+        if isinstance(data.get("areas"), dict):  # Area → template
+            at = lib["settings"].setdefault("area_templates", {})
+            for a, t in data["areas"].items():
+                if t in FL.DEFAULTS or t == "none":
+                    at[a] = t
+        save_lib(lib)
+        return FL.all_templates(lib["settings"])
+
+
+def base_location(settings=None):
+    """Where the Areas are: the setting, else the Video Drive when it's connected, else the Movies folder."""
+    st = settings if settings is not None else load_lib()["settings"]
+    if st.get("default_location"):
+        return st["default_location"]
+    vd = "/Volumes/Video Drive"
+    return vd if os.path.isdir(vd) else os.path.expanduser("~/Movies")
 
 
 def remember_location(tp, loc):
@@ -1473,8 +1525,10 @@ def update_settings(data):
                 lib["settings"][k] = str(data[k]).strip().strip("/")
         if data.get("ai_engine") in ("off", "local", "claude"):
             lib["settings"]["ai_engine"] = data["ai_engine"]
-        if "default_location" in data:  # v1.20 New Project: where folders are made ("" = ~/Movies)
+        if "default_location" in data:  # v1.20 New Project: where the Areas are ("" = the Video Drive, else ~/Movies)
             lib["settings"]["default_location"] = str(data["default_location"] or "").strip().rstrip("/")
+        if "last_area" in data:
+            lib["settings"]["last_area"] = str(data["last_area"] or "")
         if "ai_auto" in data:
             lib["settings"]["ai_auto"] = bool(data["ai_auto"])
         if "faces_on" in data:

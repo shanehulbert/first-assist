@@ -162,7 +162,13 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as e:
                 return self.send_json({"error": str(e)})
         if p == "/api/templates":  # v1.20 folder templates
-            return self.send_json({"templates": L.folder_templates(), "movies": os.path.expanduser("~/Movies")})
+            import folderlists as FL
+            st = L.load_lib()["settings"]
+            base = L.base_location(st)
+            return self.send_json({"templates": L.folder_templates(), "order": FL.ORDER, "base": base,
+                                   "base_ok": os.path.isdir(base), "movies": os.path.expanduser("~/Movies"),
+                                   "areas": [{"name": a, "template": FL.area_template(st, a)} for a in FL.areas(base)],
+                                   "last_area": st.get("last_area", ""), "area_templates": st.get("area_templates", {})})
         if p == "/api/faces":
             import faces
             return self.send_json({"cv": faces.cv_ok(), "models": faces.models_ready(), "download": faces.DL})
@@ -314,11 +320,16 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/vocab":
             return self.send_json({"vocab": L.vocab_action(data)})
         if p == "/api/templates/preview":  # v1.20: the live folder tree in New Project
-            import templates as T
+            import folderlists as FL
             tpl = L.folder_templates().get(data.get("template") or "studio")
             if not tpl:
                 return self.send_json({"error": "Unknown template."}, 400)
-            return self.send_json(T.preview(tpl, data.get("opts") or {}, (data.get("location") or "").rstrip("/")))
+            return self.send_json(FL.preview(tpl, data.get("opts") or {}, (data.get("location") or "").rstrip("/")))
+        if p == "/api/templates/save":  # Settings › Templates: a folder's Rule/On/Off/Hide, a name, Areas, or reset
+            try:
+                return self.send_json({"templates": L.save_folder_list(data.get("id") or "", data)})
+            except ValueError as e:
+                return self.send_json({"error": str(e)}, 400)
         if p == "/api/projects/check":
             return self.send_json(L.check_folder(data.get("root")))
         if p == "/api/projects" and (data.get("mode") in ("shoot", "archive") or data.get("template")):
@@ -335,6 +346,8 @@ class Handler(BaseHTTPRequestHandler):
                 moved = 0
                 data.setdefault("shoot_type", (data.get("opts") or {}).get("shoot_type"))
                 L.remember_location(fm["type"], os.path.dirname(fm["root"]))
+                if (data.get("opts") or {}).get("area"):
+                    L.update_settings({"last_area": data["opts"]["area"]})
                 if data.get("notion"):  # link the Production chosen in New Project (folders already named from it)
                     import notion
                     try:
