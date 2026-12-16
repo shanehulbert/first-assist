@@ -1231,7 +1231,7 @@ async function chooseFolder(prompt_,current){const r=await api('/api/choose-fold
 // ---------- New Project page (v1.20, layout A): type, folders from a template, location, naming, Notion; live tree ----------
 let NP={mode:'archive',srcs:[],carry:null,shoot:'unscripted',toks:null,sep:'_',ai:null},NPT=null,NPPV=null,NPBACK='clips',npTimer=null;
 $('#newProj').onclick=async()=>{const cur=document.querySelector('.tab.on');NPBACK=cur?cur.dataset.tab:'clips';if(SEC!=='library')showSec('library','project');
-  const t=await api('/api/templates');NPT=t;npReset();setTab('np');$('#npErr').textContent='';$('#npName').focus()};
+  const t=await api('/api/templates').catch(()=>null);if(!t||!t.templates){toast('New Project needs First Assist restarted: press Quit (foot of the section bar), then open First Assist again from the Dock.',10000);return}NPT=t;npReset();setTab('np');$('#npErr').textContent='';$('#npName').focus()};
 $('#npCancel').onclick=()=>setTab(NPBACK||'clips');
 // A new project can start with another project's details: the Project details fields, clip name settings, client and location.
 // The most recently created project is chosen to begin with. Episode # and Episode Name are flagged, as they usually change.
