@@ -341,6 +341,23 @@ def create_from_template(name, tid, opts, location, meta=None):
     return pid, m
 
 
+def set_folder_episodes(pid):
+    """Template project linked to Notion: each footage folder gives its episode's Notion ID (rule 3 of a clip's episode)."""
+    with LOCK:
+        lib = load_lib()
+        pr = next(x for x in lib["projects"] if x["id"] == pid)
+        m = pr.get("folders") or {}
+        ids = {e["name"]: e.get("notion") for e in m.get("episodes", []) if e.get("notion")}
+        fe = pr.setdefault("folder_episodes", {})
+        for u in m.get("units", []):
+            eid = ids.get(u.get("episode"))
+            if eid:
+                for f in (u.get("path"), u.get("rushes")):
+                    if f and f in pr["sources"]:
+                        fe[f] = eid
+        save_lib(lib)
+
+
 def create_project(name, source=None, destination=None, mode=None, root=None, sources=None, edit_dir=None, move_loose=False, meta=None, folders=None):
     """mode "shoot": root is the shoot's folder; footage lives in 01_Footage/00_Rushes, Send moves selects to 01_Selects.
     mode "archive": footage stays where it is (any number of folders); Send moves nothing."""
@@ -1456,6 +1473,8 @@ def update_settings(data):
                 lib["settings"][k] = str(data[k]).strip().strip("/")
         if data.get("ai_engine") in ("off", "local", "claude"):
             lib["settings"]["ai_engine"] = data["ai_engine"]
+        if "default_location" in data:  # v1.20 New Project: where folders are made ("" = ~/Movies)
+            lib["settings"]["default_location"] = str(data["default_location"] or "").strip().rstrip("/")
         if "ai_auto" in data:
             lib["settings"]["ai_auto"] = bool(data["ai_auto"])
         if "faces_on" in data:

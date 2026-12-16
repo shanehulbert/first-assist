@@ -155,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
             import notion
             return self.send_json(notion.status())
         if p == "/api/templates":  # v1.20 folder templates
-            return self.send_json({"templates": L.folder_templates()})
+            return self.send_json({"templates": L.folder_templates(), "movies": os.path.expanduser("~/Movies")})
         if p == "/api/faces":
             import faces
             return self.send_json({"cv": faces.cv_ok(), "models": faces.models_ready(), "download": faces.DL})
@@ -276,6 +276,12 @@ class Handler(BaseHTTPRequestHandler):
             import notion
             notion.save_ids(data.get("ids") or {})
             return self.send_json(notion.status())
+        if p == "/api/notion/pull":  # v1.20 New Project: a Production's episodes and scenes for the folder names (read-only)
+            import notion
+            try:
+                return self.send_json(notion.pull(data.get("production") or ""))
+            except notion.NotionError as e:
+                return self.send_json({"error": e.friendly})
         if p == "/api/notion/productions":
             import notion
             try:
@@ -315,6 +321,13 @@ class Handler(BaseHTTPRequestHandler):
                 moved = 0
                 data.setdefault("shoot_type", (data.get("opts") or {}).get("shoot_type"))
                 L.remember_location(fm["type"], os.path.dirname(fm["root"]))
+                if data.get("notion"):  # link the Production chosen in New Project (folders already named from it)
+                    import notion
+                    try:
+                        L.set_notion(pid, notion.pull(data["notion"]))
+                        L.set_folder_episodes(pid)
+                    except notion.NotionError as e:
+                        data["_notion_error"] = e.friendly
                 mode = "template"
             if mode != "template":
                 if mode == "shoot" and not os.path.isdir(data.get("root") or ""):
@@ -350,7 +363,8 @@ class Handler(BaseHTTPRequestHandler):
             if keep:
                 L.update_project(pid, **keep)
             L.start_ingest(pid)
-            return self.send_json({"id": pid, "moved": moved})
+            return self.send_json({"id": pid, "moved": moved, **({"warning": "The folders and project were made, but "
+                                   "linking to Notion didn't work: " + data["_notion_error"]} if data.get("_notion_error") else {})})
         if p == "/api/projects":
             name = (data.get("name") or "").strip()
             src, dst = (data.get("source") or "").strip(), (data.get("destination") or "").strip()

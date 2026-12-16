@@ -185,9 +185,16 @@ def unit_kind(tpl, o):
 def episodes(tpl, o):
     """[{name, title, notion}] for the episode layer."""
     eps = o.get("episodes")
-    if isinstance(eps, list) and eps:
-        return [{"name": episode_name(i + 1, e.get("title", "")) if not e.get("name") else clean(e["name"]),
-                 "title": e.get("title", ""), "notion": e.get("notion", "")} for i, e in enumerate(eps)]
+    if isinstance(eps, list) and eps:  # from a linked Notion Production: [{num, title, notion}]
+        out = []
+        for i, e in enumerate(eps):
+            n = e.get("num")
+            code = f"EP{n:02d}" if isinstance(n, int) else (f"EP{n}" if n not in (None, "") else f"EP{i + 1:02d}")
+            title = clean(e.get("title", ""))
+            nm = clean(e["name"]) if e.get("name") else (
+                title if title.upper().replace(" ", "").startswith(code) else episode_name(0, title).replace("EP00", code, 1))
+            out.append({"name": nm, "title": title, "notion": e.get("notion", "")})
+        return out
     if tpl.get("type") == "edu":
         n = o["parts"] if o["multi"] else 1
         titles = o.get("titles") or []
@@ -203,8 +210,11 @@ def units(tpl, o, ep_index=0):
         return [day_name(i + 1) for i in range(o["days"])]
     if kind == "scene":
         sc = [s for s in (o.get("scenes") or []) if int(s.get("episode", 0) or 0) == ep_index]
-        if sc:
-            return [scene_name(i + 1, s.get("name", ""), s.get("code", "")) for i, s in enumerate(sc)]
+        if sc:  # from Notion: [{num, name, episode}] -> SC01-Bus
+            def code(s):
+                n = s.get("num")
+                return s.get("code") or (f"SC{n:02d}" if isinstance(n, int) else (f"SC{n}" if n not in (None, "") else ""))
+            return [scene_name(i + 1, s.get("name", ""), code(s)) for i, s in enumerate(sc)]
         return [scene_name(1)] if ep_index == 0 or o.get("episodes") else []
     if kind == "event":
         ev = o.get("events") or [{"date": date.today().isoformat(), "title": ""}]
