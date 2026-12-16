@@ -1315,6 +1315,19 @@ def people_usage():
     return out
 
 
+def folder_templates():
+    """The folder templates (v1.20), kept in the library settings as `folder_templates`. The built-in ones are
+    written there the first time they're asked for, so they can be edited like any other setting."""
+    import templates as T
+    with LOCK:
+        lib = load_lib()
+        saved = lib["settings"].get("folder_templates")
+        if not isinstance(saved, dict) or any(t not in saved for t in T.TYPES):
+            lib["settings"]["folder_templates"] = T.all_templates(lib["settings"])
+            save_lib(lib)
+        return T.all_templates(lib["settings"])
+
+
 def update_settings(data):
     with LOCK:
         lib = load_lib()

@@ -154,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/notion":
             import notion
             return self.send_json(notion.status())
+        if p == "/api/templates":  # v1.20 folder templates
+            return self.send_json({"templates": L.folder_templates()})
         if p == "/api/faces":
             import faces
             return self.send_json({"cv": faces.cv_ok(), "models": faces.models_ready(), "download": faces.DL})
@@ -291,6 +293,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"settings": st})
         if p == "/api/vocab":
             return self.send_json({"vocab": L.vocab_action(data)})
+        if p == "/api/templates/preview":  # v1.20: the live folder tree in New Project
+            import templates as T
+            tpl = L.folder_templates().get(data.get("template") or "studio")
+            if not tpl:
+                return self.send_json({"error": "Unknown template."}, 400)
+            return self.send_json(T.preview(tpl, data.get("opts") or {}, (data.get("location") or "").rstrip("/")))
         if p == "/api/projects/check":
             return self.send_json(L.check_folder(data.get("root")))
         if p == "/api/projects" and data.get("mode") in ("shoot", "archive"):
