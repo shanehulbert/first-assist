@@ -205,6 +205,9 @@ def episodes(tpl, o):
 
 def units(tpl, o, ep_index=0):
     """Unit folder names for one episode."""
+    names = o.get("unit_names")  # a project's own names, rebuilt from its folder map (Library › Source › Folders)
+    if isinstance(names, dict):
+        return list(names.get(str(ep_index)) or [])
     kind = unit_kind(tpl, o)
     if kind == "day":
         return [day_name(i + 1) for i in range(o["days"])]
@@ -353,7 +356,9 @@ def folder_map(tpl, o, rows):
     return {"template": tpl.get("id"), "type": tpl.get("type"), "version": tpl.get("version", VERSION),
             "source": o.get("source", ""), "addons": sorted(k for k, v in o["addons"].items() if v),
             "multi": o["multi"], "managed": o["managed"], "unit": unit_kind(tpl, o),
-            "root": roles.get("production", ""), "roles": roles, "episodes": eps, "units": units_}
+            "root": roles.get("production", ""), "roles": roles, "episodes": eps, "units": units_,
+            "made": [r["abs"] for r in rows if r.get("abs")],  # only these can be renamed or removed, and only when empty
+            "opts": {k: o[k] for k in ("source", "multi", "parts", "addons", "shoot_type") if k in o}}
 
 
 def footage_folders(fmap):

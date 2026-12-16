@@ -273,6 +273,13 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .npleg .mg,.nptree .mg::after{font:10px -apple-system,sans-serif;color:#ddd;background:#444;border-radius:3px;padding:0 4px}.nptree .mgn{color:#9a978f}.nptree .mg::after{content:"Managed";margin-left:6px;vertical-align:1px}
 .npleg .ft,.nptree .ft::after{font:10px -apple-system,sans-serif;color:#ddd;border:1px solid #555;border-radius:3px;padding:0 4px}.nptree .ft::after{content:"footage folder";margin-left:6px;vertical-align:1px}.nptree .adb::after{content:"add-on";font:10px -apple-system,sans-serif;color:#1b1408;background:#a855f7;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:1px}
 .npfoot{display:flex;gap:10px;align-items:center;padding:12px 22px;border-top:1px solid #262626}.npfoot .sp{flex:1}.npfoot .err{margin:0;min-height:0}.npfoot #npMsg{font-size:12px}.npfoot #npMsg.bad{color:#f0d27a}
+.fldbody{flex:1;overflow:auto;padding:14px 22px 30px}#fldView{min-height:0}
+.fldtree{font-size:13px}.fldr{display:grid;grid-template-columns:minmax(0,1fr) 190px 340px;gap:14px;align-items:center;padding:3px 8px;border-radius:6px;min-height:26px}.fldr:hover{background:#1c1c1c}
+.fldr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fldr .fg{color:#55524d;margin-right:6px;font-size:10px}.fldr .ct{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.fldr .acts{display:flex;gap:5px;visibility:hidden;justify-content:flex-end}.fldr:hover .acts,.fldr.new .acts,.fldr.miss .acts{visibility:visible}.fldr .acts button{font-size:11px;padding:1px 8px}
+.fldr.new .fn,.fldr.new .ct{color:#f0d27a}.fldr.miss .fn{text-decoration:line-through;color:#c98a8a}.fldr.miss .ct{color:#c98a8a}
+.fldwarn{background:#2a2412;border:1px solid #5a4a1a;color:#f0d27a;border-radius:8px;padding:8px 10px;font-size:12px;margin:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}.fldwarn button{font-size:11.5px}
+.fldadd{display:flex;flex-direction:column;gap:6px;margin-top:8px}.fldrow{display:flex;gap:6px}.fldrow input{flex:1;min-width:0}.fldrow button{flex:none}
 body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}.modal.on{display:flex}
 .box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px;max-height:calc(100vh - 40px);overflow-y:auto}
@@ -369,7 +376,7 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
    <div id="projects"></div>
   </div>
   <div class="tp sec-lib" id="bp-library-source" data-sec="library" data-pan="source">
-   <div class="tband lib">Source</div><div id="srcName"></div><div id="srcMode"></div><div id="srcNaming"></div><div id="srcFolders"></div>
+   <div class="tband lib">Source</div><div id="srcName"></div><div id="srcMode"></div><div id="srcNaming"></div><div id="srcTpl"></div><div id="srcFolders"></div>
   </div>
   <div class="tp sec-lib" id="bp-library-notion" data-sec="library" data-pan="notion">
    <div class="tband lib">Notion</div><div id="nkPanel"></div>
@@ -488,6 +495,10 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
   <div class="view page" id="vocabView"></div>
   <div class="view page" id="peopleView"></div>
   <div class="view page" id="dashView"></div>
+  <div class="view" id="fldView">
+   <div class="npph"><h3>Folders</h3><span class="pm" id="fldCrumb"></span><span style="flex:1"></span><button id="fldBack">Back to clips</button></div>
+   <div class="fldbody" id="fldBody"></div>
+  </div>
   <div class="view" id="npView">
    <div class="npph"><h3>New project</h3><span class="pm">Library › New project</span></div>
    <div class="nppb">
@@ -659,10 +670,10 @@ function fitAreas(){document.querySelectorAll('textarea.grow').forEach(grow)}
 window.addEventListener('resize',()=>requestAnimationFrame(fitAreas));
 if(window.ResizeObserver){let lastW=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==lastW){lastW=w;requestAnimationFrame(fitAreas)}}).observe(document.getElementById('detail'))}
 function setTab(t){const wasViewer=document.body.classList.contains('viewer');
-  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash'||t==='np');document.body.classList.toggle('npmode',t==='np');$('#newProj').classList.toggle('on',t==='np');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
+  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash'||t==='np'||t==='fld');document.body.classList.toggle('npmode',t==='np'||t==='fld');$('#newProj').classList.toggle('on',t==='np');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
   $('#mbackTx').textContent=t==='people'?'People › Manage all':t==='vocab'?'Vocabulary › Manage all':'';
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-  ['clips','viewer','vocab','people','dash','np'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));if(t!=='np')store.set('fs.tab',t);if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
+  ['clips','viewer','vocab','people','dash','np','fld'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));if(t!=='np'&&t!=='fld')store.set('fs.tab',t);if(t==='fld')renderFldView();if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
   const d=$('#detail');
   if(t==='viewer'){if(d.parentNode!==$('#vwMain'))$('#vwMain').appendChild(d);if(!SEL&&LIST.length)select(LIST[0].id);else if(SEL)select(SEL);renderFilm()}
   else if(wasViewer){$('aside.right').appendChild(d);if(SEL)select(SEL)}
@@ -1012,7 +1023,7 @@ function renderProjects(){if(NT===null){NT=false;api('/api/notion').then(r=>{NT=
          <div class="fepr" style="margin-top:8px"><span style="font-size:12px">Which episode is it for?</span><select id="addSrcEp"><option value="">None</option>${(nkLink(p).episodes||[]).map(e=>`<option value="${esc(e.id)}">${esc(epLabel(e))}</option>`).join('')}</select></div>
          <div class="sendrow" style="margin-top:8px;justify-content:flex-end"><button id="addSrcNo">Cancel</button><button class="primary" id="addSrcGo" style="flex:none">Add folder</button></div></div>`:''}
 </div>`;
-  paintRmSel();
+  renderFldCard();paintRmSel();
   $('#nkPanel').innerHTML=!p?none:(nkLib(p)||'<div class="pm">Not linked. To link projects to Notion, connect it first in Settings › Notion.</div>')+(nkLink(p)?'<div class="pm" style="margin-top:8px">This panel links the project. The Notion connection itself (token, databases) is in Settings › Notion.</div>':'');
   const addSrc=async(path,ep)=>{const res=await api(`/api/p/${PID}/update`,{add_source:path,...(ep?{add_source_episode:ep}:{})});ADDSRC=null;if(res.error){renderProjects();return toast(esc(res.error))}await refreshAll();startPoll()};
   const a=$('#addSrc');if(a)a.onclick=async e=>{e.stopPropagation();const path=await chooseFolder('Add a footage folder to this project');if(!path)return;
@@ -1058,7 +1069,7 @@ $('#addPersonSide').onclick=async()=>{const n=prompt('Name of the person:');if(!
 async function openProject(id){PID=id;store.set('fs.pid',id);store.set('fs.opened',{...store.get('fs.opened',{}),[id]:new Date().toISOString()});SEL=null;MSEL=new Set();ANCHOR=null;ACTIVE=new Set(store.get('fs.active.'+id,[]));
   $('#size').value=store.get('fs.size.'+id,210);applySize();
   FLOAD=true;try{await loadCat()}finally{FLOAD=false}loadFilt();render();
-  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);
+  renderSide();$('#detail').className='detail none';$('#detail').innerHTML='Select a clip';SYNC={};paintSync(null);if(nkLink())api(`/api/p/${id}/sync`,{full:true}).then(paintSync);startPoll();showSec(store.get(secKey(),SEC),null,true);loadFld(true);
   if($('#vocabView').classList.contains('on'))renderVocab();if($('#peopleView').classList.contains('on'))renderPeoplePage()}
 async function loadCat(){if(!PID)return;CAT=await api(`/api/p/${PID}/catalogue`);
   const ds=[...new Set(Object.values(CAT.clips).map(c=>(c.meta.recorded||'').slice(0,10)).filter(Boolean))].sort();DAYS={};ds.forEach((d,i)=>DAYS[d]=dayLabel(i+1,ds.length));
@@ -1373,6 +1384,68 @@ $('#npCreate').onclick=async()=>{const meta={};document.querySelectorAll('[data-
   if(NP.how==='make')SET.last_location={...(SET.last_location||{}),[NP.tpl]:(NP.loc||'').trim()};
   setTab('clips');await refreshLib();openProject(r.id);showSec('library','source')};
 
+// ---------- Library › Source › Folders (v1.20, layout D): a template project's folders after Create ----------
+let FLD=null,FLDEP=0;
+// redraw without anything jumping back to the top (Shane's rule): keep every scroll position
+function keepScroll(fn){const els=['#fldBody','.sbody','#npForm','#npPrev'].map(q=>$(q)).filter(Boolean),at=els.map(e=>e.scrollTop);fn();els.forEach((e,i)=>e.scrollTop=at[i])}
+async function loadFld(announce){const p=proj(),pid=PID;if(!p||!p.folders){FLD=null;renderFld();if($('#fldView').classList.contains('on'))setTab('clips');return}
+  const r=await api(`/api/p/${pid}/folders`);if(pid!==PID)return;FLD={...r,pid};if(FLDEP>=(FLD.episodes||[]).length)FLDEP=0;renderFld();
+  const nm=(FLD.missing||[]).length,nn=FLD.new||0;
+  if(announce&&(nm||nn))toast(`In this project's folder: ${[nn?`${nn} new folder${nn===1?'':'s'} in Finder`:'',nm?`${nm} folder${nm===1?'':'s'} missing`:''].filter(Boolean).join(' and ')}. <button class="link" onclick="openFld()">Review</button>`,10000)}
+function openFld(){if(!FLD)return;setTab('fld');showSec('library','source')}
+function renderFld(){keepScroll(()=>{renderFldCard();if($('#fldView').classList.contains('on'))renderFldView()})}
+const fldUnitW=()=>({day:'day',scene:'scene',event:'event'})[FLD.unit]||'';
+function fldWarn(btn){const nm=(FLD.missing||[]).length,nn=FLD.new||0;if(!nm&&!nn)return'';
+  return `<div class="fldwarn">Found ${[nn?`${nn} new folder${nn===1?'':'s'}`:'',nm?`${nm} missing folder${nm===1?'':'s'}`:''].filter(Boolean).join(' and ')}.${btn?'<button id="fldRev">Review</button>':''}</div>`}
+function renderFldCard(){const box=$('#srcTpl');if(!box)return;const p=proj();
+  if(!p||!p.folders||!FLD||FLD.pid!==PID){box.innerHTML='';return}
+  if(FLD.offline||FLD.error){box.innerHTML=`<div class="blk"><h5>Folders</h5><div class="fldwarn">${esc(FLD.why||FLD.error)}</div><button id="fldRe">Check again</button></div>`;$('#fldRe').onclick=()=>loadFld();return}
+  const eps=FLD.episodes||[],u=fldUnitW(),nx=FLD.next||{};let add='';
+  const epSel=eps.length>1&&(u==='day'||u==='scene')?`<select id="fldEp" class="full">${eps.map((e,i)=>`<option value="${i}" ${i===FLDEP?'selected':''}>${esc(e)}</option>`).join('')}</select>`:'';
+  if(u==='day')add+=`${epSel}<button data-fadd="unit">+ Add day (${esc(nx[String(FLDEP)]||'')})</button>`;
+  if(u==='scene')add+=`${epSel}<div class="fldrow"><input id="fldScn" placeholder="Scene name (optional)"><button data-fadd="unit">+ Add scene (${esc(nx[String(FLDEP)]||'')})</button></div>`;
+  if(u==='event')add+=`<div class="fldrow"><input type="date" id="fldEvD" value="${new Date().toISOString().slice(0,10)}"><input id="fldEvT" placeholder="Event name"></div><button data-fadd="unit">+ Add event</button>`;
+  if(nx.episode)add+=`<div class="fldrow"><input id="fldEpT" placeholder="Title (optional)"><button data-fadd="episode">+ Add episode (${esc(nx.episode)})</button></div>`;
+  const ad=FLD.addons||[];
+  box.innerHTML=`<div class="blk"><h5>Folders <span class="pm">${esc(FLD.template)}${FLD.source?' · '+esc(FLD.source):''}</span></h5>
+    <div class="pm" style="word-break:break-all">${esc(FLD.root)}</div>${fldWarn(true)}
+    <div class="fldadd">${add}<button id="fldOpen">Show the folder tree</button></div>
+    ${add?`<div class="pm">Makes the next folder from the template and adds it as a footage folder.</div>`:''}
+    ${ad.length?`<div class="npsec">Add-ons</div>${ad.map(a=>npSw('fa.'+a.id,a.on,a.forced,esc(a.label),esc(a.desc||''))).join('')}<div class="pm">Turning an add-on off never deletes its folders.</div>`:''}</div>`;
+  const ep=$('#fldEp');if(ep)ep.onchange=()=>{FLDEP=+ep.value;renderFld()};
+  $('#fldOpen').onclick=openFld;const rv=$('#fldRev');if(rv)rv.onclick=openFld;
+  box.querySelectorAll('[data-fadd]').forEach(b=>b.onclick=()=>{const k=b.dataset.fadd;
+    if(k==='episode')return fldDo({op:'add_episode',title:($('#fldEpT').value||'').trim()});
+    fldDo({op:'add_unit',episode:FLDEP,...(u==='scene'?{name:($('#fldScn').value||'').trim()}:{}),...(u==='event'?{date:$('#fldEvD').value,title:($('#fldEvT').value||'').trim()}:{})})});
+  box.querySelectorAll('.sw[data-k^="fa."]').forEach(x=>x.onclick=()=>{if(x.classList.contains('fixed'))return;const id=x.dataset.k.slice(3),on=!x.classList.contains('on');
+    if(!on&&!confirm('Stop using this add-on? Its folders stay on the drive (nothing is deleted); First Assist just stops making them for new days, scenes and episodes.'))return;
+    fldDo({op:'addon',id,on})})}
+async function fldDo(body){const r=await api(`/api/p/${PID}/folders`,body);if(r.error){toast(esc(r.error),8000);return r}
+  const n=(r.made||[]).length;if(n)toast(`Made ${n} folder${n===1?'':'s'}.`);await refreshLib();await loadFld();return r}
+function renderFldView(){const p=proj();$('#fldCrumb').textContent='Library › Source › '+(p?p.name:'');const body=$('#fldBody');
+  if(!FLD||FLD.offline||FLD.error){body.innerHTML=`<div class="fldwarn">${esc(FLD?(FLD.why||FLD.error):'Loading…')}</div>`;return}
+  const rows=[...FLD.rows];
+  (FLD.missing||[]).forEach(m=>{const par=m.path.slice(0,m.path.lastIndexOf('/'));let i=rows.findIndex(r=>r.path===par);if(i<0)i=0;
+    let j=i+1;while(j<rows.length&&rows[j].path.startsWith(par+'/')&&rows[j].path.localeCompare(m.path)<0&&rows[j].depth>=m.depth)j++;rows.splice(j,0,m)});
+  const fixed=new Set(['content','resolve_import']);
+  body.innerHTML=fldWarn()+`<div class="fldtree">${rows.map(r=>{const k=r.kind;let ct='',acts='';
+      if(k==='miss'){ct='missing'+(r.clips?` · ${r.clips} clip${r.clips===1?'':'s'}`:'');acts=`<button data-fa="find">Find it…</button><button data-fa="forget">Forget</button>`}
+      else{if(k==='new')ct='new in Finder'+(r.files?` · ${r.files} file${r.files===1?'':'s'}`:'');
+        else if(r.footage)ct=(r.clips?`${r.clips} clip${r.clips===1?'':'s'}`:r.files?`${r.files} file${r.files===1?'':'s'}`:'empty')+' · footage folder';
+        else if(r.depth)ct=r.files?`${r.files} file${r.files===1?'':'s'}`:'empty';
+        if(k==='new')acts=`<button data-fa="add_footage">Add as footage folder</button><button data-fa="ignore">Ignore</button>`;
+        if(r.made&&r.empty&&r.depth&&!fixed.has(r.role))acts+=`<button data-fa="rename">Rename</button><button data-fa="remove">Remove</button>`;
+        acts+=`<button data-fa="reveal">Show in Finder</button>`}
+      return `<div class="fldr ${k}" data-p="${esc(r.path)}"><span class="nm" style="padding-left:${r.depth*18}px">${r.depth?'<span class="fg">▸</span>':''}<span class="fn">${r.depth?esc(r.name):'<b>'+esc(r.name)+'</b>'}</span></span><span class="ct">${ct}</span><span class="acts">${acts}</span></div>`}).join('')}</div>
+    <p class="pm" style="margin-top:12px">Rename and Remove only show on empty folders First Assist made. Folders with footage or files are never moved, renamed or removed from here.</p>`;
+  body.querySelectorAll('[data-fa]').forEach(b=>b.onclick=async()=>{const a=b.dataset.fa,path=b.closest('.fldr').dataset.p,nm=path.split('/').pop();
+    if(a==='reveal')return api('/api/reveal',{path});
+    if(a==='rename'){const to=(prompt(`Rename the empty folder “${nm}” to:`,nm)||'').trim();if(!to||to===nm)return;return fldDo({op:'rename',path,name:to})}
+    if(a==='remove'){if(!confirm(`Remove the empty folder “${nm}”? It has no files in it.`))return;return fldDo({op:'remove',path})}
+    if(a==='find'){const to=await chooseFolder(`Where is “${nm}” now?`,FLD.root);if(!to)return;return fldDo({op:'find',path,new:to})}
+    if(a==='forget'&&!confirm(`Forget “${nm}”? First Assist stops looking for it. Its clips stay in the project (shown offline), and nothing on the drive changes.`))return;
+    fldDo({op:a,path})})}
+$('#fldBack').onclick=()=>setTab('clips');
 // ---------- settings ----------
 function renderAIPanel(){const on=engOf(proj())!=='off';
   $('#aiDesc').innerHTML=`<div class="blk"><h5>How clips are described <span class="pm">all projects</span></h5>

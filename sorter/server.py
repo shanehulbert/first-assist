@@ -154,6 +154,13 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/notion":
             import notion
             return self.send_json(notion.status())
+        m = re.match(r"^/api/p/([^/]+)/folders$", p)
+        if m:  # v1.20: a template project's folders as they are on the drive (new and missing ones marked)
+            import folders as FD
+            try:
+                return self.send_json(FD.tree(m.group(1)))
+            except (ValueError, OSError) as e:
+                return self.send_json({"error": str(e)})
         if p == "/api/templates":  # v1.20 folder templates
             return self.send_json({"templates": L.folder_templates(), "movies": os.path.expanduser("~/Movies")})
         if p == "/api/faces":
@@ -233,6 +240,13 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if p == "/api/choose-folder":
             return self.send_json({"path": mac_choose_folder(data.get("prompt", "Choose a folder"))})
+        m = re.match(r"^/api/p/([^/]+)/folders$", p)
+        if m:  # v1.20 Library › Source › Folders: add, add-ons, rename/remove empty folders, new/missing folders
+            import folders as FD
+            try:
+                return self.send_json(FD.action(m.group(1), data))
+            except (ValueError, OSError) as e:
+                return self.send_json({"error": str(e)})
         if p == "/api/reveal":
             path = data.get("path", "")
             if sys.platform == "darwin" and os.path.exists(path):
