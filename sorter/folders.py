@@ -163,6 +163,8 @@ def _footage(m, u):
 def tree(pid):
     """The project folder as it is on the drive, with what First Assist knows about each folder."""
     p, m = _map(pid)
+    if m.get("kind") == "list":
+        return tree_list(pid)
     root = m["root"]
     if not os.path.isdir(root):
         return {"offline": True, "root": root, "why": f"Can't find {root}. If it's on a drive, check the drive is connected."}
@@ -252,9 +254,14 @@ def _next_names(tpl, m):
 def action(pid, d):
     op = d.get("op")
     p, m = _map(pid)
+    if m.get("kind") == "list":
+        r = action_list(pid, d)
+        if r is not None:
+            return r
+        p, m = _map(pid)
     if not os.path.isdir(m["root"]):
         raise ValueError(f"Can't find {m['root']}. If it's on a drive, check the drive is connected.")
-    tpl = _tpl(m)
+    tpl = _tpl(m) if m.get("kind") != "list" else m["tpl"]
     if op == "add_unit":
         return _add_unit(pid, p, m, tpl, d)
     if op == "add_episode":
@@ -440,3 +447,160 @@ def _find(pid, p, m, path, new):
         L.save_cat(pid, cat)
     L.start_ingest(pid)
     return {"project": pr}
+
+
+# ---------- projects made from a folder list (v1.20, Shane's Everything list) ----------
+def _list_answers(m, episodes=None):
+    a = dict(m.get("answers") or {})
+    a["episodes"] = episodes if episodes is not None else [{"name": e["name"], "notion": e.get("notion", "")} for e in m["episodes"]]
+    if not a["episodes"] and not m["tpl"].get("light"):
+        a["episodes"] = [{"name": "EP01"}]
+    return a
+
+
+def _list_rows(m, st, episodes=None):
+    import folderlists as FL
+    rows = FL.build(m["tpl"], _list_answers(m, episodes), os.path.basename(m["root"]), st)
+    base = os.path.dirname(m["root"])
+    for r in rows:
+        r["abs"] = os.path.join(base, *r["path"])
+    return rows
+
+
+def tree_list(pid):
+    """Every folder of the project's list (made or not), as it is on the drive, plus folders added in Finder."""
+    p, m = _map(pid)
+    root, tpl = m["root"], m["tpl"]
+    if not os.path.isdir(root):
+        return {"offline": True, "kind": "list", "root": root, "why": f"Can't find {root}. If it's on a drive, check the drive is connected."}
+    st = m.get("state") or {}
+    every = {c: True for c, v in st.items() if v != "hide"}
+    rows = _list_rows(m, every)
+    made, sources, ignored = set(_made(m)), set(p["sources"]), set(m.get("ignored", []))
+    clips = {}
+    for c in L.load_cat(pid)["clips"].values():
+        clips[c.get("src_dir", "")] = clips.get(c.get("src_dir", ""), 0) + 1
+    known = {r["abs"] for r in rows}
+    media = {m["roles"].get("content", "")} | {e["path"] for e in m["episodes"]}
+    out, files = [], {}
+    for d, subs, fs in os.walk(root):
+        subs[:] = sorted(x for x in subs if not x.startswith("."))
+        files[d] = len([f for f in fs if f not in JUNK and not f.startswith("._")])
+        if d != root and d not in known and os.path.dirname(d) not in known:
+            subs[:] = []  # inside a folder added in Finder: don't list its insides
+    total = {}
+    for d in sorted(files, key=len, reverse=True):
+        total[d] = total.get(d, 0) + files[d]
+        if d != root and os.path.dirname(d) in files:
+            total[os.path.dirname(d)] = total.get(os.path.dirname(d), 0) + total[d]
+    count = lambda d: sum(v for k, v in clips.items() if _under(k, d))
+    by_parent = {}
+    for d in files:
+        if d != root and d not in known and os.path.dirname(d) in known:
+            by_parent.setdefault(os.path.dirname(d), []).append(d)
+
+    def extras(par):
+        for d in sorted(by_parent.get(par, [])):
+            kind = "new" if par in media and d not in ignored and d not in sources else ""
+            out.append({"path": d, "name": os.path.basename(d), "depth": d.count("/") - root.count("/"), "code": "",
+                        "on": True, "exists": True, "made": False, "footage": d in sources, "kind": kind,
+                        "files": total.get(d, 0), "clips": count(d), "empty": total.get(d, 0) == 0, "extra": True})
+
+    for r in rows:
+        d = r["abs"]
+        on = r is rows[0] or not r["code"] or st.get(r["code"]) is True
+        ex = os.path.isdir(d)
+        kind = "miss" if (d in made and not ex) else ("off" if not ex else "")
+        out.append({"path": d, "name": r["path"][-1], "depth": len(r["path"]) - 1, "code": r["code"], "on": on, "exists": ex,
+                    "made": d in made, "footage": d in sources, "kind": kind, "files": total.get(d, 0), "clips": count(d),
+                    "empty": total.get(d, 0) == 0 and count(d) == 0, "role": r.get("role", ""), "ep": r.get("ep", "")})
+        extras(d)
+    missing = [x for x in out if x["kind"] == "miss"]
+    for s in p["sources"]:
+        if not os.path.isdir(s) and s not in {x["path"] for x in missing}:
+            missing.append({"path": s, "name": os.path.basename(s), "kind": "miss", "depth": 1, "code": "", "footage": True,
+                            "clips": count(s), "files": 0, "empty": True, "exists": False, "made": False, "on": True})
+            out.append(missing[-1])
+    nxt = {} if tpl.get("light") else {"episode": _next_list_ep(m)}
+    return {"kind": "list", "root": root, "rows": out, "missing": missing, "template": tpl.get("name", ""),
+            "source": {"ai": "AI-generated", "camera": "Camera", "both": "AI and camera"}.get((m.get("answers") or {}).get("media"), ""),
+            "unit": None, "episodes": [e["name"] for e in m["episodes"]], "next": nxt, "addons": [],
+            "new": sum(1 for x in out if x["kind"] == "new"), "managed": False, "light": bool(tpl.get("light"))}
+
+
+def _next_list_ep(m):
+    n = max([int(x.group(1)) for x in (re.match(r"EP(\d+)", e["name"]) for e in m["episodes"]) if x] or [0]) + 1
+    return f"EP{n:02d}"
+
+
+def _list_units(m, rows):
+    """Footage folders among newly made rows → the folder map's units. Returns their paths."""
+    import folderlists as FL
+    have = {u["path"] for u in m["units"]}
+    new = []
+    for r in rows:
+        if r.get("footage") and r["abs"] not in have:
+            m["units"].append({"name": (r["ep"] + " " if r.get("ep") else "") + FL.short(r["path"][-1]), "path": r["abs"],
+                               "episode": r.get("ep", ""), "rushes": "", "selects": ""})
+            new.append(r["abs"])
+    return new
+
+
+def _list_make(rows, m):
+    made = []
+    for r in rows[1:]:
+        if os.path.isdir(r["abs"]):
+            continue
+        if os.path.exists(r["abs"]):
+            raise ValueError(f"There's already a file called “{os.path.basename(r['abs'])}” there.")
+        if not os.path.isdir(os.path.dirname(r["abs"])):
+            os.makedirs(os.path.dirname(r["abs"]))
+        os.mkdir(r["abs"])
+        made.append(r)
+    _made(m).extend(r["abs"] for r in made)
+    return made
+
+
+def action_list(pid, d):
+    import folderlists as FL
+    op = d.get("op")
+    p, m = _map(pid)
+    if not os.path.isdir(m["root"]):
+        raise ValueError(f"Can't find {m['root']}. If it's on a drive, check the drive is connected.")
+    st = m.setdefault("state", {})
+    if op == "add_episode":
+        if m["tpl"].get("light"):
+            raise ValueError("This project has no episodes.")
+        name = _next_list_ep(m)
+        rows = [r for r in _list_rows(m, st, episodes=[{"name": name}]) if r.get("ep") == name]
+        if any(os.path.exists(r["abs"]) for r in rows if r.get("role") == "episode"):
+            raise ValueError(f"There's already a {name} folder. Nothing was changed.")
+        made = _list_make([None] + rows, m)
+        for r in rows:
+            if r.get("role") == "episode" and os.path.basename(os.path.dirname(r["abs"])) == "02_Media":
+                m["episodes"].append({"name": name, "path": r["abs"]})
+        new = _list_units(m, rows)
+        pr = _save(pid, m, add_sources=new)
+        L.start_ingest(pid)
+        return {"project": pr, "made": [r["abs"] for r in made]}
+    if op == "make":
+        code = d.get("code") or ""
+        if st.get(code) == "hide" or code not in st:
+            raise ValueError("That folder isn't in this project's template.")
+        st[code] = True
+        c = FL.parent(code)
+        while c:
+            if st.get(c) is not True:
+                st[c] = True
+            c = FL.parent(c)
+        rows = _list_rows(m, st)
+        want = [r for r in rows[1:] if r["code"] == code or (code.startswith(r["code"] + ".") if r["code"] else False)]
+        made = _list_make([None] + want, m)
+        new = _list_units(m, want)
+        pr = _save(pid, m, add_sources=new)
+        if new:
+            L.start_ingest(pid)
+        return {"project": pr, "made": [r["abs"] for r in made]}
+    if op == "rename":
+        raise ValueError("Folders from your list keep their numbered names.")
+    return None  # the rest work the same for every template project
