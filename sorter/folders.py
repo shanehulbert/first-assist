@@ -183,7 +183,7 @@ def tree(pid):
         clips[d] = clips.get(d, 0) + 1
     rows, files, size = [], {}, 0
     for d, subs, fs in os.walk(root, topdown=True):
-        subs[:] = sorted(x for x in subs if not x.startswith("."))
+        subs[:] = sorted(x for x in subs if not x.startswith(".") and x != "_Delete")
         files[d] = len([f for f in fs if f not in JUNK and not f.startswith("._")])
         rows.append(d)
         if len(rows) >= MAX_ROWS:
@@ -484,7 +484,7 @@ def tree_list(pid):
     media = {m["roles"].get("content", "")} | {e["path"] for e in m["episodes"]}
     out, files = [], {}
     for d, subs, fs in os.walk(root):
-        subs[:] = sorted(x for x in subs if not x.startswith("."))
+        subs[:] = sorted(x for x in subs if not x.startswith(".") and x != "_Delete")
         files[d] = len([f for f in fs if f not in JUNK and not f.startswith("._")])
         if d != root and d not in known and os.path.dirname(d) not in known:
             subs[:] = []  # inside a folder added in Finder: don't list its insides

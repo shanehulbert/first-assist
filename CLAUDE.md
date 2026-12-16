@@ -8,7 +8,7 @@ First Assist (called Ingest Sorter until 23 November 2026) is a local macOS app 
 - **Small changes, one at a time.** Commit after each working change with a plain-language message.
 - After Shane confirms a change works, commit and push it to GitHub. Never push untested changes.
 - **Say what was tested and what wasn't.** If you could not see it on screen or run it in Resolve, say so.
-- **Never touch footage.** Don't move, rename or delete anything on the Video Drive or in a footage folder. Test with copies or generated clips in a temp folder.
+- **Never touch footage.** Don't move, rename or delete anything on the Video Drive or in a footage folder. Test with copies or generated clips in a temp folder. (The app itself moves footage only when Shane chooses to: Import's Move, and Move rejected clips to _Delete. It never deletes.)
 - **Never commit personal data.** The library (projects, people, faces, API key) lives outside this folder, in `../library`. Keep real names and personal paths out of code, examples and docs.
 - **Restart rule:** Python changes need the app restarted. Changes to `index.html` only need a browser refresh. Tell him which applies.
 
@@ -110,6 +110,12 @@ reloads itself when the app is back (the status poll also shows that page if the
 - A stopped or failed import takes back any new day it put no files in.
 - Scans: `_scan_soon` waits for a running check and then runs one more, so every day's clips are added.
 - Also: `project["autocheck"]` {open, every} (default on for list projects): check for new clips when the project opens and every 5 minutes. `folders.tree_list` `loose` lists video outside the footage folders. For loose files only the files go to Import (never the EP folder).
+
+## Move rejected clips to _Delete (v1.20, `sorter/cleanup.py`)
+- Filter › Status › Rejected shows **Move N rejected clips to _Delete…** (`#fsDel`, `openDelete`). Works for every project. `_Delete` goes in the project's folder (template projects: `folders.root`; Managed Media: `project["root"]`), otherwise in the footage folder (`project["sources"]` entry) the clip is in. So the move is always `os.rename` on the same drive, keeping the clip's path, with its sidecars (`C0001M01.XML`, THM, LRV). A `_Delete - read me.txt` lists what came from where.
+- **First Assist never deletes.** Shane deletes `_Delete` in Finder. Clips leave the project via `L.remove_clips` (marked removed, never erased). Records live in `library/projects/<id>/deleted/<time>.json`. **Put back** (Library › Source `#srcDel`, and Undo in the message) renames back whatever is still there, restores the clips, and removes the folders it made once they're empty.
+- Left alone, and listed: clips sent to Resolve or Notion (`sent` / `notion`), missing files, files outside the project's folders, and a name already in `_Delete`. Scans skip `_delete` (`SKIP_DIRS`), and the Folders view ignores `_Delete`.
+- `/api/p/<id>/cleanup/{plan,move,status,put-back}`.
 
 ## Data model
 

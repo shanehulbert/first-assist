@@ -576,6 +576,21 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as e:
                 return self.send_json({"error": str(e)})
             return self.send_json({"error": "unknown import action"}, 400)
+        if action == "cleanup":  # v1.20: move rejected clips to _Delete, and put them back
+            import cleanup as CU
+            try:
+                if arg == "plan":
+                    return self.send_json(CU.plan(pid))
+                if arg == "move":
+                    ids = data.get("ids")
+                    return self.send_json(CU.move(pid, None if ids is None else [str(i) for i in ids]))
+                if arg == "status":
+                    return self.send_json(CU.status(pid))
+                if arg == "put-back":
+                    return self.send_json(CU.put_back(pid))
+            except (ValueError, OSError) as e:
+                return self.send_json({"error": str(e)})
+            return self.send_json({"error": "unknown clean-up action"}, 400)
         if action == "remove-clips":  # v1.17: marks them removed; the files are never touched
             return self.send_json(L.remove_clips(pid, [str(i) for i in data.get("ids") or []]))
         if action == "restore-clips":  # ids, or all of them when ids is left out

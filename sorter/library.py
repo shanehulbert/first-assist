@@ -247,7 +247,7 @@ def clip_path(clip):
 
 # ---------- projects and terms ----------
 RUSHES, SELECTS = "00_Rushes", "01_Selects"
-SKIP_DIRS = {"imovie cache", "imovie thumbnails", "_resolve import", "02_project", "03_deliverables"}
+SKIP_DIRS = {"imovie cache", "imovie thumbnails", "_resolve import", "02_project", "03_deliverables", "_delete"}  # _Delete: v1.20 clean-up
 
 
 def loose_videos(root):
