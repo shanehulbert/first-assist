@@ -198,9 +198,9 @@ def areas_and_problem(base):
     try:
         names = os.listdir(base)
     except PermissionError as e:
-        return [], (f"macOS isn't letting First Assist read {base} ({e.strerror}). Open System Settings › Privacy & "
-                    "Security › Files & Folders (or Full Disk Access), allow Python to use Removable Volumes, then "
-                    "Quit First Assist and open it again.")
+        return [], (f"macOS isn't letting First Assist read {base} ({e.strerror}). In System Settings › Privacy & "
+                    "Security › Files & Folders, turn on Removable Volumes for First Assist (or Python). If neither "
+                    "is listed, add First Assist under Full Disk Access with +. Then Quit First Assist and open it again.")
     except OSError as e:
         return [], f"Can't read {base}: {e.strerror or e}."
     found = sorted(d for d in names if re.match(r"\d{2} ", d) and os.path.isdir(os.path.join(base, d)))
