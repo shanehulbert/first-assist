@@ -1467,7 +1467,8 @@ def legacy_template(m):
 
 
 def save_folder_list(tid, data):
-    """Settings › Templates: save a template's folder settings (rule / on / off / hide), its name, or reset it."""
+    """Settings › Templates: save a template's folder settings (rule / on / off), its name, or reset it.
+    {"from": opts} saves what New Project shows now as the template."""
     import folderlists as FL
     if tid not in FL.DEFAULTS:
         raise ValueError("Unknown template.")
@@ -1478,10 +1479,12 @@ def save_folder_list(tid, data):
             saved.pop(tid, None)
         else:
             cur = saved.setdefault(tid, {})
+            if isinstance(data.get("from"), dict):
+                cur["set"] = FL.set_from(FL.all_templates(lib["settings"])[tid], data["from"])
             if isinstance(data.get("set"), dict):
-                cur["set"] = {k: v for k, v in data["set"].items() if v in ("on", "off", "hide")}
-            if data.get("code") and data.get("mode") in ("rule", "on", "off", "hide"):
-                s = cur.setdefault("set", dict(FL.DEFAULTS[tid].get("set", {})))
+                cur["set"] = {k: v for k, v in data["set"].items() if v in ("on", "off")}
+            if data.get("code") and data.get("mode") in ("rule", "on", "off"):
+                s = cur.setdefault("set", dict(FL.all_templates(lib["settings"])[tid].get("set", {})))
                 if data["mode"] == "rule":
                     s.pop(data["code"], None)
                 else:

@@ -1,8 +1,10 @@
 """Folder lists for new projects (v1.20): Shane's Everything list, and templates that switch folders off.
 
 The master list is every folder a project could need, each with a fixed code and number. A template never
-renumbers anything: it sets each folder to "rule" (follow its include_when), "on", "off" or "hide" (not offered).
-Studio uses the whole list; Educational and Family hide some of it; Documentation is its own short list.
+renumbers anything: it sets each folder to "rule" (follow its include_when), "on" or "off". Templates are only
+suggestions: every folder and question is offered in every template, and the person can switch any of them.
+(Older saved settings may say "hide": it is read as "off".) DOC_ROWS is the short list used by Documentation
+projects made before the full list; it stays only so those projects keep working.
 
 include_when:
   always / optional             on / off unless the template or the person says otherwise
@@ -135,10 +137,9 @@ def _rows(raw):
     return [{"code": c, "path": p, "when": w, "resolve": r, "purpose": u} for c, p, w, r, u in raw]
 
 
-def _set(on=(), off=(), hide=()):
+def _set(on=(), off=()):
     s = {c: "on" for c in on}
     s.update({c: "off" for c in off})
-    s.update({c: "hide" for c in hide})
     return s
 
 
@@ -146,23 +147,21 @@ _AI = [c for c, p, w, r, u in MASTER if w == "media=AI"]
 _AE = ["04.02", "04.02.01", "04.02.02", "04.02.03"]
 _LOOK = ["01.01", "01.03", "04.01", "04.03", "06", "06.01"]  # in all of Shane's examples, though "optional"
 
+_DOC_OFF = ["01", "01.02", "01.04", "01.05", "01.09", "02.00", "03", "03.01", "03.02", "04", "04.05", "04.06", "05.EP.07"]
+
+def _tpl(k, name, st):
+    return {"id": k, "kind": "list", "name": name, "version": VERSION, "rows": _rows(MASTER), "footage": FOOTAGE,
+            "resolve": RESOLVE, "set": st}
+
+# Suggestions only. Folders that follow the media source or the number of episodes are left to their rule.
 DEFAULTS = {
-    "studio": {"id": "studio", "kind": "list", "name": "Studio (Everything)", "version": VERSION,
-               "rows": _rows(MASTER), "footage": FOOTAGE, "resolve": RESOLVE,
-               "set": _set(on=_LOOK + ["05.EP.02", "05.EP.03"])},
-    "edu": {"id": "edu", "kind": "list", "name": "Educational", "version": VERSION,
-            "rows": _rows(MASTER), "footage": FOOTAGE, "resolve": RESOLVE,
-            "set": _set(on=_LOOK + ["05.EP.02", "05.EP.03", "05.EP.04"],
-                        hide=_AI + _AE + ["01.08", "03.05", "03.06", "05.EP.05", "05.EP.08", "06.03", "06.05",
-                                          "07.03", "08.05", "08.06"])},
-    "family": {"id": "family", "kind": "list", "name": "Family", "version": VERSION,
-               "rows": _rows(MASTER), "footage": FOOTAGE, "resolve": RESOLVE,
-               "set": _set(on=_LOOK + ["05.EP.03"],
-                           hide=_AI + _AE + ["01.07", "01.08", "01.09", "02.EP.07", "02.EP.10", "03.05", "03.06",
-                                             "04.07", "05.EP.02", "05.EP.04", "05.EP.05", "05.EP.08", "06.02",
-                                             "06.03", "06.05", "07.03", "08.03", "08.05", "08.06", "08.07"])},
-    "doc": {"id": "doc", "kind": "list", "name": "Documentation", "light": True, "version": VERSION,
-            "rows": _rows(DOC_ROWS), "footage": ["01.01", "01.02"], "resolve": "02", "set": {}},
+    "studio": _tpl("studio", "Studio", _set(on=_LOOK + ["05.EP.02", "05.EP.03"])),
+    "edu": _tpl("edu", "Educational", _set(on=_LOOK + ["05.EP.02", "05.EP.03", "05.EP.04"],
+                                           off=["03.05", "05.EP.08", "06.03", "06.05"])),
+    "family": _tpl("family", "Family", _set(on=_LOOK + ["05.EP.03"],
+                                            off=["01.04", "01.05", "03.05", "04.07", "05.EP.07", "05.EP.08", "06.02",
+                                                 "06.03", "06.05"])),
+    "doc": _tpl("doc", "Documentation", _set(on=["05.EP.02", "05.EP.03"], off=_DOC_OFF)),
 }
 ORDER = ("studio", "edu", "family", "doc")
 
@@ -174,7 +173,7 @@ def all_templates(settings):
     for k, v in saved.items():
         if k in out and isinstance(v, dict):
             if isinstance(v.get("set"), dict):
-                out[k]["set"] = dict(v["set"])
+                out[k]["set"] = {c: ("off" if m == "hide" else m) for c, m in v["set"].items()}
             if v.get("name"):
                 out[k]["name"] = v["name"]
     return out
@@ -191,10 +190,21 @@ def area_template(settings, area):
 
 def areas(base):
     """The numbered folders in the base location (02 Studio Video …): the Areas. Read only."""
+    return areas_and_problem(base)[0]
+
+
+def areas_and_problem(base):
+    """(Areas, why they couldn't be read). macOS can refuse an app opened from the Dock access to an external drive."""
     try:
-        return sorted(d for d in os.listdir(base) if re.match(r"\d{2} ", d) and os.path.isdir(os.path.join(base, d)))
-    except OSError:
-        return []
+        names = os.listdir(base)
+    except PermissionError as e:
+        return [], (f"macOS isn't letting First Assist read {base} ({e.strerror}). Open System Settings › Privacy & "
+                    "Security › Files & Folders (or Full Disk Access), allow Python to use Removable Volumes, then "
+                    "Quit First Assist and open it again.")
+    except OSError as e:
+        return [], f"Can't read {base}: {e.strerror or e}."
+    found = sorted(d for d in names if re.match(r"\d{2} ", d) and os.path.isdir(os.path.join(base, d)))
+    return found, ("" if found else f"No numbered folders (like “02 Studio Video”) in {base}.")
 
 
 # ---------- answers → which folders are on ----------
@@ -242,10 +252,39 @@ def questions(tpl):
     seen = []
     for r in tpl["rows"]:
         w = r["when"]
-        if tpl.get("set", {}).get(r["code"]) == "hide" or w in AUTO or w.startswith("area=") or w in seen:
+        if w in AUTO or w.startswith("area=") or w in seen:
             continue
         seen.append(w)
     return seen
+
+
+def _rule_has_on(tpl, rule, question):
+    """For a question, "off" only counts when another folder of it is "on" (else the question would make nothing)."""
+    return not question or any(tpl.get("set", {}).get(r["code"]) == "on" for r in tpl["rows"] if r["when"] == rule)
+
+
+def set_from(tpl, a):
+    """Settings for a template that reproduce what New Project shows now (Save as the template)."""
+    a = answers(tpl, a)
+    st = state(tpl, a)
+    out = {}
+    for r in tpl["rows"]:
+        c, w = r["code"], r["when"]
+        on = st.get(c) is True
+        if w in ("always", "optional"):
+            if on != (w == "always"):
+                out[c] = "on" if on else "off"
+        elif w in AUTO or w.startswith("area="):
+            if rule_on(w, a) and not on:
+                out[c] = "off"
+        elif a["q"].get(w):
+            out[c] = "on" if on else "off"
+    for w in {r["when"] for r in tpl["rows"]}:  # a question with every folder off: leave it off by default
+        if w not in AUTO and not any(out.get(r["code"]) == "on" for r in tpl["rows"] if r["when"] == w):
+            for r in tpl["rows"]:
+                if r["when"] == w:
+                    out.pop(r["code"], None)
+    return out
 
 
 def question_default(tpl, rule):
@@ -275,15 +314,15 @@ def state(tpl, a):
     st = {}
     for r in tpl["rows"]:
         c, w, mode = r["code"], r["when"], tpl.get("set", {}).get(r["code"], "rule")
-        if mode == "hide":
+        if mode == "hide":  # older templates: not offered there (a project made then keeps it)
             st[c] = "hide"
             continue
         if c in a["me"]:
             st[c] = a["me"][c]
         elif w in ("always", "optional") and mode in ("on", "off"):
             st[c] = mode == "on"
-        else:
-            st[c] = rule_on(w, a)  # a question's folders follow the question (its default comes from the template)
+        else:  # a rule's folders follow the rule; a template "off" keeps one off even then (see set_from)
+            st[c] = rule_on(w, a) and not (mode == "off" and _rule_has_on(tpl, w, w not in AUTO))
     if tpl.get("resolve") in st:
         st[tpl["resolve"]] = True
     for c in list(st):
@@ -365,10 +404,34 @@ def preview(tpl, a, location=""):
     elif not clean(a.get("name")):
         status = {"ok": False, "why": "Type a project name."}
     foot = set(tpl.get("footage") or [])
-    lst = [{"code": r["code"], "name": r["path"].split("/")[-1], "depth": r["path"].count("/"), "when": r["when"],
-            "resolve": r["resolve"], "purpose": r["purpose"], "on": st[r["code"]], "ep": "EP01" in r["path"].split("/"),
-            "footage": r["code"] in foot, "me": r["code"] in a["me"], "fixed": r["code"] == tpl.get("resolve")}
-           for r in tpl["rows"] if st[r["code"]] != "hide"]
+    shown = [r for r in tpl["rows"] if st[r["code"]] != "hide"]
+    eps = [e["name"] for e in a["episodes"]] or ["EP01"]
+
+    def item(r, ep):
+        parts = [ep if (ep and x == "EP01") else x for x in r["path"].split("/")]
+        return {"code": r["code"], "name": parts[-1], "path": "/".join(parts), "depth": len(parts) - 1, "when": r["when"],
+                "resolve": r["resolve"], "purpose": r["purpose"], "on": st[r["code"]], "ep": ep or "",
+                "footage": r["code"] in foot, "me": r["code"] in a["me"], "fixed": r["code"] == tpl.get("resolve")}
+
+    lst, i = [], 0
+    while i < len(shown):
+        if "EP01" not in shown[i]["path"].split("/"):
+            lst.append(item(shown[i], None))
+            i += 1
+            continue
+        j = i
+        while j < len(shown) and "EP01" in shown[j]["path"].split("/"):
+            j += 1
+        for ep in eps:
+            for r in shown[i:j]:
+                parts = r["path"].split("/")
+                k = parts.index("EP01")
+                head = "/".join(parts[:k] + [ep])
+                if k < len(parts) - 1 and not any(x["path"] == head for x in lst):  # 05_Deliverables/EP02: no row of its own
+                    lst.append({"code": "", "name": ep, "path": head, "depth": k, "when": "", "resolve": "", "purpose": "",
+                                "on": True, "ep": ep, "footage": False, "me": False, "fixed": True, "head": True})
+                lst.append(item(r, ep))
+        i = j
     qs = [{"rule": w, "label": QUESTIONS.get(w, (w, "has"))[0], "group": QUESTIONS.get(w, (w, "has"))[1],
            "on": a["q"].get(w, False)} for w in questions(tpl)]
     return {"list": lst, "questions": qs, "count": len(rows) - 1, "full": full, "name": name, "status": status,

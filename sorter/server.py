@@ -167,7 +167,8 @@ class Handler(BaseHTTPRequestHandler):
             base = L.base_location(st)
             return self.send_json({"templates": L.folder_templates(), "order": FL.ORDER, "base": base,
                                    "base_ok": os.path.isdir(base), "movies": os.path.expanduser("~/Movies"),
-                                   "areas": [{"name": a, "template": FL.area_template(st, a)} for a in FL.areas(base)],
+                                   "areas": [{"name": a, "template": FL.area_template(st, a)} for a in FL.areas_and_problem(base)[0]],
+                                   "areas_why": FL.areas_and_problem(base)[1],
                                    "last_area": st.get("last_area", ""), "area_templates": st.get("area_templates", {})})
         if p == "/api/faces":
             import faces

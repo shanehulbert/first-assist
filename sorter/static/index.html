@@ -262,7 +262,7 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .npph{display:flex;align-items:baseline;gap:12px;padding:14px 22px 10px;border-bottom:1px solid #262626}.npph h3{margin:0;font-size:17px}
 #npView{min-height:0}.nppb{flex:1;display:flex;min-height:0}.npf{width:440px;flex:none;padding:12px 22px 24px;overflow:auto;border-right:1px solid #262626}
 .npf label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}.npf .help{font-size:11px;color:var(--muted);margin-top:4px}.npf input{box-sizing:border-box}
-.nppseg button{padding:6px 13px;font-size:12.5px}.npf .sw{margin:0;align-items:flex-start}.npf .sw .tr{margin-top:1px}
+.nppseg{flex-wrap:wrap;max-width:100%}.nppseg button{padding:6px 12px;font-size:12.5px}.npf .sw{margin:0;align-items:flex-start}.npf .sw .tr{margin-top:1px}
 .npt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #262626}.npt:first-child{border-top:0}.npt .x{flex:1;min-width:0}.npt b{display:block;font-weight:600;font-size:12.5px}.npt .x>span{font-size:11.5px;color:var(--muted)}
 .npt .sw.fixed{opacity:.5;cursor:default}.npnum{display:inline-flex;align-items:center;gap:8px}.npnum button{width:26px;height:26px;padding:0}
 .npsec{font-size:10.5px;font-weight:700;letter-spacing:1px;color:#77746e;margin:14px 0 2px;text-transform:uppercase}
@@ -288,7 +288,8 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .tplcard{background:#1d1d1d;border:1px solid #2c2c2c;border-radius:8px;padding:7px 9px;margin-top:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.tplcard:hover{border-color:#444}.tplcard.on{border-color:#a855f7}
 .tplarea{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px}.tplarea select{width:150px}#tplView{min-height:0}
 .tplr{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:2px 6px;border-radius:5px;min-height:26px}.tplr:hover{background:#1b1b1b}.tplr .car{color:#77746e;cursor:pointer;font-size:10px;text-align:center}
-.tplr .nm{font:12.5px ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tplr.hid .nm{color:#55524d;text-decoration:line-through}.tplr .seg button{padding:2px 8px;font-size:11px}
+.tplr .nm{font:12.5px ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tplr.hid .nm{color:#55524d}.tplr .seg button{padding:2px 8px;font-size:11px}
+.npbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.npwhy{color:#f0d27a}
 body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}.modal.on{display:flex}
 .box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px;max-height:calc(100vh - 40px);overflow-y:auto}
@@ -1287,7 +1288,7 @@ function npKeep(fn){const f=$('#npForm'),pv=$('#npPrev'),a=f.scrollTop,b=pv.scro
 function npRenderAll(){npKeep(()=>{const t=npTplObj(),areas=npAreas();
   $('#npArea').innerHTML=areas.map(a=>`<option value="${esc(a.name)}" ${a.name===NP.area?'selected':''}>${esc(a.name)}</option>`).join('')+`<option value="" ${NP.area?'':'selected'}>Another folder…</option>`;
   $('#npLocRow').style.display=NP.area?'none':'';
-  $('#npAreaInfo').innerHTML=`Template: <b>${esc(t.name)}</b>${NP.area?` · ${esc(npLocation())}/`:''}${!areas.length?`<br>No Areas (numbered folders) found in ${esc(NPT.base)}. Choose the folder below, or set where your Areas are in Settings › Defaults.`:''}`;
+  $('#npAreaInfo').innerHTML=`Template: <b>${esc(t.name)}</b>${NP.area?` · ${esc(npLocation())}/`:''}${!areas.length?`<br><span class="npwhy">${esc(NPT.areas_why||('No Areas found in '+NPT.base+'.'))}</span> Choose a folder below for now, or set where your Areas are in Settings › Defaults.`:''}`;
   if(!NP.area)$('#npTplPick').innerHTML=NPT.order.map(k=>`<button data-t="${k}" class="${NP.tpl===k?'on':''}">${esc(NPT.templates[k].name)}</button>`).join('');
   $('#npTplPickBox').style.display=NP.area?'none':'';
   $('#npSrcBox').style.display=t.light?'none':'';
@@ -1307,11 +1308,15 @@ function npRenderOpts(){const t=npTplObj(),nl=NP.notion,eps=nl?nl.episodes||[]:[
   const plat=qs.filter(q=>q.group==='platform'),has=qs.filter(q=>q.group!=='platform');
   if(plat.length)h+='<div class="npsec">Delivery platforms</div>'+npSw('fixed',true,true,'Production Masters','Always made')+plat.map(q=>npSw('q.'+q.rule,q.on,false,esc(q.label),'')).join('');
   if(has.length)h+='<div class="npsec">This project has…</div>'+has.map(q=>npSw('q.'+q.rule,q.on,false,esc(q.label),esc(npQDesc(q.rule)))).join('');
-  if(Object.keys(NP.me).length)h+=`<div class="npt"><div class="x"><b>${Object.keys(NP.me).length} folder${Object.keys(NP.me).length===1?'':'s'} switched by hand</b><span>Shown with an orange “you” in the list.</span></div><button id="npMeClr">Undo them</button></div>`;
+  const nme=Object.keys(NP.me).length,changed=nme||Object.keys(NP.q).length;
+  h+=`<div class="npsec">Template</div><div class="npt"><div class="x"><b>${changed?(nme?`${nme} folder${nme===1?'':'s'} switched by hand`:'Your own choices')+' (orange “you” in the list)':`Starting from the ${esc(t.name)} template`}</b><span>${changed?`Save these switches and answers as the ${esc(t.name)} template for next time, or go back to it.`:`Switch anything here or in the list, then save it as the ${esc(t.name)} template if you want it next time.`}</span></div></div>
+    <div class="npbtns">${changed?`<button id="npTplSave">Save as the ${esc(t.name)} template</button><button id="npMeClr">Back to the template</button>`:''}</div>`;
   const box=$('#npOpts');box.innerHTML=h;
   box.querySelectorAll('.sw[data-k^="q."]').forEach(x=>x.onclick=()=>{const k=x.dataset.k.slice(2);NP.q[k]=!x.classList.contains('on');npRenderAll()});
   box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{NP.eps=Math.max(1,Math.min(99,NP.eps+ +b.dataset.d));npRenderAll()});
-  const mc=$('#npMeClr');if(mc)mc.onclick=()=>{NP.me={};npRenderAll()}}
+  const mc=$('#npMeClr');if(mc)mc.onclick=()=>{NP.me={};NP.q={};npRenderAll()};
+  const ts=$('#npTplSave');if(ts)ts.onclick=async()=>{if(!confirm(`Make these choices the ${t.name} template? New ${t.name} projects will start this way. Projects already made don't change, and Settings › Templates can reset it to the built-in list.`))return;
+    const r=await api('/api/templates/save',{id:NP.tpl,from:npOpts()});if(r.error)return toast(esc(r.error));NPT.templates=r.templates;TPLS=null;NP.me={};NP.q={};NPPV=null;toast(`Saved as the ${esc(t.name)} template.`);npRenderAll()}}
 function npQDesc(rule){const l=((NPPV&&NPPV.list)||[]).filter(x=>x.when===rule).map(x=>x.name);return l.slice(0,3).join(', ')+(l.length>3?' …':'')}
 // what the preview and Create send
 function npOpts(){const nl=NP.notion,o={name:$('#npName').value,media:NP.media,eps:NP.eps,q:NP.q,me:NP.me,area:NP.area||'',shoot_type:NP.shoot};
@@ -1322,14 +1327,13 @@ function npPreview(wait=150){clearTimeout(npTimer);if(NP.how!=='make'){npFoot();
   if(firstLoad||JSON.stringify(r.questions.map(q=>[q.rule,q.on]))!==had)npKeep(npRenderOpts);npKeep(npDrawTree);npFoot()},wait)}
 // the folder list: every folder of the template, collapsible, each with its own switch; numbers never change
 function npDrawTree(){const L=(NPPV&&NPPV.list)||[],eps=(NPPV&&NPPV.episodes)||[];
-  const kids=c=>L.some(x=>x.code.startsWith(c+'.')),hid=c=>{const p=c.split('.');for(let i=1;i<p.length;i++)if(NP.shut[p.slice(0,i).join('.')])return true;return false};
-  const epLab=eps.length>1?`${eps[0]}–${eps[eps.length-1]}`:(eps[0]||'EP01');
-  $('#npLegend').innerHTML=`<b>${NPPV?NPPV.count:0} folder${NPPV&&NPPV.count===1?'':'s'}</b> will be made${NPPV&&!NPPV.light?` · ${esc(epLab)} folders repeat in 02_Media and 05_Deliverables`:''} · ▾ collapses · <span class="npc r">Resolve</span> goes into Resolve · <span class="npc f">footage</span> scanned for clips`;
-  $('#npTree').innerHTML=(NPPV?`<div class="nplr root"><span class="car"></span><span class="nm"><b>${esc(NPPV.name)}</b></span><span></span><span></span></div>`:'')+L.filter(l=>!hid(l.code)).map(l=>{
-    const nm=l.ep&&l.name==='EP01'?epLab:l.name;
-    const chips=(l.me?'<span class="npc me">you</span>':'')+(l.footage&&l.on?'<span class="npc f">footage</span>':'')+(l.resolve==='yes'?'<span class="npc r">Resolve</span>':'')+(!['always','optional'].includes(l.when)?`<span class="npc w">${esc(l.when)}</span>`:'')+(l.fixed?'<span class="npc w">Resolve files go here</span>':'');
-    return `<div class="nplr ${l.on?'':'off'}" style="padding-left:${8+(l.depth+1)*16}px" title="${esc(l.purpose||'')}"><span class="car" data-shut="${esc(l.code)}">${kids(l.code)?(NP.shut[l.code]?'▸':'▾'):''}</span><span class="nm">${esc(nm)}</span><span class="chips">${chips}</span><span class="sw ${l.on?'on':''} ${l.fixed?'fixed':''}" data-me="${esc(l.code)}"><span class="tr"></span></span></div>`}).join('');
-  $('#npTree').querySelectorAll('[data-shut]').forEach(x=>x.onclick=()=>{const c=x.dataset.shut;if(!kids(c))return;NP.shut[c]=!NP.shut[c];npKeep(npDrawTree)});
+  const kids=p=>L.some(x=>x.path.startsWith(p+'/')),hid=p=>Object.keys(NP.shut).some(k=>NP.shut[k]&&p.startsWith(k+'/'));
+  $('#npLegend').innerHTML=`<b>${NPPV?NPPV.count:0} folder${NPPV&&NPPV.count===1?'':'s'}</b> will be made${eps.length>1?` · ${eps.length} episodes, each with its own folders`:''} · ▾ collapses · <span class="npc r">Resolve</span> goes into Resolve · <span class="npc f">footage</span> scanned for clips`;
+  $('#npTree').innerHTML=(NPPV?`<div class="nplr root"><span class="car"></span><span class="nm"><b>${esc(NPPV.name)}</b></span><span></span><span></span></div>`:'')+L.filter(l=>!hid(l.path)).map(l=>{
+    const chips=(l.me?'<span class="npc me">you</span>':'')+(l.footage&&l.on?'<span class="npc f">footage</span>':'')+(l.resolve==='yes'?'<span class="npc r">Resolve</span>':'')+(l.when&&!['always','optional'].includes(l.when)?`<span class="npc w">${esc(l.when)}</span>`:'')+(l.fixed&&!l.head?'<span class="npc w">Resolve files go here</span>':'');
+    const sw=l.head?'<span></span>':`<span class="sw ${l.on?'on':''} ${l.fixed?'fixed':''}" data-me="${esc(l.code)}" title="${l.ep?'Switches this folder in every episode':''}"><span class="tr"></span></span>`;
+    return `<div class="nplr ${l.on?'':'off'}" style="padding-left:${8+(l.depth+1)*16}px" title="${esc(l.purpose||'')}"><span class="car" data-shut="${esc(l.path)}">${kids(l.path)?(NP.shut[l.path]?'▸':'▾'):''}</span><span class="nm">${l.head?'<b>'+esc(l.name)+'</b>':esc(l.name)}</span><span class="chips">${chips}</span>${sw}</div>`}).join('');
+  $('#npTree').querySelectorAll('[data-shut]').forEach(x=>x.onclick=()=>{const p=x.dataset.shut;if(!kids(p))return;NP.shut[p]=!NP.shut[p];npKeep(npDrawTree)});
   $('#npTree').querySelectorAll('[data-me]').forEach(x=>x.onclick=()=>{if(x.classList.contains('fixed'))return;const c=x.dataset.me,on=!x.classList.contains('on');
     NP.me[c]=on;if(!on)L.filter(l=>l.code.startsWith(c+'.')).forEach(l=>NP.me[l.code]=false);npRenderAll()})}
 function npFoot(){const m=$('#npMsg'),b=$('#npCreate');
@@ -1500,17 +1504,17 @@ function renderFldListView(body){const rows=FLD.rows||[],kids=p=>rows.some(x=>x.
 let TPLS=null,TPLID='studio',TPLSHUT={};
 async function loadTpls(){const r=await api('/api/templates').catch(()=>null);if(r&&r.templates){TPLS=r;renderTplPanel();if($('#tplView').classList.contains('on'))renderTplView()}}
 function renderTplPanel(){const box=$('#tplPanel');if(!box)return;if(!TPLS){box.innerHTML='<div class="pm">Loading…</div>';loadTpls();return}
-  const T=TPLS.templates,hidden=t=>Object.values(t.set||{}).filter(v=>v==='hide').length;
-  box.innerHTML=`<div class="blk"><h5>Templates</h5><div class="pm">Each is your Everything list with folders switched off; numbers never change. Click one to edit it.</div>
-    ${TPLS.order.map(k=>`<div class="tplcard ${k===TPLID&&$('#tplView').classList.contains('on')?'on':''}" data-tpl="${k}"><b>${esc(T[k].name)}</b><span class="pm">${T[k].light?T[k].rows.length+' folders, no episodes':T[k].rows.length-hidden(T[k])+' of '+T[k].rows.length+' folders offered'}</span></div>`).join('')}</div>
+  const T=TPLS.templates,sug=t=>Object.keys(t.set||{}).length;
+  box.innerHTML=`<div class="blk"><h5>Templates</h5><div class="pm">Every template offers every folder; it only suggests what starts on or off, and numbers never change. Click one to edit it.</div>
+    ${TPLS.order.map(k=>`<div class="tplcard ${k===TPLID&&$('#tplView').classList.contains('on')?'on':''}" data-tpl="${k}"><b>${esc(T[k].name)}</b><span class="pm">${sug(T[k])} suggestion${sug(T[k])===1?'':'s'} on the ${T[k].rows.length}-folder list</span></div>`).join('')}</div>
    <div class="blk"><h5>Areas use</h5><div class="pm">The numbered folders in ${esc(TPLS.base)}${TPLS.base_ok?'':' (not connected)'}. Change where they are in Settings › Defaults.</div>
     ${(TPLS.areas||[]).map(a=>`<div class="tplarea"><span>${esc(a.name)}</span><select data-area="${esc(a.name)}">${TPLS.order.map(k=>`<option value="${k}" ${a.template===k?'selected':''}>${esc(T[k].name)}</option>`).join('')}<option value="none" ${a.template==='none'?'selected':''}>Not an Area</option></select></div>`).join('')||'<div class="pm">No numbered folders found.</div>'}</div>`;
   box.querySelectorAll('[data-tpl]').forEach(c=>c.onclick=()=>{TPLID=c.dataset.tpl;setTab('tpl');renderTplPanel()});
   box.querySelectorAll('select[data-area]').forEach(s=>s.onchange=async()=>{const r=await api('/api/templates/save',{id:TPLID,areas:{[s.dataset.area]:s.value}});if(r.error)return toast(esc(r.error));toast('Saved.');loadTpls()})}
 function renderTplView(){if(!TPLS)return loadTpls();const t=TPLS.templates[TPLID],body=$('#tplBody');$('#tplName').textContent=t.name;
   const rows=t.rows,kids=c=>rows.some(x=>x.code.startsWith(c+'.')),hid=c=>{const p=c.split('.');for(let i=1;i<p.length;i++)if(TPLSHUT[p.slice(0,i).join('.')])return true;return false};
-  const M={rule:'Rule',on:'On',off:'Off',hide:'Hide'};
-  body.innerHTML=`<div class="fldwarn" style="background:#1c1c1c;border-color:#333;color:#c9c6bf;display:block;line-height:1.5"><b>Rule</b> follows the folder's include_when (shown on the right). <b>On</b> starts on, <b>Off</b> starts off: either can still be switched in New Project. <b>Hide</b> leaves it out of this template. For a question's folders (a platform, “uses After Effects” …), On makes that question start on. Projects already made keep their own folders.</div>`+
+  const M={rule:'Rule',on:'On',off:'Off'};
+  body.innerHTML=`<div class="fldwarn" style="background:#1c1c1c;border-color:#333;color:#c9c6bf;display:block;line-height:1.5"><b>Rule</b> follows the folder's include_when (shown on the right). <b>On</b> starts on, <b>Off</b> starts off; everything can still be switched in New Project. For a question's folders (a platform, “uses After Effects” …), On makes the question start on, and Off keeps that folder off when the question is on. Folders that follow the media source or episodes: Off keeps them off even when they'd apply. New Project's “Save as the template” fills this in for you. Projects already made keep their own folders.</div>`+
     rows.filter(r=>!hid(r.code)).map(r=>{const m=(t.set||{})[r.code]||'rule',d=r.path.split('/').length-1,nm=r.path.split('/').pop();
       return `<div class="tplr ${m==='hide'?'hid':''}" style="padding-left:${6+d*16}px" title="${esc(r.purpose||'')}"><span class="car" data-shut="${esc(r.code)}">${kids(r.code)?(TPLSHUT[r.code]?'▸':'▾'):''}</span><span class="nm">${esc(nm)}</span><span class="pm">${esc(r.when)}${r.code===t.resolve?' · Resolve files':''}</span><span class="seg">${t.light?'':Object.entries(M).map(([k,l])=>`<button data-tc="${esc(r.code)}" data-tm="${k}" class="${m===k?'on':''}">${l}</button>`).join('')}</span></div>`}).join('');
   body.querySelectorAll('[data-shut]').forEach(x=>x.onclick=()=>{const c=x.dataset.shut;if(!kids(c))return;TPLSHUT[c]=!TPLSHUT[c];keepScroll(renderTplView)});
