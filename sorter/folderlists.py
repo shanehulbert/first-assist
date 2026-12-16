@@ -450,6 +450,10 @@ def create(tpl, a, location):
         os.mkdir(root)
     except FileExistsError:
         return {"error": f"There's already a folder called “{rows[0]['path'][0]}” there. Nothing was changed."}
+    except PermissionError:
+        return {"error": f"macOS didn't let First Assist make folders in {location}. On an external drive, start First "
+                         "Assist with “Open First Assist.command” (in its folder) instead of the Dock, then try again. "
+                         "Nothing was made."}
     except OSError as e:
         return {"error": f"Couldn't make the project folder: {e.strerror}."}
     for r in rows:

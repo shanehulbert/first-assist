@@ -369,7 +369,7 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
   <button class="bsec bquit" id="quitRail" title="Quit First Assist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e57373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Quit</span></button>
  </nav>
  <aside class="side">
-  <div class="shead"><div class="wm">First Assist</div><div class="wmsub">Video logging with AI assistance for Notion &amp; DaVinci Resolve · v1.19</div></div>
+  <div class="shead"><div class="wm">First Assist</div><div class="wmsub">Video logging with AI assistance for Notion &amp; DaVinci Resolve · v1.20</div></div>
   <div class="sbody">
   <div class="stitle"><span id="secName"></span><button class="link" id="secManage"></button></div>
   <nav class="ttabs ptabs" data-sec="library" aria-label="Library panels" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-pan="project"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/></svg>Project</button><button data-pan="source"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Source</button><button data-pan="notion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Notion</button><button data-pan="details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Details</button></nav>
@@ -522,9 +522,9 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
     <div class="npf" id="npForm">
      <label>Folders</label><div class="seg nppseg" id="npHow"><button data-h="make" class="on">Make the folders</button><button data-h="existing">Use footage where it is</button></div>
      <div id="npMake">
-      <label>Area</label><select class="full" id="npArea"></select><div class="help" id="npAreaInfo"></div>
-      <div id="npLocRow" style="display:none"><div class="pick" style="margin-top:6px"><input id="npLoc" placeholder="/Volumes/Video Drive/02 Studio Video"><button id="npLocPick">Choose…</button></div>
-       <div id="npTplPickBox"><label>Template</label><div class="seg nppseg" id="npTplPick"></div></div></div>
+      <label>Template</label><div class="seg nppseg" id="npTplPick"></div>
+      <label>Make it in</label><div class="pick"><input id="npLoc" placeholder="/Volumes/Video Drive/02 Studio Video"><button id="npLocPick">Choose…</button></div>
+      <div class="help" id="npLocInfo"></div>
      </div>
      <label>Project name</label><input class="full" id="npName" placeholder="2026-12 Title">
      <div id="npMake2">
@@ -1261,7 +1261,7 @@ function npApplyFrom(){const id=$('#npFrom').value,p=npFromList().find(x=>x.id==
   NP.carry=p?{name_sep:p.name_sep||'_',client:p.client||'',location:p.location||''}:null;
   NP.shoot=p?shootTypeOf(p):(OPT.default_shoot_type||'unscripted');NP.toks=p?[...(p.name_tokens||OPT.default_tokens)]:null;NP.sep=p?(p.name_sep||'_'):'_';
   if(p&&p.ai_engine)NP.ai=p.ai_engine;
-  const f=p&&p.folders;if(f&&f.kind==='list'&&f.answers){NP.media=f.answers.media||NP.media;NP.q={...(f.answers.q||{})};if(!NP.area||npAreaTpl(NP.area)!==f.template)NP.q={}}
+  const f=p&&p.folders;if(f&&f.kind==='list'&&f.answers){NP.media=f.answers.media||NP.media;NP.q={...(f.answers.q||{})};if(f.template!==NP.tpl)NP.q={}}
   npRenderType();npRenderAI();if(NPT&&NP.how)npRenderAll();
   if(!p){$('#npFromInfo').textContent='Starts empty.';$('#npDet').open=false;return}
   const n=Object.keys(m).length,c=NP.carry;
@@ -1272,25 +1272,21 @@ $('#npFrom').onchange=npApplyFrom;
 const npYM=()=>new Date().toISOString().slice(0,7)+' ';
 const npTplObj=()=>NPT.templates[NP.tpl]||NPT.templates.studio;
 const npSw=(k,on,fixed,b,d)=>`<div class="npt"><div class="x"><b>${b}</b>${d?`<span>${d}</span>`:''}</div><div class="sw ${on?'on':''} ${fixed?'fixed':''}" data-k="${k}"><span class="tr"></span></div></div>`;
-const npAreas=()=>(NPT.areas||[]).filter(a=>a.template!=='none');
-const npAreaTpl=a=>{const x=(NPT.areas||[]).find(z=>z.name===a);return x?x.template:'studio'};
-function npLocation(){return NP.area?NPT.base.replace(/\/$/,'')+'/'+NP.area:(NP.loc||'')}
+// where the project folder goes: the last place used with this template, else Settings › Defaults, else the Video Drive or Movies
+function npLocFor(t){return ((SET.last_location||{})[t])||SET.default_location||(NPT.base_ok?NPT.base:NPT.movies)||''}
+function npLocation(){return (NP.loc||'').trim()}
 function npTypeDefaults(){NP.shoot=NP.media==='ai'?'scripted':'unscripted';NP.toks=null}
-function npSetArea(a){NP.area=a;NP.tpl=a?npAreaTpl(a):(NP.tpl||'studio');NP.q={};NP.me={};NPPV=null}
 function npReset(){$('#npDet .grid').innerHTML=PFIELDS.map(f=>`<div><label>${esc(f)}</label><input data-npm="${esc(f)}" placeholder="${f==='Production Name'?'Same as the project name':''}"></div>`).join('');$('#npDet').open=false;
   const ps=npFromList();$('#npFrom').innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'<option value="">None (start empty)</option>';$('#npFrom').value=ps.length?ps[0].id:'';
-  const areas=npAreas().map(a=>a.name),first=areas.includes(NPT.last_area)?NPT.last_area:(areas.find(a=>/studio/i.test(a))||areas[0]||'');
-  NP={how:'make',tpl:'studio',area:'',loc:NPT.base_ok?NPT.base:NPT.movies,media:'camera',eps:1,q:{},me:{},shut:{},notion:null,pick:null,
+  const tp=NPT.templates[SET.last_template]?SET.last_template:'studio';
+  NP={how:'make',tpl:tp,area:'',loc:npLocFor(tp),media:'camera',eps:1,q:{},me:{},shut:{},notion:null,pick:null,
     mode:'archive',srcs:[],carry:null,shoot:'unscripted',toks:null,sep:'_',ai:SET.ai_engine||'off'};
-  npSetArea(first);NPPV=null;$('#npName').value=npYM();$('#npEdit').value='';$('#npNaming').open=false;npTypeDefaults();npApplyFrom();npRenderAll();$('#npForm').scrollTop=0;$('#npPrev').scrollTop=0}
+  NPPV=null;$('#npName').value=npYM();$('#npEdit').value='';$('#npNaming').open=false;npTypeDefaults();npApplyFrom();npRenderAll();$('#npForm').scrollTop=0;$('#npPrev').scrollTop=0}
 // redraw without the page jumping: keep the scroll position of the form and the folder list (Shane's rule)
 function npKeep(fn){const f=$('#npForm'),pv=$('#npPrev'),a=f.scrollTop,b=pv.scrollTop;fn();f.scrollTop=a;pv.scrollTop=b}
-function npRenderAll(){npKeep(()=>{const t=npTplObj(),areas=npAreas();
-  $('#npArea').innerHTML=areas.map(a=>`<option value="${esc(a.name)}" ${a.name===NP.area?'selected':''}>${esc(a.name)}</option>`).join('')+`<option value="" ${NP.area?'':'selected'}>Another folder…</option>`;
-  $('#npLocRow').style.display=NP.area?'none':'';
-  $('#npAreaInfo').innerHTML=`Template: <b>${esc(t.name)}</b>${NP.area?` · ${esc(npLocation())}/`:''}${!areas.length?`<br><span class="npwhy">${esc(NPT.areas_why||('No Areas found in '+NPT.base+'.'))}</span> Choose a folder below for now, or set where your Areas are in Settings › Defaults.`:''}`;
-  if(!NP.area)$('#npTplPick').innerHTML=NPT.order.map(k=>`<button data-t="${k}" class="${NP.tpl===k?'on':''}">${esc(NPT.templates[k].name)}</button>`).join('');
-  $('#npTplPickBox').style.display=NP.area?'none':'';
+function npRenderAll(){npKeep(()=>{const t=npTplObj();
+  $('#npTplPick').innerHTML=NPT.order.map(k=>`<button data-t="${k}" class="${NP.tpl===k?'on':''}">${esc(NPT.templates[k].name)}</button>`).join('');
+  $('#npLocInfo').textContent='The project folder is made inside this folder, for example /Volumes/Video Drive/02 Studio Video. Each template remembers the last place you used.';
   $('#npSrcBox').style.display=t.light?'none':'';
   $('#npSrc').innerHTML=[['ai','AI-generated'],['camera','Camera'],['both','Both']].map(([k,l])=>`<button data-s="${k}" class="${NP.media===k?'on':''}">${l}</button>`).join('');
   document.querySelectorAll('#npHow button').forEach(b=>b.classList.toggle('on',b.dataset.h===NP.how));
@@ -1319,7 +1315,7 @@ function npRenderOpts(){const t=npTplObj(),nl=NP.notion,eps=nl?nl.episodes||[]:[
     const r=await api('/api/templates/save',{id:NP.tpl,from:npOpts()});if(r.error)return toast(esc(r.error));NPT.templates=r.templates;TPLS=null;NP.me={};NP.q={};NPPV=null;toast(`Saved as the ${esc(t.name)} template.`);npRenderAll()}}
 function npQDesc(rule){const l=((NPPV&&NPPV.list)||[]).filter(x=>x.when===rule).map(x=>x.name);return l.slice(0,3).join(', ')+(l.length>3?' …':'')}
 // what the preview and Create send
-function npOpts(){const nl=NP.notion,o={name:$('#npName').value,media:NP.media,eps:NP.eps,q:NP.q,me:NP.me,area:NP.area||'',shoot_type:NP.shoot};
+function npOpts(){const nl=NP.notion,o={name:$('#npName').value,media:NP.media,eps:NP.eps,q:NP.q,me:NP.me,area:npLocation().split('/').pop()||'',shoot_type:NP.shoot};
   if(nl&&(nl.episodes||[]).length)o.episodes=nl.episodes.map(e=>({num:e.num,notion:e.id}));return o}
 function npPreview(wait=150){clearTimeout(npTimer);if(NP.how!=='make'){npFoot();return}npTimer=setTimeout(async()=>{
   const r=await api('/api/templates/preview',{template:NP.tpl,opts:npOpts(),location:npLocation()});if(!r||r.error)return;
@@ -1351,8 +1347,7 @@ function npRenderNotion(){const box=$('#npNotion'),nl=NP.notion;
       NP.notion=r;NP.pick=null;const nm=$('#npName');if(!nm.value.trim()||nm.value===npYM())nm.value=npYM()+r.name;npRenderAll()};return}
   box.innerHTML=`<div class="npt"><div class="x"><b>Not linked</b><span>Link an existing Production: its episodes set the EP folders. You can also link later in Library › Notion.</span></div><button id="npNL">Link…</button></div>`;
   $('#npNL').onclick=async()=>{const r=await api('/api/notion/productions',{});if(r.error){toast(esc(r.error));return}NP.pick=r.productions||[];npRenderNotion()}}
-$('#npArea').onchange=e=>{npSetArea(e.target.value);npTypeDefaults();npRenderType();npRenderAI();npRenderAll()};
-$('#npTplPick').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;NP.tpl=b.dataset.t;NP.q={};NP.me={};NPPV=null;npRenderAll()};
+$('#npTplPick').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===NP.tpl)return;NP.tpl=b.dataset.t;NP.loc=npLocFor(NP.tpl);NP.q={};NP.me={};NPPV=null;npRenderAll()};
 $('#npSrc').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||b.dataset.s===NP.media)return;NP.media=b.dataset.s;npTypeDefaults();npRenderType();npRenderAll()};
 $('#npHow').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;NP.how=b.dataset.h;npRenderAll()};
 $('#npName').oninput=()=>npPreview();
@@ -1406,7 +1401,7 @@ $('#npCreate').onclick=async()=>{const meta={};document.querySelectorAll('[data-
   $('#npErr').textContent='';const b=$('#npCreate');b.disabled=true;b.textContent='Creating…';const r=await api('/api/projects',body);b.disabled=false;b.textContent='Create';
   if(r.error){$('#npErr').textContent=r.error;npPreview(0);return}
   if(r.warning)toast(esc(r.warning),10000);
-  if(NP.how==='make'&&NP.area)NPT.last_area=NP.area;
+  if(NP.how==='make'){SET.last_location={...(SET.last_location||{}),[NP.tpl]:npLocation()};SET.last_template=NP.tpl}
   setTab('clips');await refreshLib();openProject(r.id);showSec('library','source')};
 
 // ---------- Library › Source › Folders (v1.20, layout D): a template project's folders after Create ----------
@@ -1506,11 +1501,9 @@ async function loadTpls(){const r=await api('/api/templates').catch(()=>null);if
 function renderTplPanel(){const box=$('#tplPanel');if(!box)return;if(!TPLS){box.innerHTML='<div class="pm">Loading…</div>';loadTpls();return}
   const T=TPLS.templates,sug=t=>Object.keys(t.set||{}).length;
   box.innerHTML=`<div class="blk"><h5>Templates</h5><div class="pm">Every template offers every folder; it only suggests what starts on or off, and numbers never change. Click one to edit it.</div>
-    ${TPLS.order.map(k=>`<div class="tplcard ${k===TPLID&&$('#tplView').classList.contains('on')?'on':''}" data-tpl="${k}"><b>${esc(T[k].name)}</b><span class="pm">${sug(T[k])} suggestion${sug(T[k])===1?'':'s'} on the ${T[k].rows.length}-folder list</span></div>`).join('')}</div>
-   <div class="blk"><h5>Areas use</h5><div class="pm">The numbered folders in ${esc(TPLS.base)}${TPLS.base_ok?'':' (not connected)'}. Change where they are in Settings › Defaults.</div>
-    ${(TPLS.areas||[]).map(a=>`<div class="tplarea"><span>${esc(a.name)}</span><select data-area="${esc(a.name)}">${TPLS.order.map(k=>`<option value="${k}" ${a.template===k?'selected':''}>${esc(T[k].name)}</option>`).join('')}<option value="none" ${a.template==='none'?'selected':''}>Not an Area</option></select></div>`).join('')||'<div class="pm">No numbered folders found.</div>'}</div>`;
+    ${TPLS.order.map(k=>`<div class="tplcard ${k===TPLID&&$('#tplView').classList.contains('on')?'on':''}" data-tpl="${k}"><b>${esc(T[k].name)}</b><span class="pm">${sug(T[k])} suggestion${sug(T[k])===1?'':'s'} on the ${T[k].rows.length}-folder list</span></div>`).join('')}</div>`;
   box.querySelectorAll('[data-tpl]').forEach(c=>c.onclick=()=>{TPLID=c.dataset.tpl;setTab('tpl');renderTplPanel()});
-  box.querySelectorAll('select[data-area]').forEach(s=>s.onchange=async()=>{const r=await api('/api/templates/save',{id:TPLID,areas:{[s.dataset.area]:s.value}});if(r.error)return toast(esc(r.error));toast('Saved.');loadTpls()})}
+}
 function renderTplView(){if(!TPLS)return loadTpls();const t=TPLS.templates[TPLID],body=$('#tplBody');$('#tplName').textContent=t.name;
   const rows=t.rows,kids=c=>rows.some(x=>x.code.startsWith(c+'.')),hid=c=>{const p=c.split('.');for(let i=1;i<p.length;i++)if(TPLSHUT[p.slice(0,i).join('.')])return true;return false};
   const M={rule:'Rule',on:'On',off:'Off'};
@@ -1652,10 +1645,10 @@ function renderSettings(){const p=proj();renderAIPanel();renderNotion();renderSe
 }
 // confidence lights: one pair of thresholds, used for camera movement and for people recognition (Settings › Defaults)
 // v1.20: where New Project makes folders. Empty = ~/Movies (a student's Mac has no Video Drive); each type also remembers its last location
-function renderSetLoc(){const box=$('#setLoc');if(!box||box.contains(document.activeElement))return;const last=SET.last_location||{},nm={studio:'Studio Video',edu:'Educational',family:'Family'};
-  box.innerHTML=`<div class="blk"><h5>Where your Areas are</h5>
+function renderSetLoc(){const box=$('#setLoc');if(!box||box.contains(document.activeElement))return;const last=SET.last_location||{},nm={studio:'Studio',edu:'Educational',family:'Family',doc:'Documentation'};
+  box.innerHTML=`<div class="blk"><h5>Where new projects' folders are made</h5>
     <div class="pick"><input id="slLoc" value="${esc(SET.default_location||'')}" placeholder="The Video Drive, else the Movies folder"><button id="slPick">Choose…</button></div>
-    <div class="pm">New Project lists the numbered folders here (02 Studio Video, 03 Educational Video …) as Areas, and makes each project inside the one you pick. When nothing is set: /Volumes/Video Drive if it's connected, else your Movies folder. Settings › Templates chooses which template each Area uses.</div>
+    <div class="pm">New Project starts here (for example /Volumes/Video Drive), then each template remembers the last place you used${Object.keys(last).length?': '+Object.entries(last).map(([k,v])=>`${esc(nm[k]||k)} → ${esc(v)}`).join(' · '):''}.</div>
     ${SET.default_location?'<button class="link" id="slClr">Back to the Video Drive / Movies folder</button>':''}</div>`;
   const save=async v=>{SET=(await api('/api/settings',{default_location:v})).settings;TPLS=null;renderSetLoc()};
   $('#slLoc').onchange=e=>save(e.target.value.trim());

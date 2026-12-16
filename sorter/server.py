@@ -169,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                                    "base_ok": os.path.isdir(base), "movies": os.path.expanduser("~/Movies"),
                                    "areas": [{"name": a, "template": FL.area_template(st, a)} for a in FL.areas_and_problem(base)[0]],
                                    "areas_why": FL.areas_and_problem(base)[1],
-                                   "last_area": st.get("last_area", ""), "area_templates": st.get("area_templates", {})})
+                                   "last_template": st.get("last_template", "")})
         if p == "/api/faces":
             import faces
             return self.send_json({"cv": faces.cv_ok(), "models": faces.models_ready(), "download": faces.DL})
@@ -347,8 +347,7 @@ class Handler(BaseHTTPRequestHandler):
                 moved = 0
                 data.setdefault("shoot_type", (data.get("opts") or {}).get("shoot_type"))
                 L.remember_location(fm["type"], os.path.dirname(fm["root"]))
-                if (data.get("opts") or {}).get("area"):
-                    L.update_settings({"last_area": data["opts"]["area"]})
+                L.update_settings({"last_template": data["template"]})
                 if data.get("notion"):  # link the Production chosen in New Project (folders already named from it)
                     import notion
                     try:
@@ -605,7 +604,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
-RELEASE = "1.19"
+RELEASE = "1.20"
 SETUP = {"reason": ""}   # "new" or "missing" while the first-run setup page is needed (no library yet)
 RESOLVE_DIR = os.path.expanduser("~/Library/Application Support/Blackmagic Design/DaVinci Resolve")
 

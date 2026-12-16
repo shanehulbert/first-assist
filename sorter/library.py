@@ -1530,8 +1530,8 @@ def update_settings(data):
             lib["settings"]["ai_engine"] = data["ai_engine"]
         if "default_location" in data:  # v1.20 New Project: where the Areas are ("" = the Video Drive, else ~/Movies)
             lib["settings"]["default_location"] = str(data["default_location"] or "").strip().rstrip("/")
-        if "last_area" in data:
-            lib["settings"]["last_area"] = str(data["last_area"] or "")
+        if "last_template" in data:
+            lib["settings"]["last_template"] = str(data["last_template"] or "")
         if "ai_auto" in data:
             lib["settings"]["ai_auto"] = bool(data["ai_auto"])
         if "faces_on" in data:
