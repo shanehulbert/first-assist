@@ -285,6 +285,10 @@ table.vt input.syn{width:100%;box-sizing:border-box;font-size:12px;padding:4px 7
 .nplr.off .nm{color:#5c5a55}.nplr.off .nm::after{content:"  off · keeps its number";font:10.5px -apple-system,sans-serif;color:#4a4844}.nplr .chips{white-space:nowrap}
 .nplr .sw{margin:0}.nplr .sw.fixed{opacity:.45;cursor:default}.npt .sw.fixed{opacity:.45;cursor:default}
 .npc{font:10px -apple-system,sans-serif;border-radius:3px;padding:0 5px;margin-left:4px;border:1px solid #444;color:#bbb;white-space:nowrap}.npc.r{border-color:#3fb6a8;color:#7fd6cb}.npc.f{background:#e8e6e1;color:#1a1a1a;border-color:#e8e6e1}.npc.w{border-color:#5a4a7a;color:#c9b5ef}.npc.me{border-color:#e8873a;color:#f2b07a}
+.tplcard{background:#1d1d1d;border:1px solid #2c2c2c;border-radius:8px;padding:7px 9px;margin-top:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.tplcard:hover{border-color:#444}.tplcard.on{border-color:#a855f7}
+.tplarea{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px}.tplarea select{width:150px}#tplView{min-height:0}
+.tplr{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:2px 6px;border-radius:5px;min-height:26px}.tplr:hover{background:#1b1b1b}.tplr .car{color:#77746e;cursor:pointer;font-size:10px;text-align:center}
+.tplr .nm{font:12.5px ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tplr.hid .nm{color:#55524d;text-decoration:line-through}.tplr .seg button{padding:2px 8px;font-size:11px}
 body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10}.modal.on{display:flex}
 .box{background:#202020;border:1px solid #3a3a3a;border-radius:12px;padding:20px;width:520px;max-height:calc(100vh - 40px);overflow-y:auto}
@@ -374,7 +378,7 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
   <nav class="ttabs ptabs" data-sec="meta" aria-label="Metadata panels" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-pan="fields"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg>Clip fields</button><button data-pan="scene"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v5"/></svg>Scene</button><button data-pan="auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Automatic</button><button data-pan="move"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M15 8l4 4-4 4M9 8l-4 4 4 4"/></svg>Movement</button></nav>
   <nav class="ttabs ptabs" data-sec="vocab" aria-label="Vocabulary panels" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-pan="keywords"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Keywords</button><button data-pan="pinned"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M5 17h14l-2-5V4H7v8z"/></svg>Pinned</button><button data-pan="tidy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Tidy</button></nav>
   <nav class="ttabs ptabs" data-sec="send" aria-label="Send panels" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button data-pan="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>Send</button><button data-pan="timeline"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18M9 6v12"/></svg>Timeline</button><button data-pan="history"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button></nav>
-  <nav class="ttabs ptabs" data-sec="settings" aria-label="Settings panels" style="grid-template-columns:repeat(5,minmax(0,1fr))"><button data-pan="ai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button><button data-pan="faces"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Faces</button><button data-pan="notion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Notion</button><button data-pan="defaults"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg>Defaults</button><button data-pan="app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9z"/></svg>App</button></nav>
+  <nav class="ttabs ptabs" data-sec="settings" aria-label="Settings panels" style="grid-template-columns:repeat(6,minmax(0,1fr))"><button data-pan="ai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI</button><button data-pan="faces"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Faces</button><button data-pan="notion"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Notion</button><button data-pan="defaults"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg>Defaults</button><button data-pan="templates"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/><path d="M7 13h10M7 16h6"/></svg>Templates</button><button data-pan="app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h6v6H9z"/></svg>App</button></nav>
   <div class="tp sec-lib" id="bp-library-project" data-sec="library" data-pan="project">
    <div class="tband lib">Projects<span class="act" id="newProj">+ New project</span></div>
    <div class="psearch"><input id="projQ" placeholder="Search projects"><select id="projSort" title="Sort projects"><option value="recent">Recent</option><option value="az">A–Z</option></select></div>
@@ -456,6 +460,9 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
   <div class="tp sec-set" id="bp-settings-defaults" data-sec="settings" data-pan="defaults">
    <div class="tband set">Defaults<span class="pm">all projects</span></div><div id="aiDefBox"></div><div id="setLoc"></div><div id="setThr"></div>
   </div>
+  <div class="tp sec-set" id="bp-settings-templates" data-sec="settings" data-pan="templates">
+   <div class="tband set">Folder templates<span class="pm">new projects</span></div><div id="tplPanel"></div>
+  </div>
   <div class="tp sec-set" id="bp-settings-app" data-sec="settings" data-pan="app">
    <div class="tband set">First Assist</div><div id="appInfo"></div>
    <div class="quitbox"><button id="quitBtn">Quit First Assist</button><div class="pm">Stops the app on this Mac. Open it again from the Dock.</div></div>
@@ -500,6 +507,10 @@ body.npmode .tabs{display:none}.lbnew.on{color:#d8b4fe}
   <div class="view page" id="vocabView"></div>
   <div class="view page" id="peopleView"></div>
   <div class="view page" id="dashView"></div>
+  <div class="view" id="tplView">
+   <div class="npph"><h3 id="tplName">Template</h3><span class="pm">Settings › Templates</span><span style="flex:1"></span><button id="tplRename">Rename…</button><button id="tplReset">Reset to the built-in list</button><button id="tplBack">Back to clips</button></div>
+   <div class="fldbody" id="tplBody"></div>
+  </div>
   <div class="view" id="fldView">
    <div class="npph"><h3>Folders</h3><span class="pm" id="fldCrumb"></span><span style="flex:1"></span><button id="fldBack">Back to clips</button></div>
    <div class="fldbody" id="fldBody"></div>
@@ -677,10 +688,10 @@ function fitAreas(){document.querySelectorAll('textarea.grow').forEach(grow)}
 window.addEventListener('resize',()=>requestAnimationFrame(fitAreas));
 if(window.ResizeObserver){let lastW=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(w!==lastW){lastW=w;requestAnimationFrame(fitAreas)}}).observe(document.getElementById('detail'))}
 function setTab(t){const wasViewer=document.body.classList.contains('viewer');
-  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash'||t==='np'||t==='fld');document.body.classList.toggle('npmode',t==='np'||t==='fld');$('#newProj').classList.toggle('on',t==='np');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
+  document.body.classList.toggle('wide',t==='vocab'||t==='people'||t==='dash'||t==='np'||t==='fld'||t==='tpl');document.body.classList.toggle('npmode',t==='np'||t==='fld'||t==='tpl');$('#newProj').classList.toggle('on',t==='np');document.body.classList.toggle('viewer',t==='viewer');document.body.classList.toggle('manage',t==='vocab'||t==='people');
   $('#mbackTx').textContent=t==='people'?'People › Manage all':t==='vocab'?'Vocabulary › Manage all':'';
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-  ['clips','viewer','vocab','people','dash','np','fld'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));if(t!=='np'&&t!=='fld')store.set('fs.tab',t);if(t==='fld')renderFldView();if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
+  ['clips','viewer','vocab','people','dash','np','fld','tpl'].forEach(v=>$('#'+v+'View').classList.toggle('on',v===t));if(!['np','fld','tpl'].includes(t))store.set('fs.tab',t);if(t==='fld')renderFldView();if(t==='tpl')renderTplView();if(t==='vocab')renderVocab();if(t==='people')renderPeoplePage();if(t==='dash')renderDash();
   const d=$('#detail');
   if(t==='viewer'){if(d.parentNode!==$('#vwMain'))$('#vwMain').appendChild(d);if(!SEL&&LIST.length)select(LIST[0].id);else if(SEL)select(SEL);renderFilm()}
   else if(wasViewer){$('aside.right').appendChild(d);if(SEL)select(SEL)}
@@ -1397,7 +1408,7 @@ $('#npCreate').onclick=async()=>{const meta={};document.querySelectorAll('[data-
 // ---------- Library › Source › Folders (v1.20, layout D): a template project's folders after Create ----------
 let FLD=null,FLDEP=0;
 // redraw without anything jumping back to the top (Shane's rule): keep every scroll position
-function keepScroll(fn){const els=['#fldBody','.sbody','#npForm','#npPrev'].map(q=>$(q)).filter(Boolean),at=els.map(e=>e.scrollTop);fn();els.forEach((e,i)=>e.scrollTop=at[i])}
+function keepScroll(fn){const els=['#fldBody','#tplBody','.sbody','#npForm','#npPrev'].map(q=>$(q)).filter(Boolean),at=els.map(e=>e.scrollTop);fn();els.forEach((e,i)=>e.scrollTop=at[i])}
 async function loadFld(announce){const p=proj(),pid=PID;if(!p||!p.folders){FLD=null;renderFld();if($('#fldView').classList.contains('on'))setTab('clips');return}
   const r=await api(`/api/p/${pid}/folders`);if(pid!==PID)return;FLD={...r,pid};if(FLDEP>=(FLD.episodes||[]).length)FLDEP=0;renderFld();
   const nm=(FLD.missing||[]).length,nn=FLD.new||0;
@@ -1456,6 +1467,29 @@ function renderFldView(){const p=proj();$('#fldCrumb').textContent='Library › 
     if(a==='forget'&&!confirm(`Forget “${nm}”? First Assist stops looking for it. Its clips stay in the project (shown offline), and nothing on the drive changes.`))return;
     fldDo({op:a,path})})}
 $('#fldBack').onclick=()=>setTab('clips');
+// ---------- Settings › Templates (v1.20): what Studio, Educational, Family and Documentation make, and which Area uses which ----------
+let TPLS=null,TPLID='studio',TPLSHUT={};
+async function loadTpls(){const r=await api('/api/templates').catch(()=>null);if(r&&r.templates){TPLS=r;renderTplPanel();if($('#tplView').classList.contains('on'))renderTplView()}}
+function renderTplPanel(){const box=$('#tplPanel');if(!box)return;if(!TPLS){box.innerHTML='<div class="pm">Loading…</div>';loadTpls();return}
+  const T=TPLS.templates,hidden=t=>Object.values(t.set||{}).filter(v=>v==='hide').length;
+  box.innerHTML=`<div class="blk"><h5>Templates</h5><div class="pm">Each is your Everything list with folders switched off; numbers never change. Click one to edit it.</div>
+    ${TPLS.order.map(k=>`<div class="tplcard ${k===TPLID&&$('#tplView').classList.contains('on')?'on':''}" data-tpl="${k}"><b>${esc(T[k].name)}</b><span class="pm">${T[k].light?T[k].rows.length+' folders, no episodes':T[k].rows.length-hidden(T[k])+' of '+T[k].rows.length+' folders offered'}</span></div>`).join('')}</div>
+   <div class="blk"><h5>Areas use</h5><div class="pm">The numbered folders in ${esc(TPLS.base)}${TPLS.base_ok?'':' (not connected)'}. Change where they are in Settings › Defaults.</div>
+    ${(TPLS.areas||[]).map(a=>`<div class="tplarea"><span>${esc(a.name)}</span><select data-area="${esc(a.name)}">${TPLS.order.map(k=>`<option value="${k}" ${a.template===k?'selected':''}>${esc(T[k].name)}</option>`).join('')}<option value="none" ${a.template==='none'?'selected':''}>Not an Area</option></select></div>`).join('')||'<div class="pm">No numbered folders found.</div>'}</div>`;
+  box.querySelectorAll('[data-tpl]').forEach(c=>c.onclick=()=>{TPLID=c.dataset.tpl;setTab('tpl');renderTplPanel()});
+  box.querySelectorAll('select[data-area]').forEach(s=>s.onchange=async()=>{const r=await api('/api/templates/save',{id:TPLID,areas:{[s.dataset.area]:s.value}});if(r.error)return toast(esc(r.error));toast('Saved.');loadTpls()})}
+function renderTplView(){if(!TPLS)return loadTpls();const t=TPLS.templates[TPLID],body=$('#tplBody');$('#tplName').textContent=t.name;
+  const rows=t.rows,kids=c=>rows.some(x=>x.code.startsWith(c+'.')),hid=c=>{const p=c.split('.');for(let i=1;i<p.length;i++)if(TPLSHUT[p.slice(0,i).join('.')])return true;return false};
+  const M={rule:'Rule',on:'On',off:'Off',hide:'Hide'};
+  body.innerHTML=`<div class="fldwarn" style="background:#1c1c1c;border-color:#333;color:#c9c6bf;display:block;line-height:1.5"><b>Rule</b> follows the folder's include_when (shown on the right). <b>On</b> starts on, <b>Off</b> starts off: either can still be switched in New Project. <b>Hide</b> leaves it out of this template. For a question's folders (a platform, “uses After Effects” …), On makes that question start on. Projects already made keep their own folders.</div>`+
+    rows.filter(r=>!hid(r.code)).map(r=>{const m=(t.set||{})[r.code]||'rule',d=r.path.split('/').length-1,nm=r.path.split('/').pop();
+      return `<div class="tplr ${m==='hide'?'hid':''}" style="padding-left:${6+d*16}px" title="${esc(r.purpose||'')}"><span class="car" data-shut="${esc(r.code)}">${kids(r.code)?(TPLSHUT[r.code]?'▸':'▾'):''}</span><span class="nm">${esc(nm)}</span><span class="pm">${esc(r.when)}${r.code===t.resolve?' · Resolve files':''}</span><span class="seg">${t.light?'':Object.entries(M).map(([k,l])=>`<button data-tc="${esc(r.code)}" data-tm="${k}" class="${m===k?'on':''}">${l}</button>`).join('')}</span></div>`}).join('');
+  body.querySelectorAll('[data-shut]').forEach(x=>x.onclick=()=>{const c=x.dataset.shut;if(!kids(c))return;TPLSHUT[c]=!TPLSHUT[c];keepScroll(renderTplView)});
+  body.querySelectorAll('[data-tc]').forEach(b=>b.onclick=async()=>{const r=await api('/api/templates/save',{id:TPLID,code:b.dataset.tc,mode:b.dataset.tm});if(r.error)return toast(esc(r.error));
+    TPLS.templates=r.templates;keepScroll(()=>{renderTplView();renderTplPanel()})})}
+$('#tplBack').onclick=()=>setTab('clips');
+$('#tplRename').onclick=async()=>{const t=TPLS.templates[TPLID],to=(prompt('Rename this template:',t.name)||'').trim();if(!to||to===t.name)return;const r=await api('/api/templates/save',{id:TPLID,name:to});if(r.error)return toast(esc(r.error));TPLS.templates=r.templates;renderTplView();renderTplPanel()};
+$('#tplReset').onclick=async()=>{if(!confirm('Put this template back to the built-in list? Your changes to it are lost. Projects already made are not affected.'))return;const r=await api('/api/templates/save',{id:TPLID,reset:true});if(r.error)return toast(esc(r.error));TPLS.templates=r.templates;renderTplView();renderTplPanel()};
 // ---------- settings ----------
 function renderAIPanel(){const on=engOf(proj())!=='off';
   $('#aiDesc').innerHTML=`<div class="blk"><h5>How clips are described <span class="pm">all projects</span></h5>
@@ -1586,11 +1620,11 @@ function renderSettings(){const p=proj();renderAIPanel();renderNotion();renderSe
 // confidence lights: one pair of thresholds, used for camera movement and for people recognition (Settings › Defaults)
 // v1.20: where New Project makes folders. Empty = ~/Movies (a student's Mac has no Video Drive); each type also remembers its last location
 function renderSetLoc(){const box=$('#setLoc');if(!box||box.contains(document.activeElement))return;const last=SET.last_location||{},nm={studio:'Studio Video',edu:'Educational',family:'Family'};
-  box.innerHTML=`<div class="blk"><h5>Where new projects' folders are made</h5>
-    <div class="pick"><input id="slLoc" value="${esc(SET.default_location||'')}" placeholder="Movies folder (when nothing is set)"><button id="slPick">Choose…</button></div>
-    <div class="pm">New Project starts here, for example your video drive. Each project type then remembers the last place you used${Object.keys(last).length?': '+Object.entries(last).map(([k,v])=>`${esc(nm[k]||k)} → ${esc(v)}`).join(' · '):''}.</div>
-    ${SET.default_location?'<button class="link" id="slClr">Use the Movies folder</button>':''}</div>`;
-  const save=async v=>{SET=(await api('/api/settings',{default_location:v})).settings;renderSetLoc()};
+  box.innerHTML=`<div class="blk"><h5>Where your Areas are</h5>
+    <div class="pick"><input id="slLoc" value="${esc(SET.default_location||'')}" placeholder="The Video Drive, else the Movies folder"><button id="slPick">Choose…</button></div>
+    <div class="pm">New Project lists the numbered folders here (02 Studio Video, 03 Educational Video …) as Areas, and makes each project inside the one you pick. When nothing is set: /Volumes/Video Drive if it's connected, else your Movies folder. Settings › Templates chooses which template each Area uses.</div>
+    ${SET.default_location?'<button class="link" id="slClr">Back to the Video Drive / Movies folder</button>':''}</div>`;
+  const save=async v=>{SET=(await api('/api/settings',{default_location:v})).settings;TPLS=null;renderSetLoc()};
   $('#slLoc').onchange=e=>save(e.target.value.trim());
   $('#slPick').onclick=async()=>{const pth=await chooseFolder('Choose where new projects\' folders are made',SET.default_location||'');if(pth)save(pth)};
   const c=$('#slClr');if(c)c.onclick=()=>save('')}
@@ -1709,7 +1743,7 @@ function showSec(k,pan,keep){if(!SECNAME[k])k='library';SEC=k;store.set(secKey()
   const mg=$('#secManage'),man=document.body.classList.contains('manage');
   mg.style.display=k==='people'||k==='vocab'?'':'none';mg.textContent=man&&$(`#${k==='people'?'people':'vocab'}View`).classList.contains('on')?'← Back to clips':'Manage all';
   if(k==='filter')renderFilterPanel();if(k==='meta'&&typeof renderMetaPanel==='function')renderMetaPanel();
-  if(k==='people')renderPeoplePanels();if(k==='vocab')renderVocabPanels();if(k==='send')renderSendHist();if(k==='settings'&&pan==='app')renderAppInfo()}
+  if(k==='people')renderPeoplePanels();if(k==='vocab')renderVocabPanels();if(k==='send')renderSendHist();if(k==='settings'&&pan==='app')renderAppInfo();if(k==='settings'&&pan==='templates')loadTpls()}
 // the old tool-tab names still work (other code opens a panel by name)
 function showTP(k){const map={library:['library'],filter:['filter'],ai:['ai','describe'],meta:['meta','fields'],send:['send','send'],settings:['settings']};const m=map[k]||['library'];showSec(m[0],m[1])}
 document.querySelectorAll('.bsec[data-sec]').forEach(b=>b.onclick=()=>{if(b.dataset.sec===SEC&&!document.body.classList.contains('shut'))setShut(true);else showSec(b.dataset.sec)});
