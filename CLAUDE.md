@@ -99,6 +99,15 @@ reloads itself when the app is back (the status poll also shows that page if the
 - Saved edits live in `settings.folder_lists[id]` (`library.save_folder_list`). New Project has template buttons and a folder with Choose… (`settings.last_location[template]`, `last_template`); Areas were dropped on 16 Dec 2026 because the Dock app's launcher is a bash script, so macOS checks /bin/bash for Removable Volumes access and won't let it list or write an external drive. `Open First Assist.command` (Terminal) works; a compiled launcher would be the proper fix. `area=` rules use the chosen folder's name.
 - New projects from a list have `folders.kind == "list"` and are **Linked Media only**. Folders view: `folders.tree_list` / `action_list` (make, add_episode; no rename). Older projects keep their tree template through `library.legacy_template(m)`; never convert them.
 
+## Import footage (v1.20, `sorter/importer.py`)
+- Only for projects made from a folder list (`folders.kind == "list"`). Library › Source › Folders › Import footage opens `#impView`; `/api/p/<id>/import/{sources,plan,start,status,stop,records,move-back}`.
+- Sorting: video → `02_Media/EPxx/05_Footage`, sound → `06_Production Sound`, photos → `08_Stills` (switched on if off), each in `Day_NN`. Sidecars (Sony `C0001M01.XML`, THM) go with their clip and are skipped only with it. Card folder layouts are flattened.
+- Days: `project["days"]` = {"Day_01": "2026-12-09"}, shared by every episode, numbered in date order. The first import starts at Day_01. Later new dates take the next number, a date before Day_01 becomes Day_00, and anything earlier still is held until Shane picks a day. Existing day folders are never renamed. Shoot date = recording time minus `settings.day_start` hours (default 4). Times: ffprobe tags (UTC → local; BWF date + time are local), ExifTool for photos, else the file date.
+- Camera clocks: dates more than 30 days from the median are flagged, and default to the import's busiest date.
+- Safety: a card (volume with DCIM/PRIVATE/AVCHD … at the top) is only ever copied, even with Move. Every copy goes through a hidden `.name.fa-part` file, is read back and compared (blake2b) and then renamed into place. Nothing is overwritten: a clash gets `_2`, and the same name and size already in 02_Media is skipped. Move on the same drive is `os.rename` and can be moved back (the clips are then marked removed). Move from another drive copies and checks, then moves the original into that drive's `.Trashes/<uid>` (or `~/.Trash`), never deleting it. Each import writes `library/projects/<id>/imports/<time>.json`.
+- Scans: `_scan_soon` waits for a running check and then runs one more, so every day's clips are added.
+- Also: `project["autocheck"]` {open, every} (default on for list projects): check for new clips when the project opens and every 5 minutes. `folders.tree_list` `loose` lists video outside the footage folders. For loose files only the files go to Import (never the EP folder).
+
 ## Data model
 
 - `library/library.json`: projects, vocabulary, people, settings, blocked keywords.
