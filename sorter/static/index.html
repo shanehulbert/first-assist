@@ -1521,7 +1521,7 @@ async function openDelete(){const pid=PID,pl=await api(`/api/p/${pid}/cleanup/pl
   $('#delGo').onclick=async()=>{$('#delGo').disabled=true;const r=await api(`/api/p/${pid}/cleanup/move`,{ids:pl.moves.map(x=>x.id)});$('#delGo').disabled=false;m.classList.remove('on');
     if(r.error)return toast(esc(r.error),8000);
     toast(`🗑 <b>${r.moved} clip${r.moved===1?'':'s'}</b> moved to _Delete (${delGB(r.bytes)}). They've left the project. <button class="link" onclick="delPutBack()">Undo</button>`+(r.problems.length?`<br>Not moved: ${r.problems.map(esc).join('; ')}`:''),12000);
-    await loadCat();render();renderSide();renderProjects()}}
+    await loadCat();MSEL.clear();if(SEL&&!CAT.clips[SEL]){SEL=null;$('#detail').className='detail none';$('#detail').innerHTML='Select a clip'}render();renderSide();renderProjects()}}
 async function delPutBack(){const s=await api(`/api/p/${PID}/cleanup/status`,{});if(!s.clips)return toast('Nothing left in _Delete to put back.');
   if(!confirm(`Put the ${s.clips} clip${s.clips===1?'':'s'} in _Delete back where ${s.clips===1?'it':'they'} came from? ${s.clips===1?'It comes':'They come'} back into the project with ${s.clips===1?'its':'their'} ratings and notes.`))return;
   const r=await api(`/api/p/${PID}/cleanup/put-back`,{});if(r.error)return toast(esc(r.error),8000);
@@ -2173,7 +2173,7 @@ function confHtml(c){const s=moveState(c),mo=c.motion||{};if(s.state==='none')re
   return `<div class="conf ${cls}"><span class="dot ${cls}"></span><span class="pct">${s.state==='done'?'✓':s.pct+'%'}</span>
    <span class="t">${esc(s.move)} · ${words[s.state]}${mo.detail&&mo.detail!==mo.movement?`<small>Measured: ${esc(mo.detail)}${s.state==='done'&&c.review.movement!==mo.movement?' (you changed it)':''}</small>`:''}</span>
    ${s.state==='done'?'<button class="cbtn done" id="unconfirm" title="Undo confirmation">Confirmed</button>':s.state==='green'?'<button class="cbtn" id="confirmMove">Confirm</button>':'<button class="cbtn" id="confirmMove">Confirm</button>'}</div>`}
-function select(id){if(SEL&&SEL!==id&&((CAT.clips[SEL]||{}).notion||{}).changed){const was=SEL;delete CAT.clips[was].notion.changed;api(`/api/p/${PID}/sync-seen`,{id:was})}SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ();closeFinfo();
+function select(id){if(SEL&&SEL!==id&&((CAT.clips[SEL]||{}).notion||{}).changed){const was=SEL;delete CAT.clips[was].notion.changed;api(`/api/p/${PID}/sync-seen`,{id:was})}SEL=id;const c=CAT.clips[id];paintRmSel();if(!c)return;stopJ();crop=null;closeFinfo();
   document.querySelectorAll('.card').forEach(el=>el.classList.toggle('sel',el.dataset.id===id));
   document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'nearest'});
   const m=c.meta,loc=c.location||{},src=c.proxy?mp(c.proxy):`/p/${PID}/original/${encodeURIComponent(c.id)}`;
@@ -2394,22 +2394,34 @@ function update(patch,debounce,nameChanged){const c=CAT.clips[SEL];Object.assign
   if(nameChanged||patch.people){$('#dname').textContent=clipName(c);const en=$('#ename');if(en&&!c.review.clip_name)en.placeholder=autoName(c)}
   clearTimeout(renT);renT=setTimeout(()=>{render();renderSend()},debounce?800:0)}
 document.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='k')kDown=false});
-// A dropdown in the clip panel lets go of the keyboard once a choice is made, or when something else in the panel is
-// clicked (on a Mac a button click doesn't take focus), so A / X / U and the other keys work straight after.
-document.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.closest('#detail'))setTimeout(()=>{if(document.activeElement===t)t.blur()},0)},true);
+window.addEventListener('blur',()=>{kDown=false});  // K let go in another window: J and L must not stay on single frames
+// Keyboard shortcuts stay quiet only while you're typing in a text box you can see, or a dialog or Crop face is open.
+// Sliders, menus and switches never block them. Put any new rule here, not in the keydown handler.
+const TYPING=['text','search','url','email','password','number','tel','date','time','datetime-local','month','week'];
+function keysTyping(){const a=document.activeElement;if(!a||!a.getClientRects().length)return false;
+  return a.isContentEditable||a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&TYPING.includes(a.type))}
+function keysBlocked(){return !!document.querySelector('.modal.on,#npView.on')||!!(crop&&$('#cropBar')?.classList.contains('on'))}
+// A menu or slider lets go of the keyboard once a choice is made, and a clip-panel menu also when something else in the
+// panel is clicked (on a Mac a button click doesn't take focus), so arrows, Space and the other keys work straight after.
+// Outside the clip panel that's only after using the mouse: someone stepping a slider with the arrow keys keeps it.
+let ptrUsed=false;document.addEventListener('pointerdown',()=>{ptrUsed=true},true);document.addEventListener('keydown',()=>{ptrUsed=false},true);
+document.addEventListener('change',e=>{const t=e.target;if((t.tagName==='SELECT'||t.type==='range')&&(ptrUsed||t.closest('#detail')))setTimeout(()=>{if(document.activeElement===t)t.blur()},0)},true);
 document.addEventListener('mousedown',e=>{const a=document.activeElement;if(a&&a.tagName==='SELECT'&&a.closest('#detail')&&!e.target.closest('select'))a.blur()},true);
 document.addEventListener('keydown',e=>{
   if(!$('#clipsView').classList.contains('on')&&!$('#viewerView').classList.contains('on'))return;
-  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){if(e.key==='Escape')document.activeElement.blur();return}
-  if($('#npView').classList.contains('on')||$('#aimodal').classList.contains('on')||crop)return;
+  if(keysTyping()){if(e.key==='Escape')document.activeElement.blur();return}
+  if(keysBlocked())return;
+  const ae=document.activeElement;  // a menu or slider with the keyboard: arrows, Space and Return are its own; other keys are shortcuts
+  if(ae&&(ae.tagName==='SELECT'||ae.type==='range')){if(e.key==='Escape')return ae.blur();if(e.key.length>1||e.key===' ')return}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='a'){e.preventDefault();if(!LIST.length)return;MSEL=new Set(LIST.map(c=>c.id));if(!SEL||!MSEL.has(SEL))select(LIST[0].id);paintSel();renderMetaPanel();return}
   if(e.metaKey||e.ctrlKey)return;
   if(e.key==='Escape'&&multi()){clearSel();return}
   const k=e.key.toLowerCase(),idx=LIST.findIndex(c=>c.id===SEL);
   if(k==='arrowright'||k==='arrowleft'){e.preventDefault();const n=LIST[Math.max(0,Math.min(LIST.length-1,(idx<0?-1:idx)+(k==='arrowright'?1:-1)))];if(n)select(n.id);return}
-  if(!SEL)return;const v=$('#v');
+  const v=$('#v');if(!SEL||!CAT.clips[SEL]||!v)return;
   if(k==='k'){if(!e.repeat)kDown=true;jkl('k');return}
   if(k==='j'||k==='l'){e.preventDefault();jkl(k);return}
+  if(ae&&ae.tagName==='SELECT')e.preventDefault();
   if(k===' '){e.preventDefault();stopJ();v.paused?(v.playbackRate=1,v.play()):v.pause()}
   else if(k==='i')setIn();else if(k==='o')setOut();else if(k==='p')playRange();
   else if(k==='a')setStatus('approved');else if(k==='x')setStatus('rejected');else if(k==='u')setStatus('unreviewed');
